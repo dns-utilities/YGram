@@ -2733,13 +2733,13 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("EnableAnimations", R.string.EnableAnimations), preferences.getBoolean("view_animations", true), true);
                     } else if (position == stopVoiceAutoplayRow) {
-                        textCheckCell.setTextAndCheck(getString(R.string.YGramStopVoiceAutoplay), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true);
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramStopVoiceAutoplay), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true);
                     } else if (position == showSecondsRow) {
-                        textCheckCell.setTextAndCheck(getString(R.string.YGramShowSeconds), YGramOption.SHOW_SECONDS.enabled(), true);
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramShowSeconds), YGramOption.SHOW_SECONDS.enabled(), true);
                     } else if (position == stopChannelJumpRow) {
-                        textCheckCell.setTextAndCheck(getString(R.string.YGramStopChannelJump), YGramOption.STOP_CHANNEL_JUMP.enabled(), true);
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramStopChannelJump), YGramOption.STOP_CHANNEL_JUMP.enabled(), true);
                     } else if (position == disableGreetingTapRow) {
-                        textCheckCell.setTextAndCheck(getString(R.string.YGramDisableGreetingTap), YGramOption.DISABLE_GREETING_TAP.enabled(), true);
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramDisableGreetingTap), YGramOption.DISABLE_GREETING_TAP.enabled(), true);
                     } else if (position == sendByEnterRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("SendByEnter", R.string.SendByEnter), preferences.getBoolean("send_by_enter", false), true);

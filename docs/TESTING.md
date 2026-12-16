@@ -50,6 +50,8 @@ Run the pure Java suite including `YGramOptionTest`. The switches are per instal
 | Chat Settings → Other Settings → Disable greeting sticker taps | On | In an empty eligible chat, verify a sticker is visible. Tap it and confirm nothing is sent. Regular stickers should remain usable. |
 | Chat Settings → Media and Sound → Stop after each voice message | Off | Play consecutive test notes with the switch enabled. The next note should wait for a tap. Check switching off, mixed voice/video queues, round-video-only queues and music. |
 
+Verify each label on the actual device, including accessibility descriptions. A packaged resource alone does not prove Telegram can resolve it. The Telegram strings task reads files named `strings.xml`. Use Android context resources for labels in `ygram.xml`. Both settings lists must display normal labels without `LOC_ERR` and remain usable with a Telegram language pack.
+
 Change one switch at a time. Verify the others stay unchanged, restart the app and check persistence. Repeat using another account where available. Restore the original preferences. Check phone masking during backgrounding and repeated navigation. Compare first-launch scrolling, frame timing and retained views with the alpha.4 baseline before accepting the build.
 
 ## First-launch Chats regression

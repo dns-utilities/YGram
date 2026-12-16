@@ -31345,6 +31345,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (greetingsViewContainer != null) {
+            greetingsViewContainer.setStickerTapsEnabled(!YGramOption.DISABLE_GREETING_TAP.enabled());
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -34242,6 +34245,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             };
             updateGreetingLock();
+            greetingsViewContainer.setStickerTapsEnabled(!YGramOption.DISABLE_GREETING_TAP.enabled());
             greetingsViewContainer.setListener((sticker) -> {
                 if (YGramOption.DISABLE_GREETING_TAP.enabled()) return;
                 animatingDocuments.put(sticker, 0);
@@ -34292,6 +34296,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                     };
                     updateGreetingLock();
+                    greetingsViewContainer.setStickerTapsEnabled(!YGramOption.DISABLE_GREETING_TAP.enabled());
                     greetingsViewContainer.setListener((sticker) -> {
                         if (YGramOption.DISABLE_GREETING_TAP.enabled()) return;
                         animatingDocuments.put(sticker, 0);

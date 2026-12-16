@@ -561,7 +561,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             if (phoneRevealed) AndroidUtilities.runOnUIThread(maskPhone, 10000);
         } : null);
         subtitleView.setClickable(canReveal);
-        subtitleView.setContentDescription(canReveal ? sb + ". " + getString(phoneRevealed
+        subtitleView.setContentDescription(canReveal ? sb + ". " + subtitleView.getContext().getString(phoneRevealed
                 ? R.string.YGramHideNumber : R.string.YGramShowNumber) : null);
     }
 

@@ -5,7 +5,7 @@
 | Beta identity and signing | TMessagesProj_App/build.gradle, src/ygram manifest, main/debug resource overlays | Inspect merged label, providers, signing and both app IDs |
 | Launcher and status icons | src/ygram manifest, main/res/drawable*, values-anydpi-v23, LauncherIconController | Match the six alias backgrounds to their settings previews. Verify notification silhouette, legacy, adaptive and themed launchers. Preserve premium gating. |
 | Client name and artwork | LocaleController.getStringV2, IntroActivity, ygram_branding, app resource overlays | Keep the local app name, intro, chat header, splash and version footer when a language pack is active. Retain service names, license notices and protocol identifiers. |
-| Device preferences | SharedConfig, YGramOption, ThemeActivity, PrivacySettingsActivity | Persist across restarts, keep out of non-YGram builds and map each row to one independent switch. |
+| Device preferences | SharedConfig, YGramOption, ThemeActivity, PrivacySettingsActivity | Persist across restarts, keep out of non-YGram builds and map each row to one independent switch. Resolve ygram.xml labels via Android resources because Telegram indexes strings.xml only. |
 | Phone visibility | SettingsActivity header and phone validation suggestion | Hide on pause and timeout. Check accessibility and username spacing. |
 | Direct call confirmation | VoIPHelper, AlertsCreator, permission callbacks in ChatActivity, ProfileActivity and CallLogActivity | One confirmation before a new outgoing call. Check permission denial and account changes. |
 | Chat behavior | ChatMessageCell.timeString, LocaleController, ChatActivity, MediaController | Check time widths, forum navigation, greeting sticker taps and mixed voice queues. |

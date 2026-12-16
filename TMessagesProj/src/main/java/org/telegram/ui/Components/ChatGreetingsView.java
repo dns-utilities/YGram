@@ -414,6 +414,11 @@ public class ChatGreetingsView extends LinearLayout implements Theme.Colorable {
         }
     }
 
+    public void setStickerTapsEnabled(boolean enabled) {
+        stickerToSendView.setEnabled(enabled);
+        nextStickerToSendView.setEnabled(enabled);
+    }
+
     public void setListener(Listener listener) {
         this.listener = listener;
     }

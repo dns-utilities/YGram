@@ -10,6 +10,19 @@ import static org.junit.Assert.*;
 import static org.telegram.ui.ygram.AccountSwitch.*;
 
 public class AccountSwitchTest {
+    @Test public void stationaryAvatarBlendIsSymmetricMonotonicAndClamped() {
+        float last = 0f;
+        for (int i = 0; i <= 120; i++) {
+            float travel = i / 100f;
+            float value = AccountSwitch.blend(travel);
+            assertEquals(value, AccountSwitch.blend(-travel), 0f);
+            assertTrue(value >= last && value <= 1f);
+            last = value;
+        }
+        assertEquals(0f, AccountSwitch.blend(0), 0f);
+        assertEquals(1f, last, 0f);
+    }
+
     @Test public void cyclesBothWaysThroughLoginOrderIncludingGaps() {
         List<Integer> slots = Arrays.asList(2, 0, 3);
         assertEquals(0, neighbor(slots, 2, -1));

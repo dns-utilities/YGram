@@ -9,6 +9,25 @@ import java.util.HashSet;
 import static org.junit.Assert.*;
 
 public class YGramOptionTest {
+    @Test public void profileNumbersKeepDialogTypesDistinct() {
+        assertEquals(9200000000L, ProfileIds.number(9200000000L, 0, false));
+        assertEquals(-42L, ProfileIds.number(0, 42, false));
+        assertEquals(-1000000000042L, ProfileIds.number(0, 42, true));
+    }
+
+    @Test public void displayRangesAndDefaults() {
+        assertEquals(60, YGramOption.stickerPercent(-1));
+        assertEquals(100, YGramOption.stickerPercent(4));
+        assertEquals(110, YGramOption.stickerPercent(500));
+        assertEquals(0, YGramOption.downloadPercent(-1, 50));
+        assertEquals(0, YGramOption.downloadPercent(5, 0));
+        assertEquals(33, YGramOption.downloadPercent(1, 3));
+        assertEquals(50, YGramOption.downloadPercent(1L << 60, 1L << 61));
+        assertEquals(100, YGramOption.downloadPercent(55, 50));
+        assertTrue(YGramOption.CONFIRM_VOICE.enabled());
+        assertFalse(YGramOption.HIDE_STORIES.enabled());
+    }
+
     @Before
     public void loadDefaults() {
         for (YGramOption option : YGramOption.values()) option.set(option.defaultValue);

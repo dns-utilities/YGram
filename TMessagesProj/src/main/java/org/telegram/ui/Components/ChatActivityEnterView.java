@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -4411,6 +4413,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
                             } else {
+                                if (reviewVoiceBeforeSending()) return true;
                                 if (recordingAudioVideo && isInScheduleMode()) {
                                     AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> MediaController.getInstance().stopRecording(1, notify, scheduleDate, false, 0), () -> MediaController.getInstance().stopRecording(0, false, 0, false, 0), resourcesProvider);
                                 }
@@ -4578,6 +4581,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     });
                                     return true;
                                 }
+                                if (reviewVoiceBeforeSending()) return true;
                                 if (recordingAudioVideo && isInScheduleMode()) {
                                     AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> MediaController.getInstance().stopRecording(1, notify, scheduleDate, false, 0), () -> MediaController.getInstance().stopRecording(0, false, 0, false, 0), resourcesProvider);
                                 }
@@ -11764,6 +11768,17 @@ public class ChatActivityEnterView extends FrameLayout implements
         } else {
             return sendMessageInternal(true, 0, 0, 0, true);
         }
+    }
+
+    // Enter Telegram's normal playable draft, with trim, discard and explicit Send.
+    private boolean reviewVoiceBeforeSending() {
+        if (!YGramOption.CONFIRM_VOICE.enabled() || !recordingAudioVideo || isInVideoMode()
+                || MediaController.getInstance().isRecordingPaused()) return false;
+        if (recordCircle != null && recordCircle.isSendButtonVisible()) calledRecordRunnable = true;
+        MediaController.getInstance().toggleRecordingPause(voiceOnce);
+        delegate.needStartRecordAudio(0);
+        if (slideText != null) slideText.setEnabled(false);
+        return true;
     }
 
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {

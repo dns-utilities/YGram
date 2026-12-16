@@ -1250,6 +1250,9 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
+    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703;
+    private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
+    private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
     public final static int OPTION_COPY = 3;
     public final static int OPTION_SAVE_TO_GALLERY = 4;
@@ -3411,6 +3414,10 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        if (chatExport != null) {
+            chatExport.cancel();
+            chatExport = null;
+        }
         AndroidUtilities.cancelRunOnUIThread(addToChatsOfferEnd); // [NEWS-ADD-CHATS]
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
@@ -4109,6 +4116,11 @@ public class ChatActivity extends BaseFragment implements
 //                    Bundle bundle = new Bundle();
 //                    bundle.putLong("chat_id", -dialog_id);
 //                    presentFragment(new TopicsFragment(bundle));
+                } else if (id == YGRAM_EXPORT) {
+                    if (org.telegram.ui.ygram.ChatExport.allowed(ChatActivity.this)) {
+                        chatExport = new org.telegram.ui.ygram.ChatExport(ChatActivity.this, isTopic ? (int) getTopicId() : 0);
+                        chatExport.show(YGRAM_EXPORT_DESTINATION);
+                    }
                 } else if (id == copy_business_link) {
                     AndroidUtilities.addToClipboard(businessLink.link);
                     BulletinFactory.of(LaunchActivity.getLastFragment()).createCopyLinkBulletin().show();
@@ -4561,6 +4573,9 @@ public class ChatActivity extends BaseFragment implements
                 feeItemText = headerItem.lazilyAddText("", 13);
                 feeItemGap.setVisibility(View.GONE);
                 feeItemText.setVisibility(View.GONE);
+            }
+            if (chatMode == MODE_DEFAULT && org.telegram.ui.ygram.ChatExport.allowed(this)) {
+                headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
@@ -21629,6 +21644,12 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == YGRAM_EXPORT_DESTINATION) {
+            if (chatExport != null && resultCode == android.app.Activity.RESULT_OK && data != null) {
+                chatExport.destination(data.getData());
+            }
+            return;
+        }
         if (resultCode == Activity.RESULT_OK) {
             if (requestCode == 0 || requestCode == 2) {
                 createChatAttachView();
@@ -32628,6 +32649,9 @@ public class ChatActivity extends BaseFragment implements
                 for (int i = 0; i < options.size(); ++i) {
                     final int option = options.get(i);
                     switch (option) {
+                        case YGRAM_SAVE:
+                        case YGRAM_COPY_PHOTO:
+                        case YGRAM_SELECT_TEXT:
                         case OPTION_SAVE_TO_GALLERY:
                         case OPTION_SAVE_TO_GALLERY2:
                         case OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC:
@@ -34997,6 +35021,42 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    private boolean canUseLocalAction(MessageObject message) {
+        return YGramOption.available() && message != null && message.messageOwner != null
+                && message.currentAccount == currentAccount && message.getDialogId() == dialog_id
+                && currentEncryptedChat == null && !isPeerNoForwards() && dialog_id != UserObject.VERIFY
+                && message.getId() > 0 && !message.isSponsored() && !message.isPaidSuggestedPostProtected()
+                && message.type != MessageObject.TYPE_PAID_MEDIA && !message.hasRevealedExtendedMedia()
+                && !message.hasExtendedMediaPreview() && !message.isVoiceOnce() && !message.isRoundOnce()
+                && !message.needDrawBluredPreview() && (!message.hasMediaSpoilers() || message.isMediaSpoilersRevealed)
+                && org.telegram.ui.ygram.MessageTools.canKeep(message.messageOwner);
+    }
+
+    private void saveLocalSelection() {
+        if (getMessagesController().isFrozen()) {
+            AccountFrozenAlert.show(currentAccount);
+            return;
+        }
+        long destination = getUserConfig().getClientUserId();
+        if (destination == dialog_id || destination == 0) return;
+        ArrayList<MessageObject> batch = new ArrayList<>();
+        if (selectedObjectGroup != null && !selectedObjectGroup.messages.isEmpty()) {
+            batch.addAll(selectedObjectGroup.messages);
+            java.util.Collections.sort(batch, (left, right) -> Integer.compare(left.getId(), right.getId()));
+        } else {
+            batch.add(selectedObject);
+        }
+        for (MessageObject part : batch) if (!canUseLocalAction(part) || !part.canForwardMessage()) return;
+        int result = getSendMessagesHelper().sendMessage(batch, destination, false, false, true, 0, 0L);
+        if (result == 0) {
+            BulletinFactory.createForwardedBulletin(getContext(), this, null, 1, destination, batch.size(),
+                    getThemedColor(Theme.key_undo_background), getThemedColor(Theme.key_undo_infoColor),
+                    Bulletin.DURATION_PROLONG, null, null).allowBlur().show();
+        } else {
+            BulletinFactory.of(this).createErrorBulletin(getString(R.string.ErrorOccurred)).show();
+        }
+    }
+
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -35039,6 +35099,17 @@ public class ChatActivity extends BaseFragment implements
                 createDeleteMessagesAlert(selectedObject, selectedObjectGroup, true);
                 break;
             }
+            case YGRAM_SAVE:
+                if (YGramOption.MENU_SAVE.enabled() && canUseLocalAction(selectedObject)) saveLocalSelection();
+                break;
+            case YGRAM_COPY_PHOTO:
+                if (YGramOption.MENU_COPY_PHOTO.enabled() && canUseLocalAction(selectedObject)) {
+                    org.telegram.ui.ygram.MessageTools.copyPhoto(this, selectedObject);
+                }
+                break;
+            case YGRAM_SELECT_TEXT:
+                if (canUseLocalAction(selectedObject)) org.telegram.ui.ygram.MessageTools.select(this, selectedObject.messageOwner.message);
+                break;
             case OPTION_FORWARD: {
                 if (getMessagesController().isFrozen()) {
                     AccountFrozenAlert.show(currentAccount);
@@ -47887,6 +47958,26 @@ public class ChatActivity extends BaseFragment implements
             icons.add(sendMoneyIndex, R.drawable.ic_gram);
         }
 
+        if (getContext() != null && canUseLocalAction(message)) {
+            int forward = options.indexOf(OPTION_FORWARD);
+            if (YGramOption.MENU_SAVE.enabled() && forward >= 0 && dialog_id != getUserConfig().getClientUserId()) {
+                items.add(forward + 1, getContext().getString(R.string.YGramSaveMessage));
+                options.add(forward + 1, YGRAM_SAVE);
+                icons.add(forward + 1, R.drawable.msg_saved);
+            }
+            int copy = options.indexOf(OPTION_COPY);
+            if (copy >= 0 && YGramOption.MENU_SELECT.enabled() && !TextUtils.isEmpty(message.messageOwner.message)) {
+                items.add(copy + 1, getContext().getString(R.string.YGramSelectText));
+                options.add(copy + 1, YGRAM_SELECT_TEXT);
+                icons.add(copy + 1, R.drawable.msg_select);
+            }
+            if (YGramOption.MENU_COPY_PHOTO.enabled() && message.type == MessageObject.TYPE_PHOTO && forward >= 0) {
+                int pos = copy >= 0 ? copy + 1 : forward;
+                items.add(pos, getContext().getString(R.string.YGramCopyPhoto));
+                options.add(pos, YGRAM_COPY_PHOTO);
+                icons.add(pos, R.drawable.msg_copy);
+            }
+        }
         if (showWelcomeMessageRevertOption(primaryMessage)) {
             items.add(getString(R.string.WelcomeMessageRevert));
             options.add(OPTION_WELCOME_REVERT);

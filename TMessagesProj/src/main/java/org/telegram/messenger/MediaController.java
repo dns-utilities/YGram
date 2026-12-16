@@ -4344,6 +4344,15 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         wasPlayingAudioBeforePause = false;
     }
 
+    public void pauseBackgroundVoice() {
+        MessageObject playing = playingMessageObject;
+        if (YGramOption.PAUSE_VOICE_BACKGROUND.enabled() && playing != null && !isMessagePaused()
+                && (playing.isVoice() || playing.isRoundVideo() && roundPip == null)
+                && !CastSync.isActive()) {
+            pauseMessage(playing, false);
+        }
+    }
+
     public boolean pauseMessage(MessageObject messageObject) {
         return pauseMessage(messageObject, true);
     }

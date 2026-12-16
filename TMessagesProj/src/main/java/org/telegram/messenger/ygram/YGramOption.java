@@ -2,6 +2,13 @@ package org.telegram.messenger.ygram;
 
 /** Device preferences. Initialized once by SharedConfig so drawing and scrolling never read preferences. */
 public enum YGramOption {
+    CONFIRM_VOICE("confirm_voice", true),
+    HIDE_STORIES("hide_stories", false),
+    FADE_STICKER_TIME("fade_sticker_time", true),
+    PAUSE_VOICE_BACKGROUND("pause_voice_background", true),
+    MENU_SELECT("menu_select", true),
+    MENU_SAVE("menu_save", true),
+    MENU_COPY_PHOTO("menu_copy_photo", true),
     MASK_PHONE("mask_phone", true),
     CONFIRM_CALL("confirm_call", true),
     SHOW_SECONDS("show_seconds", false),
@@ -33,6 +40,15 @@ public enum YGramOption {
 
     public boolean enabled() {
         return available && enabled;
+    }
+
+    public static int stickerPercent(int step) {
+        return 60 + Math.max(0, Math.min(5, step)) * 10;
+    }
+
+    public static int downloadPercent(long done, long total) {
+        if (total <= 0) return 0;
+        return (int) Math.min(100, Math.max(0, done) * 100d / total);
     }
 
     public static boolean allowChannelPull(boolean isTopic) {

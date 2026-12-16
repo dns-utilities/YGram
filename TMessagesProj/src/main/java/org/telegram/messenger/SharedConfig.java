@@ -597,6 +597,7 @@ public class SharedConfig {
             preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
             YGramOption.setAvailable(ApplicationLoader.applicationContext.getResources().getBoolean(R.bool.ygram_branding));
             if (YGramOption.available()) {
+                ygramStickerStep = Math.max(0, Math.min(5, preferences.getInt("ygram_sticker_step", 4)));
                 for (YGramOption option : YGramOption.values()) {
                     option.set(preferences.getBoolean(option.key, option.defaultValue));
                 }
@@ -1275,6 +1276,13 @@ public class SharedConfig {
         SharedPreferences.Editor editor = preferences.edit();
         editor.putBoolean("raise_to_listen", raiseToListen);
         editor.apply();
+    }
+
+    public static int ygramStickerStep = 4;
+
+    public static void setStickerStep(int value) {
+        ygramStickerStep = Math.max(0, Math.min(5, value));
+        MessagesController.getGlobalMainSettings().edit().putInt("ygram_sticker_step", ygramStickerStep).apply();
     }
 
     public static boolean toggleYGramOption(YGramOption option) {

@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -677,6 +679,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int locationRow;
     private int userInfoRow;
     private int channelInfoRow;
+    private int profileIdRow;
     private int usernameRow;
     private int notificationsDividerRow;
     private int notificationsRow;
@@ -4917,6 +4920,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     participant = chatInfo.participants.participants.get(position - membersStartRow);
                 }
                 onMemberClick(participant, false, view);
+            } else if (position == profileIdRow) {
+                copyProfileNumber();
             } else if (position == addMemberRow) {
                 openAddMember();
             } else if (position == usernameRow) {
@@ -8857,6 +8862,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors, true);
     }
 
+    private String profileNumber() {
+        return Long.toString(org.telegram.messenger.ygram.ProfileIds.number(userId, chatId, ChatObject.isChannel(currentChat)));
+    }
+
+    private void copyProfileNumber() {
+        if (AndroidUtilities.addToClipboard(profileNumber())) {
+            BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
+        }
+    }
+
     private void openAddMember() {
         Bundle args = new Bundle();
         args.putBoolean("addToGroup", true);
@@ -11566,6 +11581,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         locationRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
+        profileIdRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -11669,6 +11685,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 numberSectionRow = rowCount++;
                 numberRow = rowCount++;
+                if (YGramOption.available()) profileIdRow = rowCount++;
                 setUsernameRow = rowCount++;
                 bioRow = rowCount++;
 
@@ -11759,6 +11776,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
                     userInfoRow = rowCount++;
                 }
+                if (YGramOption.available() && user != null && !UserObject.isDeleted(user)) profileIdRow = rowCount++;
                 if (user != null && username != null) {
                     usernameRow = rowCount++;
                 }
@@ -11923,6 +11941,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 if (ChatObject.isPublic(currentChat)) {
+                    if (YGramOption.available() && ChatObject.isChannel(currentChat) && !currentChat.megagroup) profileIdRow = rowCount++;
                     usernameRow = rowCount++;
                 }
             }
@@ -11972,6 +11991,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     ) {
                         channelBalanceRow = rowCount++;
                     }
+                    if (YGramOption.available() && profileIdRow < 0) profileIdRow = rowCount++;
                     settingsRow = rowCount++;
                     channelBalanceSectionRow = rowCount++;
                 }
@@ -12085,6 +12105,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
+            if (YGramOption.available() && currentChat != null && profileIdRow < 0 && addMemberRow < 0) {
+                profileIdRow = rowCount++;
+            }
             if (hasMedia) {
                 sharedMediaRow = rowCount++;
             }
@@ -13982,6 +14005,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
+                VIEW_TYPE_GROUP_ID = 34,
                 VIEW_TYPE_LINKED_COMMUNITY = 33
                         ;
 
@@ -14040,6 +14064,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             return dontApplyPeerColor(color, false);
                         }
                     };
+                    break;
+                }
+                case VIEW_TYPE_GROUP_ID: {
+                    LinearLayout bar = new LinearLayout(mContext);
+                    bar.setGravity(Gravity.CENTER_VERTICAL);
+                    bar.setOrientation(LinearLayout.HORIZONTAL);
+                    TextCell add = new TextCell(mContext, 18, false, false, resourcesProvider);
+                    bar.addView(add, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
+                    TextView number = new TextView(mContext);
+                    number.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                    number.setPadding(dp(6), 0, dp(16), 0);
+                    number.setGravity(Gravity.CENTER);
+                    number.setSingleLine();
+                    number.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                    number.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 2));
+                    number.setOnClickListener(v -> copyProfileNumber());
+                    bar.addView(number, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, dp(50)));
+                    view = bar;
                     break;
                 }
                 case VIEW_TYPE_TEXT: {
@@ -14292,6 +14334,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
+                case VIEW_TYPE_GROUP_ID: {
+                    LinearLayout bar = (LinearLayout) holder.itemView;
+                    TextCell add = (TextCell) bar.getChildAt(0);
+                    add.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    add.setTextAndIcon(getString(R.string.AddMember), R.drawable.msg_contact_add, false);
+                    TextView number = (TextView) bar.getChildAt(1);
+                    number.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
+                    number.setMaxWidth(AndroidUtilities.displaySize.x / 2);
+                    number.setText("ID " + profileNumber());
+                    number.setContentDescription(mContext.getString(R.string.YGramGroupId) + " " + profileNumber());
+                    break;
+                }
                 case VIEW_TYPE_HEADER:
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == infoHeaderRow) {
@@ -14321,7 +14375,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     TextDetailCell detailCell = (TextDetailCell) holder.itemView;
                     boolean containsQr = false;
                     boolean containsGift = false;
-                    if (position == birthdayRow) {
+                    if (position == profileIdRow) {
+                        int label = userId != 0 ? R.string.YGramUserId : ChatObject.isChannel(currentChat) && !currentChat.megagroup
+                                ? R.string.YGramChannelId : R.string.YGramGroupId;
+                        detailCell.setTextAndValue(profileNumber(), mContext.getString(label), false);
+                    } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
                         if (userFull != null && userFull.birthday != null) {
                             final boolean today = BirthdayController.isToday(userFull);
@@ -15212,7 +15270,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == addMemberRow && YGramOption.available()) {
+                return VIEW_TYPE_GROUP_ID;
+            } else if (position == profileIdRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -16585,6 +16645,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, locationRow, sparseIntArray);
             put(++pointer, userInfoRow, sparseIntArray);
             put(++pointer, channelInfoRow, sparseIntArray);
+            put(++pointer, profileIdRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
             put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);

@@ -6993,6 +6993,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         GramWalletStorageAuth.onActivityStopped(this);
         isStarted = false;
         PipCoordinator.getInstance().onActivityStop(this);
+        if (!isChangingConfigurations() && !AndroidUtilities.isInPictureInPictureMode(this)
+                && !(Build.VERSION.SDK_INT >= 24 && isInMultiWindowMode())) {
+            MediaController.getInstance().pauseBackgroundVoice();
+        }
         if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
             PhotoViewer.getInstance().onStop();
         }

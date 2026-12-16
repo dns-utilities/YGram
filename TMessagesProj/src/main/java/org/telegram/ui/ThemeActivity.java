@@ -166,6 +166,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int raiseToSpeakRow;
     @Keep
     private int raiseToListenRow;
+    private int confirmVoiceRow = -1;
+    private int hideStoriesRow = -1;
+    private int fadeStickerTimeRow = -1;
+    private int pauseVoiceRow = -1;
+    private int menuOptionsRow = -1;
+    private int stickerScaleRow = -1;
     private int stopVoiceAutoplayRow = -1;
     private int showSecondsRow = -1;
     private int stopChannelJumpRow = -1;
@@ -701,6 +707,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         enableAnimationsRow = -1;
         raiseToSpeakRow = -1;
         raiseToListenRow = -1;
+        confirmVoiceRow = -1;
+        hideStoriesRow = -1;
+        fadeStickerTimeRow = -1;
+        pauseVoiceRow = -1;
+        menuOptionsRow = -1;
+        stickerScaleRow = -1;
         stopVoiceAutoplayRow = -1;
         showSecondsRow = -1;
         stopChannelJumpRow = -1;
@@ -807,6 +819,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             mediaSoundHeaderRow = rowCount++;
             nextMediaTapRow = rowCount++;
             if (YGramOption.available()) {
+                confirmVoiceRow = rowCount++;
+                pauseVoiceRow = rowCount++;
                 stopVoiceAutoplayRow = rowCount++;
             }
             raiseToListenRow = rowCount++;
@@ -825,6 +839,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 sensitiveContentRow = rowCount++;
             }
             if (YGramOption.available()) {
+                hideStoriesRow = rowCount++;
+                menuOptionsRow = rowCount++;
+                stickerScaleRow = rowCount++;
+                fadeStickerTimeRow = rowCount++;
                 showSecondsRow = rowCount++;
                 stopChannelJumpRow = rowCount++;
                 disableGreetingTapRow = rowCount++;
@@ -1248,6 +1266,19 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (position == confirmVoiceRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CONFIRM_VOICE));
+            } else if (position == hideStoriesRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.HIDE_STORIES));
+            } else if (position == fadeStickerTimeRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.FADE_STICKER_TIME));
+            } else if (position == pauseVoiceRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.PAUSE_VOICE_BACKGROUND));
+            } else if (position == menuOptionsRow) {
+                showDialog(org.telegram.ui.ygram.ChatOptionsSheet.menu(context, getResourceProvider()));
+            } else if (position == stickerScaleRow) {
+                showDialog(org.telegram.ui.ygram.ChatOptionsSheet.stickers(context, currentAccount, getResourceProvider(),
+                        () -> listAdapter.notifyItemChanged(stickerScaleRow)));
             } else if (position == stopVoiceAutoplayRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.STOP_VOICE_AUTOPLAY));
             } else if (position == showSecondsRow) {
@@ -2633,6 +2664,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         cell.setTextAndValue(getString("SortBy", R.string.SortBy), value, true);
                     } else if (position == contactsReimportRow) {
                         cell.setText(getString("ImportContacts", R.string.ImportContacts), true);
+                    } else if (position == menuOptionsRow) {
+                        cell.setText(cell.getContext().getString(R.string.YGramMessageMenu), true);
+                    } else if (position == stickerScaleRow) {
+                        cell.setTextAndValue(cell.getContext().getString(R.string.YGramStickerSize),
+                                YGramOption.stickerPercent(SharedConfig.ygramStickerStep) + "%", false, true);
                     } else if (position == distanceRow) {
                         String value;
                         if (SharedConfig.distanceSystemType == 0) {
@@ -2732,6 +2768,14 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("EnableAnimations", R.string.EnableAnimations), preferences.getBoolean("view_animations", true), true);
+                    } else if (position == confirmVoiceRow) {
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmVoice), YGramOption.CONFIRM_VOICE.enabled(), true);
+                    } else if (position == hideStoriesRow) {
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramHideStories), YGramOption.HIDE_STORIES.enabled(), true);
+                    } else if (position == fadeStickerTimeRow) {
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramFadeStickerTime), YGramOption.FADE_STICKER_TIME.enabled(), true);
+                    } else if (position == pauseVoiceRow) {
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramPauseVoice), YGramOption.PAUSE_VOICE_BACKGROUND.enabled(), true);
                     } else if (position == stopVoiceAutoplayRow) {
                         textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramStopVoiceAutoplay), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true);
                     } else if (position == showSecondsRow) {
@@ -2874,7 +2918,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public int getItemViewType(int position) {
-            if (position == scheduleFromRow || position == distanceRow ||
+            if (position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
                     position == scheduleToRow || position == scheduleUpdateLocationRow ||
                     position == contactsReimportRow || position == contactsSortRow ||
                     position == bluetoothScoRow || position == searchEngineRow) {
@@ -2896,7 +2940,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
-            } else if (position == stopVoiceAutoplayRow || position == showSecondsRow ||
+            } else if (position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
+                    position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
                     position == stopChannelJumpRow || position == disableGreetingTapRow ||
                     position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||

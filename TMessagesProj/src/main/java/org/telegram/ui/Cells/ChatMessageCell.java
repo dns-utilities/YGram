@@ -1324,6 +1324,29 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean timePressed;
 
     private float timeAlpha = 1.0f;
+    private AnimatedFloat stickerClock;
+    private boolean stickerClockVisible, stickerHover;
+    private final Runnable hideStickerClock = () -> {
+        stickerClockVisible = false;
+        invalidate();
+    };
+
+    private boolean shouldFadeStickerClock() {
+        return YGramOption.FADE_STICKER_TIME.enabled() && currentMessageObject != null
+                && (currentMessageObject.type == MessageObject.TYPE_STICKER || currentMessageObject.type == MessageObject.TYPE_ANIMATED_STICKER)
+                && !currentMessageObject.isAnimatedEmoji() && !currentMessageObject.isDice()
+                && !currentMessageObject.isSending() && !currentMessageObject.isSendError();
+    }
+
+    private void revealStickerClock(boolean reset) {
+        if (!shouldFadeStickerClock()) return;
+        if (stickerClock == null) stickerClock = new AnimatedFloat(this, 180, CubicBezierInterpolator.EASE_OUT_QUINT);
+        if (reset) stickerClock.set(1f, true);
+        stickerClockVisible = true;
+        removeCallbacks(hideStickerClock);
+        if (!stickerHover) postDelayed(hideStickerClock, 1800);
+        invalidate();
+    }
     private float actionAlpha = 1.0f;
     float controlsAlpha = 1.0f;
     private long lastControlsAlphaChangeTime;
@@ -4369,6 +4392,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN || event.getActionMasked() == MotionEvent.ACTION_UP) revealStickerClock(false);
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
         if (currentMessageObject == null || delegate != null && !delegate.canPerformActions() || animationRunning) {
             if (currentMessageObject != null && currentMessageObject.richLayout != null
@@ -5838,6 +5862,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     protected void onDetachedFromWindow() {
+        if (stickerClock != null) removeCallbacks(hideStickerClock);
+        stickerHover = false;
         super.onDetachedFromWindow();
 
         if (observersGroup != null) {
@@ -5953,6 +5979,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        revealStickerClock(true);
 
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -6382,7 +6409,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject != null && currentMessageObject != messageObject && currentMessageObject.richLayout != null) {
                 currentMessageObject.richLayout.detach(this);
             }
+            boolean changedSticker = currentMessageObject != messageObject;
             currentMessageObject = messageObject;
+            if (changedSticker && (stickerClock != null || shouldFadeStickerClock())) {
+                removeCallbacks(hideStickerClock);
+                stickerHover = false;
+                if (isAttachedToWindow()) revealStickerClock(true);
+            }
             currentMessagesGroup = groupedMessages;
             wasAllChats = isAllChats;
             lastTime = -2;
@@ -9023,6 +9056,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * 0.4f);
                     } else {
                         maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.5f);
+                    }
+                    if (!messageObject.isAnimatedEmoji() && !messageObject.isDice() && SharedConfig.ygramStickerStep != 4) {
+                        maxWidth = maxWidth * YGramOption.stickerPercent(SharedConfig.ygramStickerStep) / 100;
+                        maxHeight = maxWidth;
                     }
                     String filter;
                     if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
@@ -15598,6 +15635,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             w = (int) Math.ceil(Theme.chat_infoPaint.measureText(str));
         }
+        if (YGramOption.available() && currentMessageObject != null && !currentMessageObject.isSending()
+                && loadedSize < totalSize && !str.contains("%")) {
+            String percent = YGramOption.downloadPercent(loadedSize, totalSize) + "%";
+            String combined = percent + " · " + str;
+            int space = backgroundWidth - dp(48);
+            if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT) space = Math.min(space, Math.max(infoWidth, docTitleWidth));
+            str = Theme.chat_infoPaint.measureText(combined) <= space ? combined : percent;
+            w = (int) Math.ceil(Theme.chat_infoPaint.measureText(str));
+        }
         loadingProgressLayout = new StaticLayout(str, Theme.chat_infoPaint, w, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
     }
 
@@ -21669,6 +21715,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawTime(Canvas canvas, float alpha, boolean fromParent) {
+        if (stickerClock != null && shouldFadeStickerClock()) {
+            alpha *= stickerClock.set(stickerClockVisible || isAccessibilityFocused() || isPressed());
+            if (alpha <= 0f) return;
+        }
         if (!drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia()) {
             return;
         }
@@ -23603,6 +23653,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public boolean onHoverEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_HOVER_ENTER || event.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT) {
+            stickerHover = event.getActionMasked() == MotionEvent.ACTION_HOVER_ENTER;
+            revealStickerClock(false);
+        }
         RichWidgetBlock widget = widgetBlock();
         if (widget != null && event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             // A mouse over the widget: its :hover and cursor (the touch path's coordinates, checkRichLayoutMotionEvent).

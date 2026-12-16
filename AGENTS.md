@@ -5,7 +5,7 @@ YGram is Aashish Bhatia's unofficial Telegram Android client. Prioritize reliabi
 ## Work in small increments
 
 - Start with a short plan. Implement one change at a time. Search targeted classes with rg, excluding generated, binary, native vendor and cache trees. Inspect the first relevant failure in saved logs. Diagnose before retrying.
-- Use short-lived branches from master, scoped commits and PRs against abhatia1435/YGram. Keep TelegramMessenger/Telegram-Android read-only. Follow [upstream sync](docs/UPSTREAM.md). No force pushes, automatic merges, publishing or production signing. Obtain owner approval before merging Phase 0 or releasing.
+- Use short-lived branches from master, scoped commits and PRs against dns-utilities/YGram. Keep TelegramMessenger/Telegram-Android read-only. Follow [upstream sync](docs/UPSTREAM.md). No force pushes, automatic merges, publishing or production signing. Obtain owner approval before merging Phase 0 or releasing.
 - Preserve Telegram namespaces, JNI bindings, existing Java/Kotlin patterns, lifecycle and account boundaries. Isolate future features under org.telegram.messenger.ygram where practical. Keep hooks small and update [the feature map](docs/FEATURE_MAP.md).
 - Preserve GPL notices, component licenses and Telegram API behavior. Avoid new telemetry, network services and dependencies. Never send private content to AI services. Require explicit approval before any expense. Standard public runners and Firebase Spark only.
 

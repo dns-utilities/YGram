@@ -13,7 +13,7 @@ Two nested test262 checkouts specify update=none. The parent pins Media3 at 3938
 
 ## Review procedure
 
-1. Keep origin at https://github.com/abhatia1435/YGram and upstream at https://github.com/TelegramMessenger/Telegram-Android. Add the upstream remote once per clone. Fetch upstream and review version commits since the recorded SHA, including native pointers and license changes.
+1. Keep origin at https://github.com/dns-utilities/YGram and upstream at https://github.com/TelegramMessenger/Telegram-Android. Add the upstream remote once per clone. Fetch upstream and review version commits since the recorded SHA, including native pointers and license changes.
 2. On a short maintenance branch from master, integrate a selected reviewed revision, resolve conflicts using [FEATURE_MAP.md](FEATURE_MAP.md), then update pinned submodules recursively. Avoid submodule --remote. If a native change becomes unavoidable, record the base SHA, rationale, license and repeatable patch with an apply check.
 3. Recheck wrapper digest, SDK pins, version scheme, beta identity, signing, Firebase, authorized endpoints and generated resources. Run the build, tests and device regression before requesting review. Update the baseline only after review.
 

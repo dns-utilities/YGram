@@ -54,6 +54,12 @@ Verify each label on the actual device, including accessibility descriptions. A 
 
 Change one switch at a time. Verify the others stay unchanged, restart the app and check persistence. Repeat using another account where available. Restore the original preferences. Check phone masking during backgrounding and repeated navigation. Compare first-launch scrolling, frame timing and retained views with the alpha.4 baseline before accepting the build.
 
+### Local verification for alpha.5
+
+On the OnePlus 12 running Android 17, the first APK showed localization errors on the device despite passing resource checks. After the fix in `ad092e7c1`, the offline ARM64 debug build passed. The signature matched the previous beta and the in-place install matched the APK checksum. All 55 JVM tests passed. The app launched and stayed in the foreground without a detected crash. Android accessibility checks found all six switch labels and their initial values, the masked Settings subtitle and its reveal hint.
+
+The device check did not reveal the number, place calls, send messages or exercise live channel and voice queues. Toggle persistence after process restart, first-launch chat swipes, accessibility interaction, animation smoothness and memory retention remain open.
+
 ## First-launch Chats regression
 
 The owner reported an unresponsive swipe in the main Chats list on the first launch of alpha.3. The cause is unknown. Use the signed-in OnePlus 12 and keep app data intact. Record the build, launch type and pass or fail for each gesture. Do not capture private chats.

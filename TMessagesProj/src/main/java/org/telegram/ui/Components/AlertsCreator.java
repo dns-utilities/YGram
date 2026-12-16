@@ -3229,7 +3229,13 @@ public class AlertsCreator {
         }
 
         final int account = fragment.getCurrentAccount();
-        final Context context = fragment.getParentActivity();
+        fragment.showDialog(buildCallConfirmation(fragment.getParentActivity(), account, user, videoCall, () -> {
+            final TLRPC.UserFull userFull = fragment.getMessagesController().getUserFull(user.id);
+            VoIPHelper.startConfirmedCall(user, videoCall, userFull != null && userFull.video_calls_available, fragment.getParentActivity(), userFull, fragment.getAccountInstance());
+        }));
+    }
+
+    public static AlertDialog buildCallConfirmation(Context context, int account, TLRPC.User user, boolean videoCall, Runnable onConfirm) {
         final FrameLayout frameLayout = new FrameLayout(context);
 
         final String title;
@@ -3258,7 +3264,7 @@ public class AlertsCreator {
         AvatarDrawable avatarDrawable = new AvatarDrawable();
         avatarDrawable.setTextSize(dp(12));
         avatarDrawable.setScaleSize(1f);
-        avatarDrawable.setInfo(fragment.getCurrentAccount(), user);
+        avatarDrawable.setInfo(account, user);
 
         BackupImageView imageView = new BackupImageView(context);
         imageView.setRoundRadius(dp(20));
@@ -3278,14 +3284,10 @@ public class AlertsCreator {
         frameLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, (LocaleController.isRTL ? 21 : 76), 11, (LocaleController.isRTL ? 76 : 21), 0));
         frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 24, 57, 24, 9));
 
-        AlertDialog dialog = new AlertDialog.Builder(context).setView(frameLayout)
-                .setPositiveButton(LocaleController.getString(R.string.Call), (dialogInterface, i) -> {
-                    final TLRPC.UserFull userFull = fragment.getMessagesController().getUserFull(user.id);
-                    VoIPHelper.startCall(user, videoCall, userFull != null && userFull.video_calls_available, fragment.getParentActivity(), userFull, fragment.getAccountInstance());
-                })
+        return new AlertDialog.Builder(context).setView(frameLayout)
+                .setPositiveButton(LocaleController.getString(R.string.Call), (dialogInterface, i) -> onConfirm.run())
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                 .create();
-        fragment.showDialog(dialog);
     }
 
     public static void createChangeBioAlert(String currentBio, long peerId, Context context, int currentAccount) {

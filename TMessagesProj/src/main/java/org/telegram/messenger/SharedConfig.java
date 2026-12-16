@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Dialog;
@@ -593,6 +595,12 @@ public class SharedConfig {
             }
 
             preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            YGramOption.setAvailable(ApplicationLoader.applicationContext.getResources().getBoolean(R.bool.ygram_branding));
+            if (YGramOption.available()) {
+                for (YGramOption option : YGramOption.values()) {
+                    option.set(preferences.getBoolean(option.key, option.defaultValue));
+                }
+            }
             SaveToGallerySettingsHelper.load(preferences);
             mapPreviewType = preferences.getInt("mapPreviewType", 2);
             searchEngineType = preferences.getInt("searchEngineType", 0);
@@ -1267,6 +1275,13 @@ public class SharedConfig {
         SharedPreferences.Editor editor = preferences.edit();
         editor.putBoolean("raise_to_listen", raiseToListen);
         editor.apply();
+    }
+
+    public static boolean toggleYGramOption(YGramOption option) {
+        boolean value = !option.enabled();
+        option.set(value);
+        MessagesController.getGlobalMainSettings().edit().putBoolean(option.key, value).apply();
+        return value;
     }
 
     public static void toggleNextMediaTap() {

@@ -37,6 +37,21 @@ TMessagesProj_AppTests contains separate Android instrumentation and generated s
 - Check light/dark themes, large text, screen reader labels, rotation and settings persistence after restart.
 - Install a newer beta signed by the same key over an existing one. Verify sessions, settings and notification channels. Record incompatible-signature failures before considering a fresh install.
 
+## Alpha.5 native preferences
+
+Run the pure Java suite including `YGramOptionTest`. The switches are per installation. They apply across accounts on this device and leave Telegram server settings unchanged. For hands-on checks use an owner-controlled test chat. Keep private information off recordings. Do not clear app data.
+
+| Screen and switch | Initial value | Acceptance check |
+| --- | --- | --- |
+| Privacy & Security → Hide my number in Settings | On | The original username remains. Tap the masked line, then tap again, wait 10 seconds or leave Settings. Each should mask the number again. Check the phone reminder and TalkBack while masked. |
+| Privacy & Security → Ask before calling | On | Use a test contact. Cancel from Profile, Chats and Recents. No outgoing call should start. On a dedicated pair of test accounts, confirm once and exercise the permission prompt. Check account switch and group voice chat separately. |
+| Chat Settings → Other Settings → Show seconds in message times | Off | Compare 12/24-hour formats, short and edited messages, albums, Saved Messages and large fonts. Check bubble widths. Check the chat list keeps its usual times. |
+| Chat Settings → Other Settings → Disable pull to next channel | Off | With two unread channels, enable and pull beyond the last post. The channel should stay open. Check forum topic navigation remains available. |
+| Chat Settings → Other Settings → Disable greeting sticker taps | On | In an empty eligible chat, verify a sticker is visible. Tap it and confirm nothing is sent. Regular stickers should remain usable. |
+| Chat Settings → Media and Sound → Stop after each voice message | Off | Play consecutive test notes with the switch enabled. The next note should wait for a tap. Check switching off, mixed voice/video queues, round-video-only queues and music. |
+
+Change one switch at a time. Verify the others stay unchanged, restart the app and check persistence. Repeat using another account where available. Restore the original preferences. Check phone masking during backgrounding and repeated navigation. Compare first-launch scrolling, frame timing and retained views with the alpha.4 baseline before accepting the build.
+
 ## First-launch Chats regression
 
 The owner reported an unresponsive swipe in the main Chats list on the first launch of alpha.3. The cause is unknown. Use the signed-in OnePlus 12 and keep app data intact. Record the build, launch type and pass or fail for each gesture. Do not capture private chats.

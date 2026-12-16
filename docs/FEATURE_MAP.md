@@ -5,6 +5,10 @@
 | Beta identity and signing | TMessagesProj_App/build.gradle, src/ygram manifest, main/debug resource overlays | Inspect merged label, providers, signing and both app IDs |
 | Launcher and status icons | src/ygram manifest, main/res/drawable*, values-anydpi-v23, LauncherIconController | Match the six alias backgrounds to their settings previews. Verify notification silhouette, legacy, adaptive and themed launchers. Preserve premium gating. |
 | Client name and artwork | LocaleController.getStringV2, IntroActivity, ygram_branding, app resource overlays | Keep the local app name, intro, chat header, splash and version footer when a language pack is active. Retain service names, license notices and protocol identifiers. |
+| Device preferences | SharedConfig, YGramOption, ThemeActivity, PrivacySettingsActivity | Persist across restarts, keep out of non-YGram builds and map each row to one independent switch. |
+| Phone visibility | SettingsActivity header and phone validation suggestion | Hide on pause and timeout. Check accessibility and username spacing. |
+| Direct call confirmation | VoIPHelper, AlertsCreator, permission callbacks in ChatActivity, ProfileActivity and CallLogActivity | One confirmation before a new outgoing call. Check permission denial and account changes. |
+| Chat behavior | ChatMessageCell.timeString, LocaleController, ChatActivity, MediaController | Check time widths, forum navigation, greeting sticker taps and mixed voice queues. |
 | Account separation | ContactsController, res/xml/auth.xml, auth_menu.xml, sync_contacts.xml, account_type.xml | Verify sync and coexistence with Telegram |
 | Intent icons | Shared AndroidManifest.xml | Intent filters inherit the installed app's icon |
 | Credentials and ABI | gradle/ygram.gradle, TMessagesProj/build.gradle, BuildVars, regular app Firebase placeholder | Reject partial inputs, inspect APK ABI and check token delivery privately |
@@ -13,4 +17,4 @@
 
 Keep the upstream protocol version fields separate from the YGram display version. Official-only passkeys and Firebase phone number verification are disabled per upstream's fork guidance. Standard Telegram login and FCM require owner testing. Standalone, Huawei and HockeyApp distributions remain outside the supported YGram target.
 
-YGram preferences belong in the existing settings screens for their features. Phase 1A adds no settings destination or preferences.
+YGram preferences belong in existing Telegram screens. Alpha.5 stores device switches in mainconfig. These switches never change server-side privacy rules.

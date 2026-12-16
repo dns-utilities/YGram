@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
@@ -98,6 +100,8 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
     @Keep
     private int blockedRow;
     @Keep
+    private int maskPhoneRow = -1;
+    private int confirmCallRow = -1;
     private int phoneNumberRow;
     @Keep
     private int lastSeenRow;
@@ -422,6 +426,10 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                 showDialog(builder.create());
             } else if (position == lastSeenRow) {
                 presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN));
+            } else if (position == maskPhoneRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.MASK_PHONE));
+            } else if (position == confirmCallRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CONFIRM_CALL));
             } else if (position == phoneNumberRow) {
                 presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_PHONE));
             } else if (position == groupsRow) {
@@ -750,10 +758,12 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
 
         privacySectionRow = rowCount++;
         phoneNumberRow = rowCount++;
+        maskPhoneRow = YGramOption.available() ? rowCount++ : -1;
         lastSeenRow = rowCount++;
         profilePhotoRow = rowCount++;
         forwardsRow = rowCount++;
         callsRow = rowCount++;
+        confirmCallRow = YGramOption.available() ? rowCount++ : -1;
         groupsDetailRow = -1;
         if (!getMessagesController().premiumFeaturesBlocked() || getUserConfig().isPremium()) {
             voicesRow = rowCount++;
@@ -1036,7 +1046,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == passcodeRow || position == passwordRow || position == passkeysRow || position == blockedRow || position == sessionsRow || position == secretWebpageRow || position == webSessionsRow ||
+            return position == maskPhoneRow || position == confirmCallRow || position == passcodeRow || position == passwordRow || position == passkeysRow || position == blockedRow || position == sessionsRow || position == secretWebpageRow || position == webSessionsRow ||
                     position == groupsRow && !getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_INVITE) ||
                     position == lastSeenRow && !getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN) ||
                     position == callsRow && !getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_CALLS) ||
@@ -1294,6 +1304,10 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
                     if (position == secretWebpageRow) {
                         textCheckCell.setTextAndCheck(getString("SecretWebPage", R.string.SecretWebPage), getMessagesController().secretWebpagePreview == 1, false);
+                    } else if (position == maskPhoneRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramMaskPhone), YGramOption.MASK_PHONE.enabled(), true);
+                    } else if (position == confirmCallRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramConfirmCall), YGramOption.CONFIRM_CALL.enabled(), true);
                     } else if (position == contactsSyncRow) {
                         textCheckCell.setTextAndCheck(getString("SyncContacts", R.string.SyncContacts), newSync, true);
                     } else if (position == contactsSuggestRow) {
@@ -1413,7 +1427,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                 return 1;
             } else if (position == securitySectionRow || position == advancedSectionRow || position == privacySectionRow || position == secretSectionRow || position == botsSectionRow || position == contactsSectionRow || position == newChatsHeaderRow) {
                 return 2;
-            } else if (position == secretWebpageRow || position == contactsSyncRow || position == contactsSuggestRow || position == newChatsRow) {
+            } else if (position == maskPhoneRow || position == confirmCallRow || position == secretWebpageRow || position == contactsSyncRow || position == contactsSuggestRow || position == newChatsRow) {
                 return 3;
             } else if (position == botsAndWebsitesShadowRow) {
                 return 4;

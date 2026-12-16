@@ -1,5 +1,7 @@
 package org.telegram.ui.Components.voip;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import android.Manifest;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -75,6 +77,25 @@ public class VoIPHelper {
 	private static final int VOIP_SUPPORT_ID = 4244000;
 
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
+		if (!YGramOption.CONFIRM_CALL.enabled()) {
+			startConfirmedCall(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+			return;
+		}
+		if (activity == null || activity.isFinishing() || activity.isDestroyed() || user == null || accountInstance == null) return;
+		final int account = accountInstance.getCurrentAccount();
+		if (account != UserConfig.selectedAccount) return;
+		final long self = UserConfig.getInstance(account).getClientUserId();
+		if (self == 0 || self == user.id) return;
+		AlertsCreator.buildCallConfirmation(activity, account, user, videoCall, () -> {
+			if (!activity.isFinishing() && !activity.isDestroyed() && UserConfig.selectedAccount == account
+					&& UserConfig.getInstance(account).getClientUserId() == self) {
+				startConfirmedCall(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+			}
+		}).show();
+	}
+
+	/** The standard call dialog or its subsequent permission request has already been accepted. */
+	public static void startConfirmedCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
 		if (accountInstance == null ? MessagesController.getInstance(UserConfig.selectedAccount).isFrozen() : accountInstance.getMessagesController().isFrozen()) {
 			AccountFrozenAlert.show(accountInstance == null ? UserConfig.selectedAccount : accountInstance.getCurrentAccount());
 			return;

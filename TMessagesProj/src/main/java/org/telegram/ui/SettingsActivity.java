@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -182,6 +184,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private ImageView cameraImageView;
     private TextView titleView;
     private TextView subtitleView;
+    private boolean phoneRevealed;
+    private final Runnable maskPhone = () -> {
+        if (phoneRevealed) {
+            phoneRevealed = false;
+            updateSubtitle(getUserConfig().getCurrentUser());
+        }
+    };
     private TextView versionView;
     public boolean hasMainTabs;
 
@@ -493,6 +502,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public void onFragmentDestroy() {
+        AndroidUtilities.cancelRunOnUIThread(maskPhone);
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -527,17 +537,32 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
+        updateSubtitle(user);
+        versionView.setText(getVersionName());
+    }
+
+    private void updateSubtitle(TLRPC.User user) {
+        if (subtitleView == null || user == null) return;
+        boolean canReveal = YGramOption.MASK_PHONE.enabled() && !TextUtils.isEmpty(user.phone);
         final StringBuilder sb = new StringBuilder();
-        if (user != null) {
-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
+        if (!TextUtils.isEmpty(user.phone)) {
+            sb.append(canReveal && !phoneRevealed ? "••• ••• ••••" : PhoneFormat.getInstance().format("+" + user.phone));
         }
         final String username = UserObject.getPublicUsername(user);
         if (username != null) {
-            sb.append(" • @").append(username);
+            if (sb.length() > 0) sb.append(" • ");
+            sb.append('@').append(username);
         }
         subtitleView.setText(sb);
-
-        versionView.setText(getVersionName());
+        subtitleView.setOnClickListener(canReveal ? v -> {
+            AndroidUtilities.cancelRunOnUIThread(maskPhone);
+            phoneRevealed = !phoneRevealed;
+            updateSubtitle(getUserConfig().getCurrentUser());
+            if (phoneRevealed) AndroidUtilities.runOnUIThread(maskPhone, 10000);
+        } : null);
+        subtitleView.setClickable(canReveal);
+        subtitleView.setContentDescription(canReveal ? sb + ". " + getString(phoneRevealed
+                ? R.string.YGramHideNumber : R.string.YGramShowNumber) : null);
     }
 
 
@@ -606,8 +631,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     @Override
+    public void onPause() {
+        AndroidUtilities.cancelRunOnUIThread(maskPhone);
+        maskPhone.run();
+        super.onPause();
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
+        updateSubtitle(getUserConfig().getCurrentUser());
         if (listView.adapter != null) {
             listView.adapter.update(false);
         }
@@ -753,7 +786,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         } else if (suggestions.contains("VALIDATE_PHONE_NUMBER") && getUserConfig().getCurrentUser() != null) {
             items.add(SuggestionCell.Factory.of(
-                formatString(R.string.CheckPhoneNumber, PhoneFormat.getInstance().format("+" + getUserConfig().getCurrentUser().phone)),
+                formatString(R.string.CheckPhoneNumber, YGramOption.MASK_PHONE.enabled() ? "••• ••• ••••" : PhoneFormat.getInstance().format("+" + getUserConfig().getCurrentUser().phone)),
                 replaceSingleTag(getString(R.string.CheckPhoneNumberInfo), () -> {
                     Browser.openUrl(getContext(), getString(R.string.CheckPhoneNumberLearnMoreUrl));
                 }),

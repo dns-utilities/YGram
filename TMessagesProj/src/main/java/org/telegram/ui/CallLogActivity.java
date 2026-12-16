@@ -1370,7 +1370,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 					VoIPHelper.startCall(lastCallChat, null, null, false, getParentActivity(), CallLogActivity.this, getAccountInstance());
 				} else {
 					TLRPC.UserFull userFull = lastCallUser != null ? getMessagesController().getUserFull(lastCallUser.id) : null;
-					VoIPHelper.startCall(lastCallUser, requestCode == 102, requestCode == 102 || userFull != null && userFull.video_calls_available, getParentActivity(), null, getAccountInstance());
+					VoIPHelper.startConfirmedCall(lastCallUser, requestCode == 102, requestCode == 102 || userFull != null && userFull.video_calls_available, getParentActivity(), null, getAccountInstance());
 				}
 			} else {
 				VoIPHelper.permissionDenied(getParentActivity(), null, requestCode);

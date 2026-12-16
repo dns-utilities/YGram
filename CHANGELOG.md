@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5 · Unreleased
+
+- Mask your number in Settings and tap to reveal it briefly. Confirm outgoing voice and video calls in Telegram's own dialog. Both switches are in Privacy and Security.
+- Chat Settings now offers seconds in message times, disabling pull to the next channel, stopping after each voice message and disabling greeting sticker taps.
+- Phone masking, call confirmation and disabling greeting sticker taps start enabled. Other new switches start off.
+
 ## 0.1.0-alpha.4 · Unreleased
 
 - Restore Telegram's original Profile tab and account menu while investigating a reported first-launch swipe issue in the main Chats list. The experimental account switcher stays on its feature branch.

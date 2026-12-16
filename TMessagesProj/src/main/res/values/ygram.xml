@@ -1,4 +1,12 @@
 <resources>
     <!-- Only the regular YGram app overlays the client identity. -->
     <bool name="ygram_branding">false</bool>
+    <string name="YGramMaskPhone">Hide my number in Settings</string>
+    <string name="YGramShowNumber">Tap to show phone number</string>
+    <string name="YGramHideNumber">Tap to hide phone number</string>
+    <string name="YGramConfirmCall">Ask before calling</string>
+    <string name="YGramShowSeconds">Show seconds in message times</string>
+    <string name="YGramStopChannelJump">Disable pull to next channel</string>
+    <string name="YGramStopVoiceAutoplay">Stop after each voice message</string>
+    <string name="YGramDisableGreetingTap">Disable greeting sticker taps</string>
 </resources>

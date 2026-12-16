@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
@@ -164,6 +166,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int raiseToSpeakRow;
     @Keep
     private int raiseToListenRow;
+    private int stopVoiceAutoplayRow = -1;
+    private int showSecondsRow = -1;
+    private int stopChannelJumpRow = -1;
+    private int disableGreetingTapRow = -1;
     private int nextMediaTapRow;
     private int sendByEnterRow;
     private int saveToGalleryOption1Row;
@@ -695,6 +701,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         enableAnimationsRow = -1;
         raiseToSpeakRow = -1;
         raiseToListenRow = -1;
+        stopVoiceAutoplayRow = -1;
+        showSecondsRow = -1;
+        stopChannelJumpRow = -1;
+        disableGreetingTapRow = -1;
         nextMediaTapRow = -1;
         sendByEnterRow = -1;
         saveToGalleryOption1Row = -1;
@@ -796,6 +806,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
             mediaSoundHeaderRow = rowCount++;
             nextMediaTapRow = rowCount++;
+            if (YGramOption.available()) {
+                stopVoiceAutoplayRow = rowCount++;
+            }
             raiseToListenRow = rowCount++;
             if (SharedConfig.raiseToListen) {
                 raiseToSpeakRow = rowCount++;
@@ -810,6 +823,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             TL_account.contentSettings contentSettings = getMessagesController().getContentSettings();
             if (contentSettings != null && contentSettings.sensitive_can_change) {
                 sensitiveContentRow = rowCount++;
+            }
+            if (YGramOption.available()) {
+                showSecondsRow = rowCount++;
+                stopChannelJumpRow = rowCount++;
+                disableGreetingTapRow = rowCount++;
             }
             sendByEnterRow = rowCount++;
             distanceRow = rowCount++;
@@ -1230,6 +1248,14 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (position == stopVoiceAutoplayRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.STOP_VOICE_AUTOPLAY));
+            } else if (position == showSecondsRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.SHOW_SECONDS));
+            } else if (position == stopChannelJumpRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.STOP_CHANNEL_JUMP));
+            } else if (position == disableGreetingTapRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.DISABLE_GREETING_TAP));
             } else if (position == sendByEnterRow) {
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                 boolean send = preferences.getBoolean("send_by_enter", false);
@@ -2706,6 +2732,14 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("EnableAnimations", R.string.EnableAnimations), preferences.getBoolean("view_animations", true), true);
+                    } else if (position == stopVoiceAutoplayRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramStopVoiceAutoplay), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true);
+                    } else if (position == showSecondsRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramShowSeconds), YGramOption.SHOW_SECONDS.enabled(), true);
+                    } else if (position == stopChannelJumpRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramStopChannelJump), YGramOption.STOP_CHANNEL_JUMP.enabled(), true);
+                    } else if (position == disableGreetingTapRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.YGramDisableGreetingTap), YGramOption.DISABLE_GREETING_TAP.enabled(), true);
                     } else if (position == sendByEnterRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("SendByEnter", R.string.SendByEnter), preferences.getBoolean("send_by_enter", false), true);
@@ -2862,7 +2896,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
-            } else if (position == scheduleLocationRow || position == sendByEnterRow ||
+            } else if (position == stopVoiceAutoplayRow || position == showSecondsRow ||
+                    position == stopChannelJumpRow || position == disableGreetingTapRow ||
+                    position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||
                     position == directShareRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow) {
                 return TYPE_TEXT_CHECK;

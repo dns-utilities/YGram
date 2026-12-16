@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.ygram.YGramOption;
+
 import static org.telegram.ui.PhotoViewer.getTempFileAbsolutePath;
 
 import android.Manifest;
@@ -2596,7 +2598,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     if (byVoiceEnd && (index = voiceMessagesPlaylist.indexOf(lastFile)) >= 0) {
                         voiceMessagesPlaylist.remove(index);
                         voiceMessagesPlaylistMap.remove(lastFile.getId());
-                        if (voiceMessagesPlaylist.isEmpty()) {
+                        if (voiceMessagesPlaylist.isEmpty() || (index < voiceMessagesPlaylist.size()
+                                && !YGramOption.allowNextVoice(lastFile.isVoice(), voiceMessagesPlaylist.get(index).isVoice()))) {
                             voiceMessagesPlaylist = null;
                             voiceMessagesPlaylistMap = null;
                         }
@@ -3126,6 +3129,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
         MessageObject nextAudio = voiceMessagesPlaylist.get(1);
+        if (!YGramOption.allowNextVoice(voiceMessagesPlaylist.get(0).isVoice(), nextAudio.isVoice())) return;
         File file = null;
         if (nextAudio.messageOwner.attachPath != null && nextAudio.messageOwner.attachPath.length() > 0) {
             file = new File(nextAudio.messageOwner.attachPath);

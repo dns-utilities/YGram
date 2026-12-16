@@ -4,6 +4,8 @@ YGram builds on [Telegram for Android](https://github.com/TelegramMessenger/Tele
 
 Thanks to Fahad Ali Javed and [XGram](https://github.com/fahadalijaved/XGram) for the original inspiration and engineering ideas around agent guidance, incremental validation, upstream review and artifact verification. YGram uses the official Telegram Android architecture. Phase 0 imports no XGram implementation.
 
+Alpha.5 uses Telegram Android's existing settings cells, call confirmation dialog and locale formatters. Product references include [XGram](https://github.com/fahadalijaved/XGram), [Nekogram](https://github.com/Nekogram/Nekogram), [Telegram X](https://github.com/TGX-Android/Telegram-X) and [exteraGram](https://github.com/exteraSquad/exteraGram). The six device preferences use YGram implementations.
+
 | Inherited component | Origin and licensing reference |
 | --- | --- |
 | Media3 | [Telegram's included fork](https://github.com/Arseny271/media), Apache 2.0 and module notices |

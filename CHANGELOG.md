@@ -7,6 +7,8 @@
 
 ## 0.1.0-alpha.2 · Unreleased
 
+- Swipe up on the bottom Profile tab for the next signed-in account, or down for the previous one. Tap and hold still opens the account menu.
+- Preserve the active main section on account changes from Profile. If the destination lacks that section, open Chats.
 - Keep the splash artwork inside the Android splash mask.
 
 ## 0.1.0-alpha.1 · Unreleased

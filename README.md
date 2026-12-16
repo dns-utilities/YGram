@@ -4,7 +4,7 @@
 
 YGram is an unofficial open-source Android client built on [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android). It is independent of Telegram and has no affiliation with or endorsement from Telegram.
 
-Phase 1A adds YGram branding to the launcher, welcome screen and chat header. The debug app keeps its YGram Beta package and label. Public CI artifacts use placeholders and cannot sign in. There is no public release.
+In 0.1.0-alpha.2, swipe up or down on the bottom Profile tab to cycle through signed-in accounts in menu order. YGram reopens the current section when available. Hold Profile for the account menu. The debug app keeps its YGram Beta package and label. Public CI artifacts use placeholders and cannot sign in. There is no public release.
 
 ## Development
 

@@ -1,4 +1,7 @@
 <resources>
     <!-- Only the regular YGram app overlays the client identity. -->
     <bool name="ygram_branding">false</bool>
+    <string name="YGramAccountSwipeHint">Swipe up or down on Profile to switch accounts</string>
+    <string name="YGramNextAccount">Switch to next account</string>
+    <string name="YGramPreviousAccount">Switch to previous account</string>
 </resources>

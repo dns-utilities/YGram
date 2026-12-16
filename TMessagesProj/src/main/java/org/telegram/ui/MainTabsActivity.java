@@ -83,12 +83,13 @@ import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.ui.ygram.AccountSwitch;
+import org.telegram.ui.ygram.ProfileAccountSwipe;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Collections;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -136,6 +137,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * {@link #prepareDialogsActivity} places Chats before the fragment is created.
      */
     private boolean newsTabShown, callsTabShown;
+    private ProfileAccountSwipe accountSwipe;
+    private AccountSwitch.Section switchedSection;
     /** A News change came while the pager moved: it is applied at the scroll's end. */
     private boolean optionalTabsPending;
     /** Pages of a kind that is no longer theirs: each is dropped once the pager rests on another page, see {@link #checkReplacedFragments}. */
@@ -357,6 +360,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void onPause() {
+        if (accountSwipe != null) accountSwipe.reset();
         super.onPause();
         if (accountSwitchHint != null) {
             accountSwitchHint.hide();
@@ -379,7 +383,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
-        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
+        accountSwipe = new ProfileAccountSwipe(context, currentAccount, viewPager, new ProfileAccountSwipe.Host() {
+            @Override
+            public boolean canSwitch() {
+                return canSwitchAccount();
+            }
+
+            @Override
+            public void switchAccount(int account) {
+                switchKeepingTab(account);
+            }
+        });
+        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile, accountSwipe);
+        accountSwipe.attachTo(tabs[INDEX_PROFILE]);
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
         tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
@@ -463,6 +479,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         updateLayout();
         checkUnreadCount(false);
+        if (switchedSection != null) {
+            switchedSection = null;
+            viewPager.setAlpha(0f);
+            viewPager.animate().alpha(1f).setDuration(180).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+        }
         return contentView;
     }
 
@@ -676,25 +697,27 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
-    public boolean openAccountSelector(View button) {
-        final ArrayList<Integer> accountNumbers = new ArrayList<>();
+    private boolean canSwitchAccount() {
+        return !destroyed && !isPaused() && isLastFragment() && currentAccount == UserConfig.selectedAccount
+                && !parentLayout.isTransitionAnimationInProgress() && !viewPager.isTouch()
+                && !viewPager.isManualScrolling() && viewPager.getViewPages()[1] == null
+                && getParentActivity() instanceof LaunchActivity;
+    }
 
-        accountNumbers.clear();
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
-                accountNumbers.add(a);
-            }
-        }
-        Collections.sort(accountNumbers, (o1, o2) -> {
-            long l1 = UserConfig.getInstance(o1).loginTime;
-            long l2 = UserConfig.getInstance(o2).loginTime;
-            if (l1 > l2) {
-                return 1;
-            } else if (l1 < l2) {
-                return -1;
-            }
-            return 0;
+    private void switchKeepingTab(int account) {
+        if (!canSwitchAccount() || !UserConfig.isValidAccount(account) || account == currentAccount) return;
+        // Carry only the section. Never reuse a fragment, dialog ID or filter from the previous account.
+        AccountSwitch.Section section = AccountSwitch.sectionAt(viewPager.getCurrentPosition(), newsTabShown, callsTabShown);
+        ((LaunchActivity) getParentActivity()).switchToAccount(account, true, unused -> {
+            MainTabsActivity next = new MainTabsActivity();
+            next.switchedSection = section;
+            return next;
         });
+    }
+
+    public boolean openAccountSelector(View button) {
+        if (accountSwipe != null) accountSwipe.reset();
+        final ArrayList<Integer> accountNumbers = ProfileAccountSwipe.orderedAccounts();
 
         ItemOptions o = ItemOptions.makeOptions(this, button);
         if (UserConfig.getActivatedAccountsCount() < UserConfig.MAX_ACCOUNT_COUNT) {
@@ -733,9 +756,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 btn.setOnClickListener(v -> {
                     if (currentAccount == account) return;
                     o.dismiss();
-                    if (LaunchActivity.instance != null) {
-                        LaunchActivity.instance.switchToAccount(account, true);
-                    }
+                    switchKeepingTab(account);
                 });
                 o.addView(btn, LayoutHelper.createLinear(230, 48));
             }
@@ -850,7 +871,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected int getStartPosition() {
-        return positionChats();
+        return switchedSection == null ? positionChats()
+                : AccountSwitch.positionFor(switchedSection, newsTabShown, callsTabShown);
     }
 
     private DialogsActivity dialogsActivity;
@@ -859,7 +881,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public boolean onBackPressed(boolean invoked) {
         final boolean result = super.onBackPressed(invoked);
         if (result) {
-            final int startPosition = getStartPosition();
+            final int startPosition = positionChats();
             if (viewPager.getCurrentPosition() != startPosition) {
                 if (invoked) {
                     viewPager.scrollToPosition(startPosition);
@@ -1210,6 +1232,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onFragmentDestroy() {
         destroyed = true;
+        if (accountSwipe != null) accountSwipe.reset();
         Bulletin.removeDelegate(this);
         Bulletin.removeDelegate(contentView);
 
@@ -1338,9 +1361,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 accountSwitchHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
                 accountSwitchHint.setTranslationY(-navigationBarHeight + dp(4));
                 accountSwitchHint.setPadding(dp(7.33f), 0, dp(7.33f), 0);
-                accountSwitchHint.setMultilineText(false);
+                boolean multipleAccounts = UserConfig.getActivatedAccountsCount() > 1;
+                accountSwitchHint.setMultilineText(multipleAccounts);
                 accountSwitchHint.setCloseButton(true);
-                accountSwitchHint.setText(getString(R.string.SwitchAccountHint));
+                accountSwitchHint.setText(multipleAccounts ? getContext().getString(R.string.YGramAccountSwipeHint)
+                        : getString(R.string.SwitchAccountHint));
                 accountSwitchHint.setJoint(1, -translate + 7.33f);
                 contentView.addView(accountSwitchHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
                 accountSwitchHint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(accountSwitchHint));

@@ -37,6 +37,22 @@ TMessagesProj_AppTests contains separate Android instrumentation and generated s
 - Check light/dark themes, large text, screen reader labels, rotation and settings persistence after restart.
 - Install a newer beta signed by the same key over an existing one. Verify sessions, settings and notification channels. Record incompatible-signature failures before considering a fresh install.
 
+## Profile account swipe
+
+Run `AccountSwitchTest` for ordering, optional tabs, gesture thresholds and reversal. Use an owner-controlled device for real session checks. Keep the original client signed in and record only pass or fail.
+
+1. With one account, tap Profile to open it. Hold it to open the account menu. A vertical drag must never add an account.
+2. With two accounts, open Contacts and swipe up on the Profile avatar. Confirm the second account's Contacts open directly. Swipe down to return. Back from Contacts must still lead to Chats.
+3. With three accounts, compare both directions and wraparound with the long-press menu order. Check initials for an account without a photo, then select an account from the menu itself.
+4. Check Chats, Profile, Settings, Calls and News where available. A missing section should lead to the destination's Chats. Verify the previous account's chats, filters and profile are absent.
+5. Try a short drag, a reversal, a diagonal drag, a second pointer and leaving the app during a gesture. Expect no accidental or double switch. Verify the TalkBack actions on Profile.
+
+### Local result for 0.1.0-alpha.2
+
+The private Android 14 x86_64 build passed the offline `assembleAfatDebug` task, signing and branding checks. All 56 JVM tests passed. An offline, disposable Android emulator exercised the actual Profile tab with synthetic profiles and a test callback. Up, down, tap, hold, single-account behavior, short and sideways drags, reversal, cancellation, pause and target replacement passed. The in-place update preserved the signed-in chat list and loaded the gesture view.
+
+The test callback recorded the selected account instead of signing in or switching a real session. Live account isolation, tab retention across real accounts, TalkBack output and animation feel still need owner verification.
+
 ## Phase 1A identity checks
 
 The owner reported the Phase 0 smoke checklist passed on Android 14 x86_64 with a private beta based on d0d16bf00. This covers the initial login and recovery from a connectivity interruption. Individual notification transport and physical-device checks remain separate.

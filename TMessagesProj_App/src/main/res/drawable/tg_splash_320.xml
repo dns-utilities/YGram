@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <!-- Match IntroActivity's 150dp circle, centered within the Android splash mask. -->
+    <path android:pathData="M144,69a75,75 0,1 1,0 150a75,75 0,1 1,0 -150Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="69" android:startY="69"
+                android:endX="219" android:endY="219"
+                android:startColor="#147C80" android:centerColor="#0C4D61"
+                android:endColor="#112B49" />
+        </aapt:attr>
+    </path>
+    <!-- 72 × 5/3 = 120dp, with 15dp on each side of the mark. -->
+    <group android:translateX="84" android:translateY="84"
+        android:scaleX="1.666667" android:scaleY="1.666667">
+        <path android:fillColor="#70F5CD"
+            android:pathData="M7,12 Q5,9 9,9 H19 Q23,9 25,12 L34,25 L26,36 Z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M48,12 Q50,9 54,9 H64 Q67,9 65,12 L44,42 V53 Q44,58 39,61 L31,65 Q28,66 28,62 V43 Q28,40 30,37 Z" />
+    </group>
+</vector>

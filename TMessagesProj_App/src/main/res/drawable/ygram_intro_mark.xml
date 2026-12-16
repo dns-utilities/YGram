@@ -1,0 +1,4 @@
+<!-- Same 120dp artwork inside a 150dp badge as the system splash. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ygram_mark"
+    android:inset="15dp" />

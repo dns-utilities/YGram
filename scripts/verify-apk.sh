@@ -5,6 +5,7 @@ tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/36.0.0"
 apk=TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
 test -s "$apk"
 "$tools/apksigner" verify "$apk"
+bash scripts/verify-branding.sh "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 grep -F "package: name='com.abhatia1435.ygram.beta'" <<< "$badging"
 grep -F "application-label:'YGram Beta'" <<< "$badging"

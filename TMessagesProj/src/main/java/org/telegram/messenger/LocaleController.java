@@ -4784,6 +4784,14 @@ public class LocaleController {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
+        // Keep client identity local even when a Telegram language pack is active.
+        if ((stringRes == R.string.AppName || stringRes == R.string.AppNameBeta
+                || stringRes == R.string.Page1Title || stringRes == R.string.Page1Message
+                || stringRes == R.string.TelegramVersion)
+                && context != null && context.getResources().getBoolean(R.bool.ygram_branding)) {
+            return context.getString(stringRes);
+        }
+
         if (BuildVars.USE_CLOUD_STRINGS) {
             value = localizationExternal.getByResNameOrResId(context, key, stringRes);
             if (value != null) {

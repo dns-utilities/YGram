@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="72dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <!-- The open seam separates the two strokes even at launcher size. -->
+    <path android:fillColor="#70F5CD"
+        android:pathData="M7,12 Q5,9 9,9 H19 Q23,9 25,12 L34,25 L26,36 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M48,12 Q50,9 54,9 H64 Q67,9 65,12 L44,42 V53 Q44,58 39,61 L31,65 Q28,66 28,62 V43 Q28,40 30,37 Z" />
+</vector>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Only the regular YGram app overlays the client identity. -->
+    <bool name="ygram_branding">false</bool>
+</resources>

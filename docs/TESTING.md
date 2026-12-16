@@ -36,3 +36,20 @@ TMessagesProj_AppTests contains separate Android instrumentation and generated s
 - Confirm Firebase package match, token acquisition and Telegram device registration separately. Grant notification permission, background the app normally, lock the screen and send from a second account. Verify delivery and tap routing over Wi-Fi and mobile data. Repeat after a network interruption. Avoid force-stop for delivery tests.
 - Check light/dark themes, large text, screen reader labels, rotation and settings persistence after restart.
 - Install a newer beta signed by the same key over an existing one. Verify sessions, settings and notification channels. Record incompatible-signature failures before considering a fresh install.
+
+## Phase 1A identity checks
+
+The owner reported the Phase 0 smoke checklist passed on Android 14 x86_64 with a private beta based on d0d16bf00. This covers the initial login and recovery from a connectivity interruption. Individual notification transport and physical-device checks remain separate.
+
+1. Upgrade the existing beta in place. Check that the account stays signed in, chat folders and preferences survive, and the launcher still says YGram Beta.
+2. Check the YGram header with and without stories, in light and dark mode. Switch language and inspect the client name and version footer. References to the Telegram service should remain.
+3. Compare icon previews with launcher aliases. Check circular and rounded-square launchers, themed icons on API 33+, and the small icon of an incoming notification. Restore the original selection.
+4. On a disposable installation, check cold launch, the welcome animation, accessibility labels and page transitions. Preserve the signed-in beta on the primary emulator.
+
+### Local result for 0.1.0-alpha.1
+
+The private Android 14 x86_64 build used the Phase 1A changes on top of d0d16bf00 and reused the two matching native libraries from Phase 0. The offline `assembleAfatDebug` build passed. The check `bash scripts/verify-branding.sh <apk>` rejected the previous APK and passed the updated one.
+
+- The disposable emulator showed the YGram Beta launcher icon and the welcome screen in both themes. Android System UI briefly stopped responding during initial setup. A repeat cold launch and page navigation completed without a YGram crash or ANR.
+- The signer matched the installed beta. An in-place update with `adb install -r` preserved the session and resumed the chat list. Android resolved the header, welcome, launcher, notification and version resources to the YGram overrides.
+- Pending checks include physical ARM64 hardware, older Android versions, themed and alternate launcher icons, live notification appearance, screen readers, language packs and the full CI run. The new welcome and version copy is currently in English.

@@ -9,23 +9,23 @@
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <activity-alias android:name="org.telegram.messenger.VintageIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@drawable/ygram_icon" android:roundIcon="@drawable/ygram_icon"
+            android:icon="@drawable/ygram_icon_vintage" android:roundIcon="@drawable/ygram_icon_vintage"
             tools:replace="android:icon,android:roundIcon" />
         <activity-alias android:name="org.telegram.messenger.AquaIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@drawable/ygram_icon" android:roundIcon="@drawable/ygram_icon"
+            android:icon="@drawable/ygram_icon_aqua" android:roundIcon="@drawable/ygram_icon_aqua"
             tools:replace="android:icon,android:roundIcon" />
         <activity-alias android:name="org.telegram.messenger.PremiumIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@drawable/ygram_icon" android:roundIcon="@drawable/ygram_icon"
+            android:icon="@drawable/ygram_icon_premium" android:roundIcon="@drawable/ygram_icon_premium"
             tools:replace="android:icon,android:roundIcon" />
         <activity-alias android:name="org.telegram.messenger.TurboIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@drawable/ygram_icon" android:roundIcon="@drawable/ygram_icon"
+            android:icon="@drawable/ygram_icon_turbo" android:roundIcon="@drawable/ygram_icon_turbo"
             tools:replace="android:icon,android:roundIcon" />
         <activity-alias android:name="org.telegram.messenger.NoxIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@drawable/ygram_icon" android:roundIcon="@drawable/ygram_icon"
+            android:icon="@drawable/ygram_icon_nox" android:roundIcon="@drawable/ygram_icon_nox"
             tools:replace="android:icon,android:roundIcon" />
     </application>
 </manifest>

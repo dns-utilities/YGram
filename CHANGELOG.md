@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.4 · Unreleased
+
+- Restore Telegram's original Profile tab and account menu while investigating a reported first-launch swipe issue in the main Chats list. The experimental account switcher stays on its feature branch.
+
 ## 0.1.0-alpha.3 · Unreleased
 
 - Render the welcome title with the same native bold font as the other intro pages.

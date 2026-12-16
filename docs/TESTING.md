@@ -12,7 +12,7 @@ Record the commit, configuration mode, ABI, Android version, result and first re
 
 From PowerShell, run `.\scripts\test-jvm.ps1`. Optionally pass `-Studio 'D:\Android Studio'`. This compiles tracked pure Java tests and their dependencies with the IDE's javac targeting Java 17, then uses its bundled JUnit 4 and Hamcrest. The default Windows installation passed all 50 tests during Phase 0. This shortcut depends on the IDE jar layout and covers neither Android resource processing nor packaging. Use the Gradle task in CI.
 
-## Device checks (deferred)
+## Device checks
 
 In Android Studio Device Manager, create a phone AVD using an accelerated Google Play x86_64 image on x64 hosts. API 34 is already available on the owner's machine. API 36 is the next target. Match the APK ABI to the image. Save a clean snapshot before login. For a real ARM64 phone, enable USB debugging, authorize the host and select the serial locally via ANDROID_SERIAL if multiple devices are attached.
 
@@ -37,6 +37,15 @@ TMessagesProj_AppTests contains separate Android instrumentation and generated s
 - Check light/dark themes, large text, screen reader labels, rotation and settings persistence after restart.
 - Install a newer beta signed by the same key over an existing one. Verify sessions, settings and notification channels. Record incompatible-signature failures before considering a fresh install.
 
+## First-launch Chats regression
+
+The owner reported an unresponsive swipe in the main Chats list on the first launch of alpha.3. The cause is unknown. Use the signed-in OnePlus 12 and keep app data intact. Record the build, launch type and pass or fail for each gesture. Do not capture private chats.
+
+1. Install alpha.4 in place. On the first visit to Chats, before touching Profile or changing tabs, scroll the list vertically if it has enough rows. Verify the list follows the finger.
+2. Partially drag a non-pinned test row sideways and release before the action threshold. Confirm the row tracks the drag and returns without changing state. With multiple folders, also check switching folders. Record unavailable cases separately.
+3. Tap Profile, return to Chats and repeat. Check the standard long-press account menu. Repeat after a cold relaunch and after backgrounding the app.
+4. If the failure only occurs immediately after signing in, repeat that case on a disposable test installation. Do not sign out of the primary phone or clear its data. A clean in-place update alone cannot establish the original cause.
+
 ## Phase 1A identity checks
 
 The owner reported the Phase 0 smoke checklist passed on Android 14 x86_64 with a private beta based on d0d16bf00. This covers the initial login and recovery from a connectivity interruption. Individual notification transport and physical-device checks remain separate.
@@ -44,7 +53,7 @@ The owner reported the Phase 0 smoke checklist passed on Android 14 x86_64 with 
 1. Upgrade the existing beta in place. Check that the account stays signed in, chat folders and preferences survive, and the launcher still says YGram Beta.
 2. Check the YGram header with and without stories, in light and dark mode. Switch language and inspect the client name and version footer. References to the Telegram service should remain.
 3. Compare icon previews with launcher aliases. Check circular and rounded-square launchers, themed icons on API 33+, and the small icon of an incoming notification. Restore the original selection.
-4. On a disposable installation, check cold launch, the welcome animation, accessibility labels and page transitions. Preserve the signed-in beta on the primary emulator.
+4. On a disposable installation, check cold launch, the welcome animation, accessibility labels and page transitions. Preserve the signed-in beta on the primary phone.
 
 ### Local result for 0.1.0-alpha.1
 

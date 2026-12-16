@@ -9,6 +9,12 @@
 | Phone visibility | SettingsActivity header and phone validation suggestion | Hide on pause and timeout. Check accessibility and username spacing. |
 | Direct call confirmation | VoIPHelper, AlertsCreator, permission callbacks in ChatActivity, ProfileActivity and CallLogActivity | One confirmation before a new outgoing call. Check permission denial and account changes. |
 | Chat behavior | ChatMessageCell.timeString, LocaleController, ChatActivity, MediaController | Check time widths, forum navigation, greeting sticker taps and mixed voice queues. |
+| Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Keep the listener on Profile only. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
+| Profile IDs | ProfileActivity, ProfileIds | Use signed Bot API IDs. Keep Add Members clickable and test the fallback when it is unavailable. |
+| Draft and playback | ChatActivityEnterView, LaunchActivity, MediaController | Review and explicit send, paid and scheduled flows, background voice pause with music, casting and PiP exceptions. |
+| Appearance and progress | ChatMessageCell, DialogsActivity, ChatOptionsSheet, ThemeActivity | Check sticker recycling, timestamps on hover, progress labels, header layout and persistence. |
+| Message shortcuts | ChatActivity, MessageTools, ChatOptionsSheet | Preserve Telegram action eligibility. Forward only within the same account. Use provider URIs for photos. |
+| Chat export | ChatActivity, ChatExport, ChatArchive | Date and topic scope, selected media, system document picker, account and permission checks, paged history, ZIP integrity and cleanup. |
 | Account separation | ContactsController, res/xml/auth.xml, auth_menu.xml, sync_contacts.xml, account_type.xml | Verify sync and coexistence with Telegram |
 | Intent icons | Shared AndroidManifest.xml | Intent filters inherit the installed app's icon |
 | Credentials and ABI | gradle/ygram.gradle, TMessagesProj/build.gradle, BuildVars, regular app Firebase placeholder | Reject partial inputs, inspect APK ABI and check token delivery privately |

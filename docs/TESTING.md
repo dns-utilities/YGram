@@ -1,5 +1,21 @@
 # Test and verification gates
 
+## Phase 1C · OnePlus 12
+
+Use the private ARM64 beta. Update in place with the matching signer. Keep the signed-in app and all data. Mark these checks pending until run on the phone.
+
+1. **Test Chats first, immediately after launch.** Before visiting Profile, scroll, start a horizontal swipe on a chat row and release short of committing the action. Swipe folders if configured. Try search, archive and back. Repeat from a cold start and with Hide Stories on and off. Compare with alpha.5. Use a disposable install for fresh onboarding.
+2. **Profile.** Check tap and hold with one account. With multiple accounts, swipe up for next and down for previous and check wraparound. Verify the single fixed avatar, cancellation on reversal, diagonal drags, multitouch, interruptions, TalkBack actions and long press. Try each main section, including differing optional tabs. Expect Chats when a section is unavailable. Verify account isolation. Compare frame timing and retained memory after repeated switches with the baseline.
+3. **IDs.** Compare a user, basic group, supergroup, public channel and private channel with known Bot API IDs. Tap to copy and check the adjacent Add Members action. Check missing username, limited admin rights, large text and RTL.
+4. **Voice.** In Saved Messages, release a recording and try a locked one. Check replay, explicit send, resume and discard. Check short recordings, swipe to cancel, schedule, chat changes and disabled review. Confirm background pause for voice and non-floating round video. Keep intentional music, casting, calls and PiP running.
+5. **Message menu.** Toggle each added action separately in Settings → Chat Settings → Message menu. Try a message with multiple lines, a caption, a downloaded photo and an album. Verify selection and copy, image paste in a supporting app and a single save to the same account. Verify restrictions with protected and disappearing examples.
+6. **Appearance.** Try 60%, 100% and 110% stickers. Restart, recycle rows and check timestamps reappear on touch and hover. Verify the Stories header collapses and restores. Download, pause and retry a document and a video. Check narrow layouts and large fonts.
+7. **Export.** Use an authorized test conversation with synthetic data spanning more than 100 messages. In ⋮ → Export chat choose a private local destination. Test both date endpoints, a topic, cache-only and missing media downloads, over-limit files and cancellation. Unzip first. Open messages.html offline and parse result.json. Compare message IDs, Unicode, replies and linked files. Test interruption, low space and account changes. Check no partial document remains where the provider supports cleanup.
+
+Exports are unencrypted and newest first. The default selects photos and audio already on disk up to 32 MB each. Videos, other files and network downloads are opt-in. Temporary space for the archive is needed on the device. Keep the chat open. The archive contains accessible history for the selected peer or topic. It does not reconstruct pre-migration history, deleted messages, every service event or interactive media. Files with unrecognized formats use a .bin extension. Protected, secret, paid, ephemeral and expiring content is excluded.
+
+## Common gates
+
 Record the commit, configuration mode, ABI, Android version, result and first relevant failure for each gate. Mark unexecuted steps pending. Public CI uses placeholders and no user accounts.
 
 1. Run `bash scripts/doctor.sh`. Check wrapper integrity and pinned submodules.

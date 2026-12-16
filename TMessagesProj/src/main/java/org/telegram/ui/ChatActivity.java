@@ -4389,6 +4389,9 @@ public class ChatActivity extends BaseFragment implements
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
+                    if (chatMode == MODE_DEFAULT && YGramOption.available()) {
+                        headerItem.setSubItemShown(YGRAM_EXPORT, org.telegram.ui.ygram.ChatExport.allowed(ChatActivity.this));
+                    }
                     updateScrimSourceBitmap();
                 }
 
@@ -4574,8 +4577,9 @@ public class ChatActivity extends BaseFragment implements
                 feeItemGap.setVisibility(View.GONE);
                 feeItemText.setVisibility(View.GONE);
             }
-            if (chatMode == MODE_DEFAULT && org.telegram.ui.ygram.ChatExport.allowed(this)) {
+            if (chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
                 headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
+                headerItem.setSubItemShown(YGRAM_EXPORT, org.telegram.ui.ygram.ChatExport.allowed(this));
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);

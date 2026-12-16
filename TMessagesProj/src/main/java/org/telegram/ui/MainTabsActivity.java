@@ -1362,7 +1362,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 accountSwitchHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
                 accountSwitchHint.setTranslationY(-navigationBarHeight + dp(4));
                 accountSwitchHint.setPadding(dp(7.33f), 0, dp(7.33f), 0);
-                boolean multipleAccounts = UserConfig.getActivatedAccountsCount() > 1;
+                boolean multipleAccounts = org.telegram.messenger.ygram.YGramOption.available() && UserConfig.getActivatedAccountsCount() > 1;
                 accountSwitchHint.setMultilineText(multipleAccounts);
                 accountSwitchHint.setCloseButton(true);
                 accountSwitchHint.setText(multipleAccounts ? getContext().getString(R.string.YGramAccountSwipeHint)

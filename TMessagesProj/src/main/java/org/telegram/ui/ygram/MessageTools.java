@@ -31,6 +31,7 @@ public final class MessageTools {
     public static boolean canKeep(TLRPC.Message m) {
         if (m == null || m.id <= 0 || m.noforwards || m.ttl_period > 0 || m instanceof TLRPC.TL_message_secret
                 || m instanceof TLRPC.TL_messageEmpty || MessageObject.isEphemeral(m) || MessageObject.isSecretMedia(m)) return false;
+        if (m.media != null && !m.media.extended_media.isEmpty()) return false;
         TLRPC.MessageMedia media = MessageObject.getMedia(m);
         return media == null || media.ttl_seconds == 0 && !(media instanceof TLRPC.TL_messageMediaPaidMedia);
     }

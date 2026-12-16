@@ -125,6 +125,7 @@ public final class ChatExport {
                     end = day.getTimeInMillis() / 1000;
                 }
             }, day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+            picker.getDatePicker().setMaxDate(System.currentTimeMillis());
             picker.show();
         });
         list.addView(row, LayoutHelper.createLinear(-1, -2));
@@ -256,7 +257,9 @@ public final class ChatExport {
             dir.delete();
             if (!success) {
                 try {
-                    android.provider.DocumentsContract.deleteDocument(app.getContentResolver(), uri);
+                    if (android.provider.DocumentsContract.isDocumentUri(app, uri)) {
+                        android.provider.DocumentsContract.deleteDocument(app.getContentResolver(), uri);
+                    }
                 } catch (Exception ignored) {}
             }
             boolean complete = success;
@@ -275,7 +278,7 @@ public final class ChatExport {
     }
 
     private TLRPC.messages_Messages history(int offset) throws Exception {
-        int before = offset == 0 && end < Integer.MAX_VALUE ? (int) end : 0;
+        int before = offset == 0 && end > 0 && end < Integer.MAX_VALUE ? (int) end : 0;
         TLObject request;
         if (onlyTopic) {
             TLRPC.TL_messages_getReplies req = new TLRPC.TL_messages_getReplies();
@@ -361,6 +364,16 @@ public final class ChatExport {
                         }
                         file = attachment(writer, m, doc, null, ext);
                     }
+                } else if (media instanceof TLRPC.TL_messageMediaPoll && ((TLRPC.TL_messageMediaPoll) media).poll != null) {
+                    TLRPC.Poll poll = ((TLRPC.TL_messageMediaPoll) media).poll;
+                    StringBuilder body = new StringBuilder(poll.question.text);
+                    for (TLRPC.PollAnswer answer : poll.answers) body.append("\n• ").append(answer.text.text);
+                    text = body.toString();
+                } else if (media instanceof TLRPC.TL_messageMediaContact) {
+                    text = (media.first_name + " " + media.last_name).trim() + "\n" + media.phone_number;
+                } else if (media instanceof TLRPC.TL_messageMediaDice) {
+                    TLRPC.TL_messageMediaDice dice = (TLRPC.TL_messageMediaDice) media;
+                    text = dice.emoticon + " " + dice.value;
                 } else if (media != null && !(media instanceof TLRPC.TL_messageMediaEmpty)
                         && !(media instanceof TLRPC.TL_messageMediaWebPage)) {
                     kind = "other";

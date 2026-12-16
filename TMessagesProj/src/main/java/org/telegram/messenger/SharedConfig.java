@@ -372,6 +372,8 @@ public class SharedConfig {
             -1853602818 // SDM439
     };
 
+    public static int ygramStickerStep = 4;
+
     static {
         loadConfig();
     }
@@ -1277,8 +1279,6 @@ public class SharedConfig {
         editor.putBoolean("raise_to_listen", raiseToListen);
         editor.apply();
     }
-
-    public static int ygramStickerStep = 4;
 
     public static void setStickerStep(int value) {
         ygramStickerStep = Math.max(0, Math.min(5, value));

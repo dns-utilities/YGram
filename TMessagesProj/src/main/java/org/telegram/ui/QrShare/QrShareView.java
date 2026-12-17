@@ -4495,7 +4495,20 @@ public class QrShareView extends View {
     // --- glass
 
     /** Glass in any outline (the menu droplet): same blur, tint, sheen and rim as the rounded-rect glass. */
+    private final Paint solidControl = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private boolean solidControl(boolean light, float alpha) {
+        if (!org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) return false;
+        solidControl.setColor(light ? 0xffedf2f6 : 0xff293e50);
+        solidControl.setAlpha((int) (255 * Utilities.clamp01(alpha)));
+        return true;
+    }
+
     private void drawGlassPath(Canvas c, Path p, RectF bounds, boolean light, float alpha) {
+        if (solidControl(light, alpha)) {
+            c.drawPath(p, solidControl);
+            return;
+        }
         if (alpha <= 0) return;
         c.save();
         c.clipPath(p);
@@ -4519,6 +4532,10 @@ public class QrShareView extends View {
     }
 
     private void drawGlass(Canvas c, RectF r, float radius, boolean light, float alpha) {
+        if (solidControl(light, alpha)) {
+            c.drawRoundRect(r, radius, radius, solidControl);
+            return;
+        }
         if (alpha <= 0) return;
         // sheets: the glass body covers the rim's grown 1dp band too (else raw backdrop shows between the glass edge
         // and the outer dark ring: a second dark band along the sides)

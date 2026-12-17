@@ -426,16 +426,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
-                if (index == INDEX_NEWS && leftShortcut != 0) {
-                    if (leftShortcut == 1) {
-                        Bundle args = new Bundle();
-                        args.putLong("user_id", getUserConfig().getClientUserId());
-                        presentFragment(new ChatActivity(args));
-                    } else {
-                        presentFragment(new org.telegram.ui.ygram.StarredMessagesActivity());
-                    }
-                    return;
-                }
                 final int position = indexToPosition(index); // News moves Chats: the position is the one now
 
                 if (viewPager.getCurrentPosition() == position) {
@@ -750,7 +740,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         LaunchActivity activity = (LaunchActivity) getParentActivity();
         View root = activity.getWindow().getDecorView();
         android.graphics.drawable.ColorDrawable veil = new android.graphics.drawable.ColorDrawable(getThemedColor(Theme.key_windowBackgroundWhite));
-        veil.setBounds(0, 0, root.getWidth(), Math.max(0, root.getHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS)));
+        veil.setBounds(0, 0, root.getWidth(), root.getHeight());
         veil.setAlpha(0);
         root.getOverlay().add(veil);
         switchingBySwipe = true;
@@ -891,6 +881,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     protected void onViewPagerScrollEnd() {
         if (tabsView != null) {
             selectTab(viewPager.getCurrentPosition(), true);
+            if (tabsView.circularProfile) tabsView.setProfileFlight(null, null, 0);
             setGestureSelectedOverride(0, false);
         }
         blur3_invalidateBlur();
@@ -919,6 +910,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         if (tabsView != null) {
             final float position = viewPager.getPositionAnimated();
+            if (tabsView.circularProfile && !callsTabShown) {
+                tabsView.setProfileFlight(tabs[INDEX_SETTINGS], tabs[INDEX_PROFILE],
+                        position - POSITION_CALLS_OR_SETTINGS);
+            }
             setGestureSelectedOverride(position, isDragByGesture);
             if (isDragByGesture) {
                 selectTab(Math.round(position), true);
@@ -940,6 +935,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     protected int getStartPosition() {
         return switchedSection == null ? positionChats()
                 : AccountSwitch.positionFor(switchedSection, newsTabShown, callsTabShown);
+    }
+
+    private boolean returnFromShortcut() {
+        if (viewPager == null || viewPager.getCurrentPosition() != positionNewsOrContacts()) return false;
+        return viewPager.scrollToPosition(positionChats());
     }
 
     private DialogsActivity dialogsActivity;
@@ -974,6 +974,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (position == positionNewsOrContacts()) {
+            // Clicks and drags both resolve the actual page here. Do not create News behind a shortcut.
+            if (leftShortcut == 1) {
+                Bundle saved = new Bundle();
+                saved.putLong("user_id", getUserConfig().getClientUserId());
+                return new ChatActivity(saved) {
+                    @Override public boolean finishFragment(boolean animated) {
+                        return returnFromShortcut();
+                    }
+                };
+            }
+            if (leftShortcut == 2) {
+                return new org.telegram.ui.ygram.StarredMessagesActivity() {
+                    @Override public boolean finishFragment(boolean animated) {
+                        return returnFromShortcut();
+                    }
+                };
+            }
             if (newsTabShown) {
                 return new NewsActivity();
             }
@@ -1075,6 +1092,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
         final BaseFragment fragment = getCurrentVisibleFragment();
+        if (leftShortcut != 0 && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
+            // Leave reply swipes in Saved Messages alone except at the navigation edge.
+            return forward && (leftShortcut == 2 || ev != null && ev.getX() < dp(24));
+        }
         if (fragment instanceof TabFragmentDelegate) {
             final TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
             return delegate.canParentTabsSlide(ev, forward);
@@ -1329,6 +1350,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
+        if (leftShortcut != 0) {
+            // Leave the native composer and the last starred row unobstructed.
+            alpha *= shortcutBarFactor();
+            checkUi_tabsPosition();
+        }
         if (tabletLayout) {
             alpha = 0.0f;
         }
@@ -1338,13 +1364,18 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         fadeView.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
     }
 
+    private float shortcutBarFactor() {
+        return leftShortcut == 0 || viewPager == null ? 1f
+                : MathUtils.clamp(viewPager.getPositionAnimated(), 0f, 1f);
+    }
+
     private void checkUi_tabsPosition() {
         final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
         final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
         final int normalY = -(updateLayoutHeight);
         final int hiddenY = normalY + dp(40);
 
-        final float factor = animatorTabsVisible.getFloatValue();
+        final float factor = animatorTabsVisible.getFloatValue() * shortcutBarFactor();
         final float scale = lerp(0.85f, 1f, factor);
 
         tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));

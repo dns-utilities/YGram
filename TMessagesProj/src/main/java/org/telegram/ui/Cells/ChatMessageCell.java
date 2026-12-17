@@ -1325,11 +1325,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private float timeAlpha = 1.0f;
     private AnimatedFloat stickerClock;
-    private boolean stickerClockVisible, stickerHover;
-    private final Runnable hideStickerClock = () -> {
-        stickerClockVisible = false;
-        invalidate();
-    };
+    private org.telegram.messenger.ygram.StickerTimer stickerTimer;
+    private boolean stickerHover;
+    private final Runnable hideStickerClock = this::invalidateWithParent;
 
     private boolean shouldFadeStickerClock() {
         return YGramOption.FADE_STICKER_TIME.enabled() && currentMessageObject != null
@@ -1340,12 +1338,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private void revealStickerClock(boolean reset) {
         if (!shouldFadeStickerClock()) return;
-        if (stickerClock == null) stickerClock = new AnimatedFloat(this, 180, CubicBezierInterpolator.EASE_OUT_QUINT);
-        if (reset) stickerClock.set(1f, true);
-        stickerClockVisible = true;
+        if (stickerClock == null) {
+            stickerTimer = new org.telegram.messenger.ygram.StickerTimer();
+            stickerClock = new AnimatedFloat(this, 180, CubicBezierInterpolator.EASE_OUT_QUINT);
+            stickerClock.setInvalidate(this::invalidateWithParent);
+        }
+        long remaining = stickerTimer.bind(currentMessageObject.currentAccount, currentMessageObject.getDialogId(),
+                currentMessageObject.getId(), android.os.SystemClock.uptimeMillis(), !reset);
+        if (reset) stickerClock.set(remaining > 0 ? 1f : 0f, true);
         removeCallbacks(hideStickerClock);
-        if (!stickerHover) postDelayed(hideStickerClock, 5000);
-        invalidate();
+        if (!stickerHover && remaining > 0) postDelayed(hideStickerClock, remaining);
+        invalidateWithParent();
     }
     private float actionAlpha = 1.0f;
     float controlsAlpha = 1.0f;
@@ -6409,13 +6412,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject != null && currentMessageObject != messageObject && currentMessageObject.richLayout != null) {
                 currentMessageObject.richLayout.detach(this);
             }
-            boolean changedSticker = currentMessageObject != messageObject;
+            boolean changedSticker = currentMessageObject == null || currentMessageObject.getId() != messageObject.getId()
+                    || currentMessageObject.getDialogId() != messageObject.getDialogId();
             currentMessageObject = messageObject;
-            if (changedSticker && (stickerClock != null || shouldFadeStickerClock())) {
+            if (changedSticker && stickerClock != null) {
                 removeCallbacks(hideStickerClock);
                 stickerHover = false;
-                if (isAttachedToWindow()) revealStickerClock(true);
+                stickerTimer = null;
+                stickerClock = null;
             }
+            if (isAttachedToWindow() && stickerClock == null && shouldFadeStickerClock()) revealStickerClock(true);
             currentMessagesGroup = groupedMessages;
             wasAllChats = isAllChats;
             lastTime = -2;
@@ -21715,8 +21721,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawTime(Canvas canvas, float alpha, boolean fromParent) {
-        if (stickerClock != null && shouldFadeStickerClock()) {
-            alpha *= stickerClock.set(stickerClockVisible || isAccessibilityFocused() || isPressed());
+        if (shouldFadeStickerClock()) {
+            if (stickerClock == null) revealStickerClock(true);
+            alpha *= stickerClock.set(stickerHover || isAccessibilityFocused()
+                    || stickerTimer.visible(android.os.SystemClock.uptimeMillis()));
             if (alpha <= 0f) return;
         }
         if (!drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia()) {

@@ -3249,7 +3249,7 @@ public class AlertsCreator {
         }
 
         if (org.telegram.messenger.ygram.YGramOption.CONFIRM_CALL.enabled()) {
-            return new AlertDialog.Builder(context).setTitle(title).setMessage(message)
+            return new AlertDialog.Builder(context).setTitle(title).setMessage(AndroidUtilities.replaceTags(message))
                     .setPositiveButton(LocaleController.getString(R.string.Call), (dialog, which) -> onConfirm.run())
                     .setNegativeButton(LocaleController.getString(R.string.Cancel), null).create();
         }

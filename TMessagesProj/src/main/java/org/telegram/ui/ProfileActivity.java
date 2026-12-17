@@ -8184,6 +8184,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     });
                 }
             }
+            if (ownNumberVisible && YGramOption.MASK_PHONE.enabled() && user.id == getUserConfig().getClientUserId()) {
+                o.add(R.drawable.msg_secret, getContext().getString(R.string.YGramHideNow), () -> {
+                    AndroidUtilities.cancelRunOnUIThread(hideOwnNumber);
+                    hideOwnNumber.run();
+                });
+            }
             o.add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
                 try {
                     android.content.ClipboardManager clipboard = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -15600,12 +15606,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     YGramOption.available() ? new SearchResult(8406, ApplicationLoader.applicationContext.getString(R.string.YGramStopChannelJump), "stopChannelJumpRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8407, ApplicationLoader.applicationContext.getString(R.string.YGramStopVoiceAutoplay), "stopVoiceAutoplayRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8408, ApplicationLoader.applicationContext.getString(R.string.YGramDisableGreetingTap), "disableGreetingTapRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
-                    YGramOption.available() ? new SearchResult(8409, ApplicationLoader.applicationContext.getString(R.string.YGramGlass), "glassRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8409, ApplicationLoader.applicationContext.getString(R.string.YGramGlass), "glassRow", getString(R.string.BrowseThemes), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_THEMES_BROWSER))) : null,
                     YGramOption.available() ? new SearchResult(8410, ApplicationLoader.applicationContext.getString(R.string.YGramMaskPhone), "maskPhoneRow", getString(R.string.PrivacySettings), R.drawable.msg2_discussion, () -> f.presentFragment(new PrivacySettingsActivity())) : null,
                     YGramOption.available() ? new SearchResult(8411, ApplicationLoader.applicationContext.getString(R.string.YGramConfirmCall), "confirmCallRow", getString(R.string.PrivacySettings), R.drawable.msg2_discussion, () -> f.presentFragment(new PrivacySettingsActivity())) : null,
                     YGramOption.available() ? new SearchResult(8412, ApplicationLoader.applicationContext.getString(R.string.YGramCircle), "circleRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8413, ApplicationLoader.applicationContext.getString(R.string.YGramLeft), "leftRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
-                    YGramOption.available() ? new SearchResult(8414, ApplicationLoader.applicationContext.getString(R.string.YGramClassicBlue), "classicRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8414, ApplicationLoader.applicationContext.getString(R.string.YGramBar), "barHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8415, ApplicationLoader.applicationContext.getString(R.string.YGramStickerSize), "stickerScaleRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8416, ApplicationLoader.applicationContext.getString(R.string.YGramMessageMenu), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8417, ApplicationLoader.applicationContext.getString(R.string.YGramStar), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,

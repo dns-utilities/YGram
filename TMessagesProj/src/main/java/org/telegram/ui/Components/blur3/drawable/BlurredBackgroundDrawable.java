@@ -820,6 +820,16 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             return;
         }
 
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) {
+            // Single-source factories can still supply a live backdrop as their static source.
+            // Resolve only solid theme colors here. Keep the shape, insets and drawable alpha.
+            int solid = Theme.getColor(Theme.key_windowBackgroundWhite) | 0xff000000;
+            if (staticSource instanceof GlassSourceColor) {
+                solid = ColorUtils.compositeColors(((GlassSourceColor) staticSource).getColor(), solid);
+            }
+            colorImpl.drawFill(canvas, ColorUtils.compositeColors(backgroundColor, solid));
+            return;
+        }
         Impl impl = resolveImpl();
         GlassSource drawn = source;
         if (impl == renderNodeImpl && !canvas.isHardwareAccelerated()) {

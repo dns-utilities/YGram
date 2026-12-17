@@ -215,6 +215,9 @@ public class ApplicationLoader extends Application {
 
                     boolean isSlow = isConnectionSlow();
                     for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                        // Do not create an unused account just to deliver a connectivity broadcast.
+                        if (org.telegram.messenger.ygram.YGramOption.available() && !ConnectionsManager.isCreated(a)
+                                && a != UserConfig.selectedAccount && !UserConfig.getInstance(a).isClientActivated()) continue;
                         ConnectionsManager.getInstance(a).checkConnection();
                         FileLoader.getInstance(a).onNetworkChanged(isSlow);
                     }
@@ -251,6 +254,9 @@ public class ApplicationLoader extends Application {
         SharedPrefsHelper.init(applicationContext);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
+            // Account zero supplies the push clock. Login creates other empty slots on demand.
+            if (a != 0 && !org.telegram.messenger.ygram.YGramOption.warmAccount(a, UserConfig.selectedAccount,
+                    UserConfig.getInstance(a).isClientActivated())) continue;
             MessagesController.getInstance(a);
             if (a == 0) {
                 SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";

@@ -33,6 +33,7 @@ public final class QrGlass {
 
     /** The white fill of the controls' glass on a dark scene. */
     public static int controlFill() {
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) return 0xff293e50;
         return ((int) (255 * RimTune.v[RimTune.FILL] / 100f + 0.5f) << 24) | 0xFFFFFF;
     }
 
@@ -70,6 +71,7 @@ public final class QrGlass {
 
     /** The sheen of a rounded rect without a clip: the ramp as a shader of the rounded rect itself. */
     public static void drawSheenRound(Canvas c, RectF r, float radius, boolean light, float alpha) {
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) return;
         final Bitmap ramp = sheenRamp();
         if (sheenShader == null) {
             sheenShader = new BitmapShader(ramp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); // below the ramp: 0
@@ -100,6 +102,7 @@ public final class QrGlass {
      * there, the crescents are tinted per scene): the caller draws it itself.
      */
     public static boolean drawRim(Canvas c, RectF r, float radius, int grp, float alpha) {
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) return true;
         if (!QrRender.hasNodes()) return false;
         if (alpha <= 0.004f) return true;
         ensureRims();

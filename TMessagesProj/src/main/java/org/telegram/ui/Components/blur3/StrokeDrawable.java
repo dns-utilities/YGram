@@ -66,6 +66,7 @@ public class StrokeDrawable extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) return;
         if (themeGeneration != org.telegram.ui.ActionBar.ThemeBind.generation()) {
             try {
                 updateColors();

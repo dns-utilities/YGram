@@ -147,10 +147,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             int last = getChildCount() - 1;
             float rest = 0;
             for (int i = 0; i < last; i++) rest += tabsTextWidthWithMargin[i];
-            float reserved = tabHeight + dp(4);
+            float reserved = tabHeight + dp(16);
             float factor = rest > 0 ? Math.min(1f, (maxTotalWidthForTabs - reserved) / rest) : 1f;
             for (int i = 0; i < last; i++) tabsTextWidthWithMargin[i] *= Math.max(0, factor);
-            tabsTextWidthWithMargin[last] = reserved;
+            tabsTextWidthWithMargin[last] = tabHeight;
         }
         int l = 0;
         for (int a = 0, N = getChildCount(); a < N; a++) {
@@ -162,7 +162,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             tabsLeftPos[a] = l;
             l += tabsWidth[a];
         }
-        setMeasuredDimension(l + getPaddingLeft() + getPaddingRight(), height);
+        setMeasuredDimension(l + getPaddingLeft() + getPaddingRight() + (circularProfile ? dp(16) : 0), height);
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             child.measure(
@@ -243,6 +243,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void setChildVisibilityFactor(View view, float factor) {
+        if (circularProfile && view == getChildAt(getChildCount() - 1)) {
+            view.setTranslationX(getMeasuredWidth() - getPaddingRight() - view.getWidth() - view.getLeft());
+        }
         final float s = lerp(0.7f, 1f, factor);
         view.setAlpha(factor);
         view.setScaleX(s);
@@ -304,6 +307,38 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private final Runnable restoreDrawSelector = () -> setSkipDrawSelector(false);
 
     private boolean drawCustomSelector;
+    private GlassTabView flightFrom, flightTo;
+    private float flight;
+
+    void setProfileFlight(GlassTabView from, GlassTabView to, float progress) {
+        if (!circularProfile) return;
+        if (flightFrom != null) {
+            flightFrom.setSkipDrawSelector(drawCustomSelector);
+            flightTo.setSkipDrawSelector(drawCustomSelector);
+        }
+        flightFrom = flightTo = null;
+        if (progress > 0 && progress < 1 && from != null && to != null) {
+            flightFrom = from;
+            flightTo = to;
+            flight = progress;
+            from.setSkipDrawSelector(true);
+            to.setSkipDrawSelector(true);
+        }
+        invalidate();
+    }
+
+    // Follow the actual pager position, including a cancelled drag. No second animation clock.
+    private void drawProfileFlight(Canvas canvas, View from, View to, float progress) {
+        float arc = 4 * progress * (1 - progress);
+        float h = to.getHeight();
+        float x = lerp(from.getX() + from.getWidth() / 2f, to.getX() + to.getWidth() / 2f, progress);
+        float y = getHeight() / 2f - dp(8) * arc;
+        float w = lerp(from.getWidth(), to.getWidth(), progress);
+        float radius = h / 2 * (1f - .68f * arc);
+        float half = lerp(w / 2f, radius, arc);
+        selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), .09f + .12f * arc));
+        canvas.drawRoundRect(x - half, y - radius, x + half, y + radius, radius, radius, selectorPaint);
+    }
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
@@ -330,8 +365,27 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (drawCustomSelector) {
-            final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
+        if (flightFrom != null && !drawCustomSelector) {
+            drawProfileFlight(canvas, flightFrom, flightTo, flight);
+        } else if (drawCustomSelector) {
+            float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
+            if (circularProfile) {
+                View profile = getChildAt(getChildCount() - 1);
+                View previous = null;
+                for (int i = getChildCount() - 2; i >= 0; i--) {
+                    if (isViewVisible(getChildAt(i))) { previous = getChildAt(i); break; }
+                }
+                x = clampXToChildrenCenters(x, this);
+                if (previous != null) {
+                    float start = previous.getX() + previous.getWidth() / 2f;
+                    float end = profile.getX() + profile.getWidth() / 2f;
+                    if (x >= start && end > start) {
+                        drawProfileFlight(canvas, previous, profile, Math.min(1f, (x - start) / (end - start)));
+                        super.dispatchDraw(canvas);
+                        return;
+                    }
+                }
+            }
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
 
@@ -406,7 +460,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
             if (child.getVisibility() != View.VISIBLE) continue;
 
-            if (x >= child.getLeft() && x <= child.getRight()
+            float left = parent instanceof MainTabsLayout && ((MainTabsLayout) parent).circularProfile ? child.getX() : child.getLeft();
+            if (x >= left && x <= left + child.getWidth()
                     && y >= child.getTop() && y <= child.getBottom()) {
                 return child;
             }

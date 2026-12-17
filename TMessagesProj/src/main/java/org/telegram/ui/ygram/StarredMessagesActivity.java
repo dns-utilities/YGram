@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /** Only the visible page is resolved. Fetching originals never marks a dialog read. */
-public final class StarredMessagesActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
+public class StarredMessagesActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
     private static final int PAGE = 20, FILTER = -10, NEXT = -11, BACK = -12, RETRY = -13;
     private final ArrayList<StarRef> page = new ArrayList<>();
     private final TreeSet<String> categories = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -62,7 +62,24 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
     @Override public void onResume() {
         super.onResume();
         active = true;
+        if (!valid()) {
+            page.clear();
+            previews.clear();
+            return;
+        }
+        // Recheck permissions before the previous rows can be drawn again.
+        if (previews.keySet().removeAll(revokedPreviews())) listView.adapter.update(false);
         reload();
+    }
+
+    private ArrayList<StarRef> revokedPreviews() {
+        ArrayList<StarRef> stale = new ArrayList<>();
+        for (StarRef ref : previews.keySet()) {
+            if (getMessagesController().isPeerNoForwards(ref.dialog)
+                    || ref.dialog < 0 && ChatObject.isNotInChat(getMessagesController().getChat(-ref.dialog))
+                    || !MessageTools.canKeep(previews.get(ref).messageOwner)) stale.add(ref);
+        }
+        return stale;
     }
 
     private void cancelRequests() {
@@ -81,24 +98,38 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
     @Override public void onFragmentDestroy() {
         active = false;
         cancelRequests();
+        previews.clear();
+        page.clear();
         getNotificationCenter().removeObserver(this, NotificationCenter.messagesDeleted);
         getNotificationCenter().removeObserver(this, NotificationCenter.replaceMessagesObjects);
         super.onFragmentDestroy();
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
-        if (!valid() || account != currentAccount || page.isEmpty()) return;
+        if (account != currentAccount || page.isEmpty() || owner != getUserConfig().getClientUserId()) return;
         if (id == NotificationCenter.messagesDeleted && args[0] instanceof ArrayList) {
             for (StarRef ref : page) {
                 if (((ArrayList<?>) args[0]).contains(ref.message)) {
-                    reload();
+                    if (id == NotificationCenter.messagesDeleted) {
+                        previews.keySet().removeIf(key -> ((ArrayList<?>) args[0]).contains(key.message));
+                    } else {
+                        previews.keySet().removeIf(key -> key.dialog == (Long) args[0]);
+                    }
+                    if (listView != null) listView.adapter.update(false);
+                    if (valid()) reload();
                     return;
                 }
             }
         } else if (id == NotificationCenter.replaceMessagesObjects && args[0] instanceof Long) {
             for (StarRef ref : page) {
                 if (ref.dialog == (Long) args[0]) {
-                    reload();
+                    if (id == NotificationCenter.messagesDeleted) {
+                        previews.keySet().removeIf(key -> ((ArrayList<?>) args[0]).contains(key.message));
+                    } else {
+                        previews.keySet().removeIf(key -> key.dialog == (Long) args[0]);
+                    }
+                    if (listView != null) listView.adapter.update(false);
+                    if (valid()) reload();
                     return;
                 }
             }
@@ -113,9 +144,6 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
     private void reload() {
         if (!valid()) return;
         cancelRequests();
-        page.clear();
-        previews.clear();
-        categories.clear();
         int load = generation;
         UserConfig config = getUserConfig();
         org.telegram.messenger.Utilities.searchQueue.postRunnable(() -> {
@@ -127,6 +155,7 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
     }
 
     private void display(ArrayList<StarRef> refs) {
+        categories.clear();
         for (StarRef ref : refs) if (!ref.category.isEmpty()) categories.add(ref.category);
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
         ArrayList<StarRef> matching = new ArrayList<>();
@@ -135,7 +164,10 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
         }
         if (offset >= matching.size()) offset = 0;
         more = matching.size() > offset + PAGE;
+        page.clear();
         page.addAll(matching.subList(offset, Math.min(matching.size(), offset + PAGE)));
+        previews.keySet().retainAll(page);
+        previews.keySet().removeAll(revokedPreviews());
         ArrayList<Long> missing = new ArrayList<>();
         for (StarRef ref : page) {
             if (ref.dialog < 0 && getMessagesController().getChat(-ref.dialog) == null
@@ -193,6 +225,7 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
         }
         int token = getConnectionsManager().sendRequest(request, (result, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!valid() || version != generation) return;
+            for (StarRef ref : refs) previews.remove(ref);
             if (error == null && result instanceof TLRPC.messages_Messages) {
                 TLRPC.messages_Messages data = (TLRPC.messages_Messages) result;
                 getMessagesController().putUsers(data.users, false);
@@ -211,7 +244,7 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
                 }
             }
             if (--pending == 0) requests.clear();
-            if (pending == 0 || previews.size() == refs.size()) listView.adapter.update(false);
+            listView.adapter.update(false);
         }));
         requests.add(token);
         getConnectionsManager().bindRequestToGuid(token, classGuid);
@@ -226,6 +259,10 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
         items.add(UItem.asShadow(label(page.isEmpty() ? R.string.YGramStarEmpty : R.string.YGramStarInfo)));
         if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
         for (int i = 0; i < page.size(); i++) {
+            if (i == 0 && page.get(i).pinned != 0) items.add(UItem.asHeader(label(R.string.PinnedMessages)));
+            if (i > 0 && page.get(i - 1).pinned != 0 && page.get(i).pinned == 0) {
+                items.add(UItem.asHeader(label(R.string.YGramOtherStars)));
+            }
             MessageObject message = previews.get(page.get(i));
             if (message != null) items.add(UItem.asSearchMessage(i + 1, message));
             else items.add(UItem.asButton(i + 1, label(pending > 0 ? R.string.Loading : R.string.YGramStarUnavailable)));
@@ -262,8 +299,10 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
 
     private void actions(StarRef ref) {
         showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setTitle(category(ref.category))
-                .setItems(new String[]{ label(R.string.YGramStarMove), label(R.string.YGramUnstar) }, (d, index) -> {
-                    if (index == 0) choose(ref);
+                .setItems(new String[]{ label(ref.pinned == 0 ? R.string.PinMessage : R.string.UnpinMessage),
+                        label(R.string.YGramStarMove), label(R.string.YGramUnstar) }, (d, index) -> {
+                    if (index == 0) togglePin(ref);
+                    else if (index == 1) choose(ref);
                     else change(ref, null);
                 }).create());
     }
@@ -311,13 +350,38 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
         AndroidUtilities.showKeyboard(edit);
     }
 
+    private void togglePin(StarRef ref) {
+        if (!valid()) return;
+        SharedPreferences prefs = getUserConfig().getStarPreferences();
+        String key = StarRef.key(owner, ref.dialog, ref.message);
+        if (!prefs.contains(key)) return;
+        String index = StarRef.pinsKey(owner);
+        java.util.Set<String> pins = new java.util.HashSet<>(prefs.getStringSet(index, java.util.Collections.emptySet()));
+        if (!pins.remove(key)) {
+            if (pins.size() >= StarRef.MAX_PINS) {
+                showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                        .setTitle(label(R.string.YGramStars)).setMessage(label(R.string.YGramPinLimit))
+                        .setPositiveButton(label(R.string.OK), null).create());
+                return;
+            }
+            pins.add(key);
+            offset = 0;
+            listView.scrollToPosition(0);
+        }
+        prefs.edit().putStringSet(index, pins).apply();
+        reload();
+    }
+
     private void change(StarRef ref, String category) {
         if (!valid()) return;
         String key = StarRef.key(owner, ref.dialog, ref.message);
         SharedPreferences prefs = getUserConfig().getStarPreferences();
         if (!ref.value().equals(prefs.getString(key, null))) return;
         SharedPreferences.Editor editor = prefs.edit();
-        if (category == null) editor.remove(key);
+        if (category == null) {
+            editor.remove(key);
+            Stars.removePin(prefs, editor, owner, key);
+        }
         else editor.putString(key, new StarRef(ref.dialog, ref.message, ref.added, category).value());
         editor.apply();
         reload();

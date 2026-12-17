@@ -44,7 +44,6 @@
     <string name="YGramFinished">Chat exported</string>
     <string name="YGramFailed">Export failed. Check storage and connection.</string>
     <string name="YGramGlass">Glass and blur effects</string>
-    <string name="YGramClassicBlue">Apply Classic Night Blue (flat)</string>
     <string name="YGramStars">Starred Messages</string>
     <string name="YGramStar">Star message</string>
     <string name="YGramUnstar">Remove star</string>
@@ -68,8 +67,7 @@
     <string name="YGramLeft">Left shortcut</string>
     <string name="YGramSavedShort">Saved</string>
     <string name="YGramStarShort">Starred</string>
-    <string name="YGramNavTitle">Left shortcut after restart</string>
-    <string name="YGramStandard">Telegram default</string>
+    <string name="YGramStandard">Default</string>
     <string name="YGramEditPhoto">Edit photo</string>
     <string name="YGramConfirmVoiceInfo">Listen, resume or discard a recording before you send it.</string>
     <string name="YGramPauseVoiceInfo">Pause voice notes and round videos when you leave the app.</string>
@@ -79,7 +77,7 @@
     <string name="YGramStopChannelJumpInfo">Prevent pulling up to open the next unread channel.</string>
     <string name="YGramStopVoiceAutoplayInfo">Stop playback after each voice message.</string>
     <string name="YGramDisableGreetingTapInfo">Show greeting stickers without sending them when tapped.</string>
-    <string name="YGramGlassInfo">Turn off to use solid backgrounds. Power saving still applies.</string>
+    <string name="YGramGlassInfo">Turn off for solid backgrounds and the Dark Blue theme. Changes require a restart.</string>
     <string name="YGramMaskPhoneInfo">Hide your number in Settings and your profile. Tap to reveal for ten seconds.</string>
     <string name="YGramConfirmCallInfo">Confirm outgoing voice and video calls.</string>
     <string name="YGramCustomPath">Choose another location</string>
@@ -91,4 +89,12 @@
     <string name="YGramPreviewHoldInfo">Hold a photo in a post or link preview to download and open it in the viewer.</string>
     <string name="YGramPrivateTools">Private chat tools</string>
     <string name="YGramPrivateToolsInfo">Offer Select text, Copy photo and Export chat in private conversations and groups where saving is allowed.</string>
+    <string name="YGramBar">Bottom bar</string>
+    <string name="YGramBarInfo">Choose the left shortcut. Default follows Telegram. Restart YGram to apply layout changes.</string>
+    <string name="YGramRestart">Restart YGram</string>
+    <string name="YGramFlatRestartInfo">Switch to solid backgrounds and Dark Blue? YGram will restart to refresh all screens.</string>
+    <string name="YGramGlassRestartInfo">Turn glass effects back on? YGram will restart to refresh all screens.</string>
+    <string name="YGramHideNow">Hide number now</string>
+    <string name="YGramPinLimit">You can pin up to 5 starred messages per account.</string>
+    <string name="YGramOtherStars">Other starred messages</string>
 </resources>

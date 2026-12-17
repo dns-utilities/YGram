@@ -23,7 +23,7 @@ foreach ($line in $settings.Split([char]10)) {
 $surfaces = $theme + $privacy + (Get-Content -Raw "$ui/ygram/ChatOptionsSheet.java")
 foreach ($label in [regex]::Matches($surfaces, 'R\.string\.(YGram\w+)') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique) {
     if ($label -cnotin $labels) {throw "Missing resource $label"}
-    if ($label -match 'Info$|^YGram(StarShort|SavedShort|Standard|NavTitle|Stars)$') {continue}
+    if ($label -match 'Info$|^YGram(StarShort|SavedShort|Standard|Restart|Stars)$') {continue}
     if (!$indexed.ContainsKey($label)) {throw "No settings search destination for $label"}
 }
 if (!$indexed.Count) {throw 'Empty YGram index'}

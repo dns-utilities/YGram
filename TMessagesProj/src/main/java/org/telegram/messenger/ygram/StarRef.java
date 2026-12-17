@@ -5,9 +5,34 @@ public final class StarRef {
     public final long dialog, added;
     public final int message;
     public final String category;
+    public static final int MAX_PINS = 5;
+    public final long pinned;
+
+    public static String pinsKey(long owner) {
+        return "ygram_pins:" + owner;
+    }
+
+    public static int compare(StarRef a, StarRef b) {
+        int byPin = Long.compare(b.pinned, a.pinned);
+        return byPin != 0 ? byPin : Long.compare(b.added, a.added);
+    }
+
+    // Cached previews are scoped to one account and one screen. Category and order can change.
+    @Override public boolean equals(Object other) {
+        return other instanceof StarRef && dialog == ((StarRef) other).dialog && message == ((StarRef) other).message;
+    }
+
+    @Override public int hashCode() {
+        return 31 * Long.hashCode(dialog) + message;
+    }
     private static final String PREFIX = "ygram_star:";
 
     public StarRef(long dialog, int message, long added, String category) {
+        this(dialog, message, added, category, 0);
+    }
+
+    public StarRef(long dialog, int message, long added, String category, long pinned) {
+        this.pinned = pinned;
         this.dialog = dialog;
         this.message = message;
         this.added = added;

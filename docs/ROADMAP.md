@@ -16,14 +16,16 @@
 
 ## Active batch · Alpha 9
 
-**Built and verified.** Source ef79b7a0b and 9e35de386. Offline ARM64 debug assembly passed. The signer matches Alpha 8. Verified all 21 changed Android inputs, branding, ABI, packaged code and resources, unchanged native libraries and export components. APK SHA-256 `cac8cf88765590b0582641e95d40bd3a18776b43ac9d00499c27b3e5b458a6c8`. Alpha 8 is still installed on the OnePlus. Alpha 9 installation and device acceptance are pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
+**Built and verified.** Source ef79b7a0b and 9e35de386. Offline ARM64 debug assembly passed. The signer matches Alpha 8. Verified all 21 changed Android inputs, branding, ABI, packaged code and resources, unchanged native libraries and export components. APK SHA-256 `cac8cf88765590b0582641e95d40bd3a18776b43ac9d00499c27b3e5b458a6c8`. Installed in place on the OnePlus 12 on 17 December 2026 at 18:40 IST. Android reported 0.1.0-alpha.9, the original installation date was unchanged and the installed APK matched the verified SHA-256. First launch left to the owner. Device acceptance pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
 
 ### OnePlus test order for Alpha 9
 
+Start with T26 before changing settings. Time the first launch after the update separately, then dismiss from Recents and relaunch three times. Report splash duration and time until Chats accepts input for each attempt. Continue with T33 and the remaining checks below.
+
 | Test | Alpha 8 feedback | Alpha 9 retest |
 | --- | --- | --- |
-| T33 · Left shortcut | Swipe opened News | Set Chat Settings → Bottom bar to Saved. Restart. Tap, swipe from Chats and cancel a partial swipe. Confirm the correct account and composer. Back returns to Chats. Repeat with Starred, then Default. |
-| T33 · Separate Profile | Highlight overran the circle | With Separate Profile on, tap Settings → Profile. Drag slowly both ways, cancel halfway, then release. Check the selector lands centrally and does not overrun. Repeat with the standard bar and Calls. |
+| T33a · Left shortcut | Swipe opened News | Set Chat Settings → Bottom bar to Saved. Restart. Tap, swipe from Chats and cancel a partial swipe. Confirm the correct account and composer. Back returns to Chats. Repeat with Starred, then Default. |
+| T33b · Separate Profile | Highlight overran the circle | With Separate Profile on, tap Settings → Profile. Drag slowly both ways, cancel halfway, then release. Check the selector lands centrally and does not overrun. Repeat with the standard bar and Calls. |
 | T32, T04 · Switching | Working except for the bottom strip | With two accounts, swipe Profile up and down from Chats and Settings. Verify full-screen coverage, same section, correct avatar, counters and no old-account drafts. |
 | T21, T22 · Profile and calls | Hide now missing and literal asterisks visible | Reveal your own number and open the Mobile menu. Tap Hide number now. Repeat and wait ten seconds. Check a voice and video prompt for a bold name. Cancel both. |
 | T16 · Sticker time | Timing inconsistent | Watch static and animated stickers untouched for five seconds. Touch to reveal and wait again. Check a newly sent sticker in Saved and scroll away and back. |

@@ -11,12 +11,15 @@ $factoryStart = $tabs.IndexOf('protected BaseFragment createBaseFragmentAt(')
 $factoryEnd = $tabs.IndexOf('return new NewsActivity();', $factoryStart)
 if ($factoryEnd -le $factoryStart) {throw 'Check the stock News route after upstream changes.'}
 $factory = $tabs.Substring($factoryStart, $factoryEnd - $factoryStart)
-if ($factory -notmatch '(?s)leftShortcut == 1.+?return new ChatActivity\(' -or
+if ($factory -notmatch '(?s)leftShortcut == 1.+?return new org\.telegram\.ui\.ygram\.SavedMessagesTab\(' -or
     $factory -notmatch '(?s)leftShortcut == 2.+?return new org\.telegram\.ui\.ygram\.StarredMessagesActivity\.Tab\(' -or
     $tabs.Contains('index == INDEX_NEWS && leftShortcut != 0')) {
     throw 'Saved and Starred must both resolve in the pager, including on swipes.'
 }
-if ($tabs -notmatch 'veil.setBounds\(0, 0, root.getWidth\(\), root.getHeight\(\)\)' -or
+$reveal = Get-Content -Raw "$ui/ygram/AccountReveal.java"
+if (!$tabs.Contains('AccountReveal.run(activity, tabs[INDEX_PROFILE]') -or
+    !$reveal.Contains('getWindow().getDecorView()') -or !$reveal.Contains('coverRadius(x, y, width, height)') -or
+    !$reveal.Contains('FLAG_SECURE') -or !$reveal.Contains('getOverlay().remove(') -or
     $tabs -notmatch 'tabsView.circularProfile && !callsTabShown' -or
     $theme -match 'classicRow' -or
     $settings -notmatch 'YGramGlass\).*"glassRow".*THEME_TYPE_THEMES_BROWSER') {
@@ -33,16 +36,35 @@ if ($glassTab -notmatch '(?s)class ProfileTab extends GlassTabView.+?dispatchTou
     !$tabs.Contains('R.string.MainTabsProfile, accountSwipe)')) {
     throw 'Profile swipe must remain attached on first launch and after the account menu closes.'
 }
-if ($tabs.Contains('shortcutBarFactor') -or !$tabs.Contains('getPageBottomInset(int position)') -or
-    !$pager.Contains('pageParams.bottomMargin = getPageBottomInset(position)') -or
+if ($tabs.Contains('shortcutBarFactor') -or $tabs.Contains('getPageBottomInset(') -or
+    $pager.Contains('getPageBottomInset(') -or $tabs.Contains('alpha *= 1f - viewPager.getPositionVisibility(positionNewsOrContacts())') -or
     !$stars.Contains('R.string.YGramNothingStarred') -or !$stars.Contains('R.string.YGramEmptyCategory')) {
     throw 'Keep the tab bar above both shortcuts and show an explicit empty Starred state.'
 }
-# The Starred page itself must extend behind the native bar. Reserve space on its
-# scrollable list only and keep the full-page margin and shadow exception Saved-only.
-if ($tabs -notmatch '(?s)getPageBottomInset\(int position\)\s*\{[^}]*return leftShortcut == 1 &&' -or
-    $tabs -notmatch '(?s)private void checkUi_fadeView\(\).*?if \(leftShortcut == 1\)\s*\{[^}]*alpha \*= 1f - viewPager.getPositionVisibility' -or
-    $stars -notmatch 'class Tab extends StarredMessagesActivity implements MainTabsActivity\.TabFragmentDelegate' -or
+# Both scrolling pages supply their own backdrop. Only the lists reserve clearance.
+$saved = Get-Content -Raw "$ui/ygram/SavedMessagesTab.java"
+if ($factory.Contains('new ChatActivity(') -or $saved.Contains('ChatActivityEnterView') -or
+    !$saved.Contains('getBaseSimpleGlass().getGlassSource()') -or
+    !$saved.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
+    !$saved.Contains('BaseFragmentSimpleGlass.setListViewParams(listView,') -or
+    !$saved.Contains('DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS') -or
+    !$saved.Contains('compose.setOnClickListener(v -> openChat(0))') -or
+    !$saved.Contains('args.putLong("user_id", owner)') -or !$saved.Contains('presentFragment(new ChatActivity(args))') -or
+    !$saved.Contains('owner == getUserConfig().getClientUserId()') -or
+    !$saved.Contains('removeObserver(this, event)')) {
+    throw 'Check the embedded Saved reader, self-chat route, privacy and footer clearance.'
+}
+$menu = Get-Content -Raw "$ui/SettingsActivity.java"
+$restart = Get-Content -Raw "$ui/ygram/RestartPrompt.java"
+if (!$menu.Contains('R.drawable.msg_reset, context.getString(R.string.YGramRestart)') -or
+    !$menu.Contains('RestartPrompt.show(SettingsActivity.this') -or
+    !$restart.Contains('Intent.makeRestartActivityTask(') -or
+    !$restart.Contains('setNegativeButton(') -or !$restart.Contains('setPositiveButton(') -or
+    !$theme.Contains('onSelectionFinished(int index, boolean cancelled)') -or
+    ([regex]::Matches($theme, 'RestartPrompt\.show\(')).Count -ne 3) {
+    throw 'Check the manual restart action and all three layout confirmation paths.'
+}
+if ($stars -notmatch 'class Tab extends StarredMessagesActivity implements MainTabsActivity\.TabFragmentDelegate' -or
     !$stars.Contains('getBaseSimpleGlass().getGlassSource()') -or
     !$stars.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
     $stars -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {

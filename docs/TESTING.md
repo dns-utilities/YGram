@@ -1,5 +1,11 @@
 # Test and verification gates
 
+## Alpha 8 regression gates
+
+Run `./scripts/verify-ygram-ui.ps1` alongside the JVM tests. The script checks the presence of search destinations and inset launcher aliases. Use T32–T37 in the [tracker](ROADMAP.md) for actual interactions. T17 needs an account with Stories. Keep it open until available.
+
+Use a synthetic group name with punctuation and emoji. Expect a sanitized name followed by the local ISO date and ChatExport-YGram.zip. The default destination on Android 10+ uses pending MediaStore publication. A custom picker can create an empty placeholder immediately. Cancel through the progress dialog and notification separately, then check both folders. Test notification denial, provider refusal, offline mode, account change, chat exit and low space. The export runs in a data-sync foreground service and cannot resume after process death.
+
 ## Alpha 7 performance and stars
 
 Run `./scripts/measure-oneplus.ps1` with one authorized OnePlus 12. It reads timing and memory counters without resetting the app, inspecting conversations or taking screenshots. The recent launcher history may cross version boundaries. Collect five fresh cold starts for each build and compare medians. First frame and readiness for input are separate measurements.

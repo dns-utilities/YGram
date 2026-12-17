@@ -7,15 +7,30 @@
 | 1A · 0.1.0-alpha.4 | Verify first-launch Chats gestures and in-place updates on ARM64 with standard Telegram tabs |
 | 1B · 0.1.0-alpha.5 | Six device preferences inside Privacy and Security and Chat Settings. Validate against the OnePlus baseline. |
 | 1C · 0.1.0-alpha.6 | Combined test build for Profile swipes, IDs, voice and media behavior, menu actions, chat appearance and export. Device acceptance pending. |
+| 1D · 0.1.0-alpha.7 | Startup, flat appearance and Starred Messages. Installed on OnePlus 12. |
+| 1E · 0.1.0-alpha.8 | Navigation, profile, photo, settings search and background export refinements. |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 7
+## Active batch · Alpha 8
 
-**Built, awaiting installation and device acceptance.** Private ARM64 debug build from 315bdc50a passed offline `assembleAfatDebug` and all 72 JVM tests. Verified package, signing continuity with Alpha 6, branding, DEX markers, resources, native libraries and all 16 changed app inputs.
+[Feature guide and release history](../CHANGELOG.md) · [Engineering checks](TESTING.md)
 
-Priority is startup and frame pacing, followed by Starred Messages. Alpha 6 remains the installed comparison build. Record partial feedback without accepting unrelated checks.
+| Test | Status | OnePlus retest |
+| --- | --- | --- |
+| T32 · First boot and hint | Pending | After adding a second account expect a one-time swipe hint. Cold-launch with two accounts and immediately switch without first holding Profile. Check icon flicker, reversal, account order and T01. |
+| T33 · Navigation | Pending | Test stock, separate circle and left Saved or Starred shortcuts after restarting. Check the first and last tabs at large font sizes, Chats swipes, long press and back. Verify Contacts remains available in the Chats menu. |
+| T34 · Photos | Pending | Hold a channel still photo and a link preview. Check download and transition to viewer. Hold inside the photo for Copy and Edit when available. Check paste, editor cancellation, pinch, pan, exit, video, GIF and protected content. |
+| T35 · Discoverability and sizing | Pending | Search for phone, calls, voice, glass, profile, sticker, message menu, photo and private tools. Tap results. Check wrapping at large font sizes, every launcher preview and actual launcher icons. |
+| T36 · Background export | Pending | Check the seven local dates, default Downloads/YGram and custom picker, filename, Home, notification progress and cancellation. Cancel early and during copy. Check for zero-byte files in both locations and test the downloaded HTML, JSON and media. |
+| T37 · Private content | Pending | In an ordinary private group and channel with saving permitted, test text selection, photo copy and export with Private chat tools on and off. Test protected, secret and expiring items separately. Record where a denial occurs without collecting content. |
+
+## Alpha 7 on OnePlus 12
+
+**Installed in place.** On-device SHA-256 matched, Android reported Alpha 7, cold launch took 2154 ms. The process stayed running with no detected startup crash. Foreground focus was unconfirmed. Device acceptance pending. Private ARM64 debug build from 315bdc50a passed offline `assembleAfatDebug` and all 72 JVM tests. Verified package, signing continuity with Alpha 6, branding, DEX markers, resources, native libraries and all 16 changed app inputs.
+
+Priority is startup and frame pacing, followed by Starred Messages. Alpha 6 is the comparison baseline. Record partial feedback without accepting unrelated checks.
 
 | Test | Status | Acceptance |
 | --- | --- | --- |
@@ -48,26 +63,26 @@ Start with T01 before touching Profile. Use Saved Messages or a test chat you co
 | --- | --- | --- |
 | T01 | On first launch scroll Chats, partially swipe a row and return it, change folders, open a chat and swipe back. Force stop, reopen and repeat immediately. No dead swipe or unintended action. | Pending |
 | T02 | Tap Profile, then hold it. Expect your profile and the original account menu respectively. A short or diagonal drag, reversal or second finger must not switch accounts. | Pending |
-| T03 | With two or more accounts, swipe Profile up for next and down for previous. Check wraparound and repeated switches. Expect one stationary avatar fading smoothly, one switch per swipe. | Pending |
-| T04 | Switch from Chats, Contacts, Settings, Calls, News and Profile where present. Keep the equivalent section or fall back to Chats. Check the new account’s identity, chat list and unread state. Repeat T01. | Pending |
+| T03 | With two or more accounts, swipe Profile up for next and down for previous. Check wraparound and repeated switches. Expect one stationary avatar fading smoothly, one switch per swipe. | Retest |
+| T04 | Switch from Chats, Contacts, Settings, Calls, News and Profile where present. Keep the equivalent section or fall back to Chats. Check the new account’s identity, chat list and unread state. Repeat T01. | Pass · motion retest |
 | T05 | Tap the ID above Username on your own profile and another user. Paste privately and compare. Try a user without a username. | Pending |
-| T06 | Check basic group and supergroup IDs next to Add Members. Tap each separately and back out without adding anyone. Check the standalone ID where adding members is unavailable. | Pending |
+| T06 | Check basic group and supergroup IDs in a separate detail row. Tap each separately and back out without adding anyone. Check the standalone ID where adding members is unavailable. | Retest |
 | T07 | Copy a public channel ID above Invite Link and a private channel ID above Channel Settings where available. Check the fallback without admin access. | Pending |
-| T08 | With voice review on, hold the mic, record and release. Listen, resume or discard. Repeat with locked recording. Only explicit Send should send once. Check swipe cancellation, short recordings, chat changes and scheduling where available. | Pending |
-| T09 | In an eligible chat, long-press text, a photo and an album. Save to Saved Messages. Check one copy, album order and the correct account. | Pending |
-| T10 | Select text from multiline text and a caption. Paste a substring, then try normal Copy for the full text. Check ordinary private groups and channels too. | Pending |
-| T11 | Copy a downloaded photo and paste into an image-capable composer. Check the image preview and discard. Try an uncached photo and expect a download hint. | Pending |
-| T12 | In Chat Settings → Message menu toggle each of the three shortcuts independently. Check the original menu actions and animation remain intact. Restore your preferences. | Pending |
+| T08 | With voice review on, hold the mic, record and release. Listen, resume or discard. Repeat with locked recording. Only explicit Send should send once. Check swipe cancellation, short recordings, chat changes and scheduling where available. | Pass |
+| T09 | In an eligible chat, long-press text, a photo and an album. Save to Saved Messages. Check one copy, album order and the correct account. | Pass |
+| T10 | Select text from multiline text and a caption. Paste a substring, then try normal Copy for the full text. Check ordinary private groups and channels too. | Partial · T37 |
+| T11 | Copy a downloaded photo and paste into an image-capable composer. Check the image preview and discard. Try an uncached photo and expect a download hint. | Pass |
+| T12 | In Chat Settings → Message menu toggle each of the three shortcuts independently. Check the original menu actions and animation remain intact. Restore your preferences. | Pass · T35 pending |
 | T13 | Background a playing voice note and a round video without PiP. Expect pause with the switch on. Check music, PiP and casting continue where available. Retest the original stuck media case and note media type. | Pending |
-| T14 | Download a document and video. Check percent, pause, retry, scroll away and back. No stale percentage on other rows. | Pending |
-| T15 | Preview 60%, 100% and 110% sticker sizes. Check actual stickers, animated emoji and dice. Verify size survives restart. | Pending |
-| T16 | Watch a sticker timestamp fade after about two seconds. Touch or hover to restore it. Check taps and long presses still work and ordinary message times stay visible. | Pending |
-| T17 | Toggle Hide Stories both ways. Check header spacing, search, archive, folder swipes and T01 with Stories hidden. | Pending |
-| T18 | Use ⋮ → Export chat in a private test chat, group, channel and topic where available. Choose a private local folder. Check date endpoints, topic-only scope and more than 100 messages. Unzip and compare messages.html and result.json for newest-first order, Unicode, replies and gaps. | Pending |
+| T14 | Download a document and video. Check percent, pause, retry, scroll away and back. No stale percentage on other rows. | Pass |
+| T15 | Preview 60%, 100% and 110% sticker sizes. Check actual stickers, animated emoji and dice. Verify size survives restart. | Pass |
+| T16 | Watch a sticker timestamp fade after five seconds in Alpha 8. Touch or hover to restore it. Check taps and long presses still work and ordinary message times stay visible. | Retest |
+| T17 | Toggle Hide Stories both ways. Check header spacing, search, archive, folder swipes and T01 with Stories hidden. | Skipped · no Stories |
+| T18 | Use ⋮ → Export chat in a private test chat, group, channel and topic where available. Choose a private local folder. Check date endpoints, topic-only scope and more than 100 messages. Unzip and compare messages.html and result.json for newest-first order, Unicode, replies and gaps. | Partial · T36–37 |
 | T19 | Check cached photos and audio with the 32 MB default. Try videos, files, a smaller limit and optional missing-media downloads on Wi-Fi. Open linked files, check skipped items and cancel a second export. Check cleanup. | Pending |
 | T20 | Check protected chats, secret chats, paid and expiring content where available. Restricted actions should be unavailable and excluded content absent from exports. | Pending |
-| T21 | In Settings tap the masked number. Tap again, wait ten seconds and leave the screen in separate attempts. It should remask each time. Check the username remains visible. | Pending |
-| T22 | With Ask before calling enabled, use a consenting test contact. Cancel voice and video prompts from profile, chat and Recents. No outgoing call should start. | Pending |
+| T21 | In Settings tap the masked number. Tap again, wait ten seconds and leave the screen in separate attempts. It should remask each time. Check the username remains visible. | Retest |
+| T22 | With Ask before calling enabled, use a consenting test contact. Cancel voice and video prompts from profile, chat and Recents. No outgoing call should start. | Pass · layout retest |
 | T23 | Enable seconds and check short, edited and album messages for clipping. Chat list times stay unchanged. Enable Disable pull to next channel and pull at the last post. Stay in that channel. Forum navigation should still work. | Pending |
 | T24 | With Stop after each voice message on, play the first of two voice notes. The second should stay idle. With greeting taps disabled, tap the visible greeting in an empty test chat. Nothing should send. | Pending |
 | T25 | Toggle settings off and on, restart and switch accounts. Check persistence, dark mode, large fonts, TalkBack where available, labels, scrolling and repeated open/close cycles. Note crashes, stutter or unexpected sends. | Pending |
@@ -81,7 +96,13 @@ Report once using test IDs. State which tests passed, failed or were skipped. In
 | Test | Build | Finding | Fix revision | Retest |
 | --- | --- | --- | --- | --- |
 | T01 | Alpha 3 | Main Chats swipe unresponsive on first launch. Cause unconfirmed. | Alpha 6 isolates the new gesture to Profile | Pending |
-| T03 | Earlier switcher | Avatars appeared as moving bubbles. | Alpha 6 uses a fixed avatar blend | Pending |
+| T03 | Alpha 6 | Smooth once active. First swipe needed a manual switch, icons blinked. | Touch-time eligibility, hint and reduced avatar crossfade | Retest |
+| T04 | Alpha 6 | Section retention works. Transition felt static. | Fade over content only | Retest |
+| T06 | Alpha 6 | Group ID placement awkward. | Separate native row | Retest |
+| T10, T18 | Alpha 6 | Private copy and export denied in some chats. General export works. | Check ordinary membership separately from explicit restrictions | T37 pending |
+| T12 | Alpha 6 | Menu worked. Oversized launcher previews, truncated settings and missing search. | Inset foreground, supporting text and indexed options | Retest |
+| T16 | Alpha 6 | Two seconds too brief. | Final preference is five seconds | Retest |
+| T21, T22 | Alpha 6 | Masking incomplete and confirmation too spacious. | Profile masking, username first and compact call alert | Retest |
 | T26 | Alpha 6 | Splash stayed visible too long. Recent cold first frames ranged from 1.38 to 1.95 s. | Skip empty secondary slots during contact and download warmup | Pending |
 | T27 | Alpha 6 | Jank while navigating. Memory varied between samples, with no controlled retention test yet. | Flat appearance available for comparison | Pending |
 

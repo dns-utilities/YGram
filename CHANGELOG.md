@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.0-alpha.8 · Unreleased
+
+- Profile swipe eligibility is checked at touch time. A one-time hint explains switching with multiple accounts. A short fade covers the content while the account changes.
+- Choose a separate circular Profile control and a left shortcut for Saved Messages or Starred Messages. Restart to apply these layout choices. The default keeps Telegram’s original layout.
+- Group IDs use Telegram’s standard detail row. Your masked number follows the username in Settings and also hides on your profile. Call confirmation uses a compact alert.
+- Hold an eligible still photo in the viewer to copy or open the existing editor when offered. Hold an eligible channel photo or link preview to open it through the viewer. Video, GIF and live photo controls stay unchanged.
+- The Experimental section in Chat Settings controls private chat tools and photo expansion. Protected content remains excluded.
+- Search Settings for YGram options. Shorter labels and supporting descriptions fit Telegram’s native cells. Sticker times fade after five seconds. Launcher previews use the inset Y foreground.
+- Export defaults to the last seven local dates. On Android 10 and later the default destination is Downloads/YGram. A foreground notification offers progress and cancellation. Custom destinations remain available.
+
+### What YGram adds to Telegram Android
+
+The following guide covers the changes in this fork relative to its pinned Android base. Some features reuse Telegram controls that were previously reached through a different workflow.
+
+| Area | What changes | Where to find it |
+| --- | --- | --- |
+| Accounts | Swipe up or down on Profile to cycle accounts in menu order. Keep the equivalent main section when possible. Tap and hold still opens Telegram’s account menu. | Bottom bar |
+| Navigation | Choose a separate Profile circle and replace the left slot with a shortcut. Contacts remains in the Chats menu. | Chat Settings → Separate Profile and Left shortcut |
+| Appearance | Disable shared glass and blur effects, keep power-saving choices, or apply the flat Dark Blue preset. | Chat Settings → Glass and blur effects or Apply Classic Night Blue |
+| Profile privacy | Reveal your number for ten seconds on your device. Server privacy rules stay unchanged. | Privacy and Security → Hide my phone number |
+| Identity | Copy a user, group or channel ID. Supergroups and channels use the signed Bot API form. | Profile details |
+| Calls | Ask for confirmation before an outgoing voice or video call. | Privacy and Security → Ask before calling |
+| Voice recording | Release the microphone into Telegram’s playable draft, then resume, discard or send. | Chat Settings → Review voice messages |
+| Playback | Pause voice notes and non-floating round videos on leaving the app. Stop sequential voice playback separately. | Chat Settings → Pause in background and Stop voice autoplay |
+| Message shortcuts | Send an eligible message or album to your own Saved Messages, select text, copy a downloaded photo or star the original. Choose which actions appear. | Chat Settings → Message menu |
+| Personal organization | Keep references on this device, grouped by account. Hold a starred row to move it to a category. Live previews require access to the original. Logout clears local stars. | Chats → ⋮ → Starred Messages |
+| Photos | Expand still photo previews with a hold. Copy a downloaded image or use the viewer’s existing pencil action when the chat permits it. | Photo viewer and Chat Settings → Experimental |
+| Message appearance | Show seconds in message times, change sticker size from 60% to 110%, reveal fading sticker times by touch and prevent accidental greeting sends. | Chat Settings |
+| Downloads | See a percentage alongside transferred bytes where space allows. | Document and video message rows |
+| Chat navigation | Hide the Stories strip or disable pull to the next unread channel independently. | Chat Settings |
+| Export | Save accessible history as HTML and JSON in one ZIP with selectable media, size caps, date range and topic scope. The archive is unencrypted. | Chat → ⋮ → Export chat |
+| Settings search | Find the new options by name. Nested actions lead to their parent settings row. | Settings → Search |
+| App identity | Independent launcher, intro, version and notification branding. The separate beta package can coexist with Telegram. | Launcher and Settings |
+
 ## 0.1.0-alpha.7 · Unreleased
 
 - Choose Glass and blur effects or apply the flat Classic Night Blue preset in Chat Settings.

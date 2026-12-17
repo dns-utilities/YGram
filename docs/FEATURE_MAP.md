@@ -13,11 +13,14 @@
 | Account startup | ApplicationLoader | Warm contacts and downloads for the selected login and activated accounts. Keep authentication and push initialization intact. |
 | Starred Messages | ChatActivity, DialogsActivity, Stars, StarRef, StarredMessagesActivity, UserConfig | Account-local references, live paged Telegram previews, logout clearing, cancellation and independent Saved Messages. |
 | Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Keep the listener on Profile only. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
-| Profile IDs | ProfileActivity, ProfileIds | Use signed Bot API IDs. Keep Add Members clickable and test the fallback when it is unavailable. |
+| Profile IDs | ProfileActivity, ProfileIds | Use signed Bot API IDs and a native detail row. Keep Add Members separate. |
 | Draft and playback | ChatActivityEnterView, LaunchActivity, MediaController | Review and explicit send, paid and scheduled flows, background voice pause with music, casting and PiP exceptions. |
 | Appearance and progress | ChatMessageCell, DialogsActivity, ChatOptionsSheet, ThemeActivity | Check sticker recycling, timestamps on hover, progress labels, header layout and persistence. |
 | Message shortcuts | ChatActivity, MessageTools, ChatOptionsSheet | Preserve Telegram action eligibility. Forward only within the same account. Use provider URIs for photos. |
-| Chat export | ChatActivity, ChatExport, ChatArchive | Date and topic scope, selected media, system document picker, account and permission checks, paged history, ZIP integrity and cleanup. |
+| Chat export | ChatActivity, ChatExport, ExportService, ExportDefaults, ChatArchive | Validate dates, MediaStore pending publication, SAF cleanup, foreground cancellation, notifications, current account and permission checks. |
+| Settings discovery | ProfileActivity.SearchAdapter, ThemeActivity, PrivacySettingsActivity | Verify unique result IDs and destination fields with scripts/verify-ygram-ui.ps1. Check nested actions and large text. |
+| Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity | Test stock, Saved, Starred and circular Profile configurations after restart, with News and Calls enabled or disabled. |
+| Static photo holds | PhotoViewer, ChatActivity, MessageTools | Check eligibility, zoom and pan cancellation, native editor and content URI paste. Preserve moving media controls. |
 | Account separation | ContactsController, res/xml/auth.xml, auth_menu.xml, sync_contacts.xml, account_type.xml | Verify sync and coexistence with Telegram |
 | Intent icons | Shared AndroidManifest.xml | Intent filters inherit the installed app's icon |
 | Credentials and ABI | gradle/ygram.gradle, TMessagesProj/build.gradle, BuildVars, regular app Firebase placeholder | Reject partial inputs, inspect APK ABI and check token delivery privately |

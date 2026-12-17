@@ -34,6 +34,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         final int date, type;
         final boolean unread;
         final String emoji;
+        MessageObject preview;
         Entry(TLRPC.Message message, long actor, int date, int type, boolean unread, String emoji) {
             this.message = message;
             this.actor = actor;
@@ -168,14 +169,14 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
 
     private void readChat(MessagesStorage storage, long dialog, ArrayList<Entry> result) throws Exception {
         SQLiteCursor rows = storage.getDatabase().queryFinalized(
-                "SELECT m.mid,m.data,m.read_state,m.out,m.mention,m.date," +
-                "(SELECT r.out FROM messages_v2 r WHERE r.uid=m.uid AND r.mid=m.reply_to_message_id) " +
+                "SELECT m.mid,m.data,m.read_state,m.out,m.mention,m.date,m.thread_reply_id " +
                 "FROM messages_v2 m WHERE m.uid=? AND m.mid>0 AND m.ttl=0 ORDER BY m.date DESC,m.mid DESC LIMIT 80", dialog);
         try {
             while (rows.next()) {
                 boolean out = rows.intValue(3) != 0;
-                boolean mention = rows.intValue(4) != 0, reply = rows.intValue(6) == 1;
-                if (!out && !mention && !reply) continue;
+                boolean mention = rows.intValue(4) != 0;
+                // thread_reply_id can point to the topic root. The actual parent is in the TL header.
+                if (!out && !mention && rows.intValue(6) == 0) continue;
                 NativeByteBuffer data = rows.byteBufferValue(1);
                 if (data == null) continue;
                 TLRPC.Message m;
@@ -188,6 +189,12 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
                 MessageObject.setUnreadFlags(m, rows.intValue(2));
                 if (!MessageTools.canKeep(m)) continue;
                 if (!out) {
+                    boolean reply = m.reply_to != null && m.reply_to.reply_to_msg_id > 0
+                            && MessageObject.getReplyToDialogId(m) == dialog
+                            && storage.getDatabase().executeInt(
+                                    "SELECT 1 FROM messages_v2 WHERE uid=? AND mid=? AND out=1",
+                                    dialog, m.reply_to.reply_to_msg_id) != null;
+                    if (!mention && !reply) continue;
                     long sender = DialogObject.getPeerDialogId(m.from_id);
                     if (sender == 0) sender = dialog;
                     if (sender == owner) continue;
@@ -216,16 +223,21 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         if (onlyChat != 0) items.add(UItem.asButton(-53, name(onlyChat), label(R.string.YGramFeedAll)));
         for (Entry e : events) {
             if (page != 0 && e.type != page || unread && !e.unread || onlyChat != 0 && onlyChat != e.message.dialog_id) continue;
-            visible.add(e);
-            int res = e.type == REACTION ? R.string.YGramFeedReacted : e.type == REPLY ? R.string.YGramFeedReply : R.string.YGramFeedMention;
-            items.add(UItem.asHeader((e.unread ? "● " : "") + String.format(label(res), name(e.actor), e.emoji)));
-            items.add(UItem.asSearchMessage(visible.size(), new MessageObject(currentAccount, e.message, false, false)));
-            if (visible.size() >= shown) {
+            if (visible.size() == shown) {
                 items.add(UItem.asButton(-54, label(R.string.YGramFeedMoreEvents)));
                 break;
             }
+            if (e.preview == null) e.preview = new MessageObject(currentAccount, e.message, false, false);
+            if (e.preview.isHiddenSensitive() || e.preview.hasMediaSpoilers() || e.preview.isPaidSuggestedPostProtected()) continue;
+            visible.add(e);
+            int res = e.type == REACTION ? R.string.YGramFeedReacted : e.type == REPLY ? R.string.YGramFeedReply : R.string.YGramFeedMention;
+            items.add(UItem.asHeader((e.unread ? "● " : "") + String.format(label(res), name(e.actor), e.emoji)));
+            items.add(UItem.asSearchMessage(visible.size(), e.preview).onBind(view -> {
+                if (view instanceof org.telegram.ui.Cells.DialogCell)
+                    ((org.telegram.ui.Cells.DialogCell) view).setDialog(e.message.dialog_id, e.preview, e.date, false, false);
+            }));
         }
-        if (loading) items.add(UItem.asFlicker(1, 1));
+        if (loading && visible.isEmpty()) items.add(UItem.asFlicker(1));
         else if (failed) items.add(UItem.asButton(RETRY, label(R.string.YGramFeedError)));
         else {
             if (visible.isEmpty()) items.add(UItem.asShadow(label(R.string.YGramFeedEmpty)));

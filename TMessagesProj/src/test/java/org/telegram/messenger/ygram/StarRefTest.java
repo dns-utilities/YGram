@@ -26,6 +26,20 @@ public class StarRefTest {
         }
     }
 
+    @Test public void groupingDoesNotHideStarsInOtherCategories() {
+        StarRef pinned = new StarRef(-42, 9, 3, "Travel");
+        StarRef other = new StarRef(-42, 8, 2, "Work");
+        StarRef older = new StarRef(-42, 7, 1, "work");
+        StarRef unnamed = new StarRef(42, 1, 1, "");
+        java.util.List<StarRef> refs = java.util.Arrays.asList(pinned, other, older, unnamed);
+        assertEquals(java.util.Arrays.asList(pinned, unnamed), StarRef.filter(refs, null, true));
+        assertEquals(java.util.Collections.singletonList(other), StarRef.filter(refs, "WORK", true));
+        assertEquals(java.util.Arrays.asList(other, older), StarRef.filter(refs, "Work", false));
+        assertEquals(java.util.Collections.singletonList(unnamed), StarRef.filter(refs, "", true));
+        assertEquals(refs, StarRef.filter(refs, null, false));
+        assertTrue(StarRef.filter(refs, "missing", true).isEmpty());
+    }
+
     @Test public void ignoresDamagedReferencesAndOtherPreferences() {
         String key = StarRef.key(1, 2, 3);
         assertNull(StarRef.parse(1, key, 17));

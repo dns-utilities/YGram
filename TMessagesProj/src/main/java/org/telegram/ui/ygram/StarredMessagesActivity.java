@@ -454,15 +454,18 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         names.add("");
         names.addAll(categories);
         ArrayList<String> labels = new ArrayList<>();
-        for (String name : names) labels.add((name.equalsIgnoreCase(ref.category) ? "✓  " : "") + category(name));
+        int selected = 0;
+        for (String name : names) {
+            if (name.equalsIgnoreCase(ref.category)) selected = labels.size();
+            labels.add(category(name));
+        }
         labels.add(label(R.string.YGramStarNew));
-        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                .setTitle(label(R.string.YGramStarMove))
-                .setItems(labels.toArray(new String[0]), (d, index) -> {
+        showDialog(org.telegram.ui.Components.AlertsCreator.createSingleChoiceDialog(getParentActivity(),
+                labels.toArray(new String[0]), label(R.string.YGramStarMove), selected, (d, index) -> {
                     if (!valid()) return;
                     if (index == names.size()) newCategory(ref);
                     else change(ref, names.get(index));
-                }).create());
+                }));
     }
 
     private void newCategory(StarRef ref) {

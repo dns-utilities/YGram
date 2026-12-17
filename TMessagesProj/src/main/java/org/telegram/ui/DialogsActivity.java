@@ -13819,6 +13819,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == ANIMATOR_ID_SEARCH_BUTTON_VISIBLE) {
             checkUi_itemSearchVisibility();
+            if (activityBell != null) checkUi_itemOptionsVisibility();
         } else if (id == ANIMATOR_ID_ACTION_MODE_VISIBLE) {
             checkUi_menuItems();
             checkUi_searchFieldVisibility();
@@ -14055,7 +14056,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor = factor1 * factor2 * factor3;
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
         if (activityBell != null) {
-            float visibility = factor * (1f - progressToActionMode);
+            // Let the collapsed search button take this slot without a third icon mid-transition.
+            float search = isSupportSearch() ? animatorSearchButtonVisible.getFloatValue() : 0f;
+            float visibility = factor * (1f - Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue()))
+                    * Math.max(0f, 1f - 2f * search);
             FragmentFloatingButton.setAnimatedVisibility(activityBell, visibility);
             activityBell.setEnabled(visibility >= 0.95f);
         }
@@ -14094,7 +14098,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor0 * factor1 * factor2 * factor3;
-        FragmentFloatingButton.setAnimatedVisibility(searchItem, factor);
+        FragmentFloatingButton.setAnimatedVisibility(searchItem, activityBell == null ? factor :
+                factor0 * Math.max(0f, 2f * factor1 - 1f) * factor2 * factor3);
         if (dialogStoriesCell != null) {
             dialogStoriesCell.invalidate();
         }

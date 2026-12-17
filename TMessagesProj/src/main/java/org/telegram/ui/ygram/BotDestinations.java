@@ -28,6 +28,7 @@ import org.telegram.ui.Components.UniversalFragment;
 public final class BotDestinations extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
     private final long botId;
     private long owner;
+    private ActionBarMenuItem reviewButton;
     private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
     private final ArrayList<Long> rows = new ArrayList<>();
     private final ArrayList<Target> queue = new ArrayList<>();
@@ -71,6 +72,10 @@ public final class BotDestinations extends UniversalFragment implements Notifica
             @Override public void onTextChanged(EditText input) { filter(input.getText().toString()); }
             @Override public void onSearchCollapse() { filter(""); }
         });
+        reviewButton = actionBar.createMenu().addItem(-21, R.drawable.ic_ab_done);
+        reviewButton.setContentDescription(LocaleController.getString(R.string.Done));
+        reviewButton.setOnClickListener(v -> review());
+        updateReviewButton();
         return root;
     }
     private void filter(String value) {
@@ -99,7 +104,16 @@ public final class BotDestinations extends UniversalFragment implements Notifica
     @Override public void didReceivedNotification(int id, int account, Object... args) {
         if (!running && currentAccount == account) update();
     }
-    private void update() { if (active && listView != null) listView.adapter.update(false); }
+    private void updateReviewButton() {
+        if (reviewButton == null) return;
+        reviewButton.setVisibility(!running && !selected.isEmpty() ? View.VISIBLE : View.GONE);
+        reviewButton.setContentDescription(text(R.string.YGramBotReview, selected.size()));
+    }
+    private void update() {
+        if (!active || listView == null) return;
+        updateReviewButton();
+        listView.adapter.update(false);
+    }
 
     private boolean eligible(TLRPC.Chat c) {
         if (c == null || ChatObject.isNotInChat(c) || c.migrated_to != null || ChatObject.isMonoForum(c)
@@ -184,11 +198,11 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         r.edit_messages = grant(names, channel && (creator || a.edit_messages), R.string.EditAdminEditMessages);
         r.delete_messages = grant(names, creator || a.delete_messages, R.string.EditAdminDeleteMessages);
         r.invite_users = grant(names, creator || a.invite_users, R.string.EditAdminAddUsers);
-        r.ban_users = grant(names, !channel && (creator || a.ban_users), R.string.EditAdminBanUsers);
+        r.ban_users = grant(names, creator || a.ban_users, R.string.EditAdminBanUsers);
         r.pin_messages = grant(names, !channel && (creator || a.pin_messages), R.string.EditAdminPinMessages);
         r.manage_topics = grant(names, c.forum && (creator || a.manage_topics), R.string.ManageTopicsPermission);
         r.manage_call = grant(names, creator || a.manage_call, R.string.StartVoipChatPermission);
-        r.manage_ranks = grant(names, !channel && (creator || a.manage_ranks), R.string.EditAdminEditTags);
+        // The native Add Bot screen omits member tags. Anonymous identity stays off.
         r.manage_direct_messages = grant(names, channel && (creator || a.manage_direct_messages), R.string.EditAdminManageDirect);
         r.manage_welcome_messages = grant(names, creator || a.manage_welcome_messages, R.string.EditAdminBotGroupSendWelcomeMessages);
         r.post_stories = grant(names, creator || a.post_stories, R.string.EditAdminPostStories);
@@ -199,13 +213,13 @@ public final class BotDestinations extends UniversalFragment implements Notifica
     }
 
     private void review() {
-        if (!valid() || selected.isEmpty() || !active) return;
+        if (!valid() || selected.isEmpty() || !active || running) return;
         TLRPC.User bot = getMessagesController().getUser(botId);
         ArrayList<Target> plan = new ArrayList<>();
         StringBuilder body = new StringBuilder();
         if (admin) body.append(text(full ? R.string.YGramBotRights : R.string.YGramBotBasic)).append("\n\n");
         body.append(text(R.string.YGramBotSkipped));
-        for (long id : selected) {
+        for (long id : new ArrayList<>(selected)) {
             Target t = target(getMessagesController().getChat(id));
             if (t == null) {
                 selected.remove(id);
@@ -295,7 +309,9 @@ public final class BotDestinations extends UniversalFragment implements Notifica
                     true, true, null, () -> complete(t, false), error -> { fail(); return false; });
         } else {
             getMessagesController().addUserToChat(t.id, bot, 0, null, this, true,
-                    () -> complete(t, false), error -> { fail(); return false; });
+                    () -> complete(t, false), error -> { fail(); return false; }, invited -> {
+                        if (invited != null && !invited.missing_invitees.isEmpty()) fail();
+                    });
         }
     }
     private void fail() {

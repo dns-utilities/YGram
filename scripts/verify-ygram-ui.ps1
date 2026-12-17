@@ -13,8 +13,9 @@ if ($factoryEnd -le $factoryStart) {throw 'Check the stock News route after upst
 $factory = $tabs.Substring($factoryStart, $factoryEnd - $factoryStart)
 if ($factory -notmatch '(?s)leftShortcut == 1.+?return new org\.telegram\.ui\.ygram\.SavedMessagesTab\(' -or
     $factory -notmatch '(?s)leftShortcut == 2.+?return new org\.telegram\.ui\.ygram\.StarredMessagesActivity\.Tab\(' -or
+    $factory -notmatch '(?s)leftShortcut == 3.+?return new org\.telegram\.ui\.ygram\.ActivityFeed\(true\)' -or
     $tabs.Contains('index == INDEX_NEWS && leftShortcut != 0')) {
-    throw 'Saved and Starred must both resolve in the pager, including on swipes.'
+    throw 'Saved, Starred and Activity must resolve in the pager, including on swipes.'
 }
 $reveal = Get-Content -Raw "$ui/ygram/AccountReveal.java"
 if (!$tabs.Contains('AccountReveal.run(activity, tabs[INDEX_PROFILE]') -or
@@ -62,10 +63,15 @@ if (!$menu.Contains('R.drawable.msg_reset, context.getString(R.string.YGramResta
     ([regex]::Matches($theme, 'RestartPrompt\.show\(')).Count -ne 3) {
     throw 'Check the manual restart action and all three layout confirmation paths.'
 }
-if ($stars -notmatch 'class Tab extends StarredMessagesActivity implements MainTabsActivity\.TabFragmentDelegate' -or
-    !$stars.Contains('getBaseSimpleGlass().getGlassSource()') -or
-    !$stars.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
-    $stars -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
+$library = Get-Content -Raw "$ui/ygram/MediaListFragment.java"
+if ($stars -notmatch 'class Tab extends StarredMessagesActivity' -or
+    !$stars.Contains('extends MediaListFragment') -or !$library.Contains('implements MainTabsActivity.TabFragmentDelegate') -or
+    !$library.Contains('SharedMediaLayout.attachMediaTabs') -or !$library.Contains('SharedMediaLayout.styleMediaTabs') -or
+    !$stars.Contains('StarRef.filter(') -or !$stars.Contains('syncChecks()') -or
+    !$stars.Contains('AlertsCreator.createSingleChoiceDialog') -or
+    !$library.Contains('getBaseSimpleGlass().getGlassSource()') -or
+    !$library.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
+    $library -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
     throw 'Check the Starred list backdrop, native footer fade and last-row clearance.'
 }
 $export = Get-Content -Raw "$ui/ygram/ChatExport.java"
@@ -108,7 +114,7 @@ if (!$preview.Contains('delegate.sendGifSticker(source)') -or !$keyboard.Contain
     throw 'Check the keyboard GIF, sequential sticker transfer, timer, export and inline moderation paths.'
 }
 if ($saved.Contains('CategoryStrip') -or $stars.Contains('CategoryStrip') -or
-    !$stars.Contains('ScrollSlidingTextTabStrip') -or !$stars.Contains('args.putInt("message_id", ref.message)') -or
+    !$library.Contains('ScrollSlidingTextTabStrip') -or !$stars.Contains('args.putInt("message_id", ref.message)') -or
     !$tabs.Contains('getMessagesController().newsFeedAllowed()') -or
     !$chat.Contains('YGramOption.SAVED_SWIPE.enabled()') -or
     !$chat.Contains('message.canDeleteMessage(false, currentChat)') -or
@@ -119,6 +125,25 @@ if ($manifest -notmatch '(?s)<provider android:name="org\.telegram\.ui\.ygram\.w
     $export.IndexOf('if (!filter.accepts(') -lt 0 -or
     $export.IndexOf('if (!filter.accepts(') -gt $export.IndexOf('file = attachment(')) {
     throw 'Check WhatsApp provider access and filtering before media downloads.'
+}
+$dialogs = Get-Content -Raw "$ui/DialogsActivity.java"
+$feed = Get-Content -Raw "$ui/ygram/ActivityFeed.java"
+$bot = Get-Content -Raw "$ui/ygram/BotDestinations.java"
+$share = Get-Content -Raw "$ui/Components/ShareAlert.java"
+if (!$saved.Contains('R.drawable.floating_pencil') -or
+    $chat -notmatch '(?s)canAddSticker\(message\) && !MessageObject.isStickerHasSet\(message.getDocument\(\)\)\) \{\s+createMenu\(cell, true,' -or
+    !$chat.Contains('if (showQuickForward()) return;') -or !$chat.Contains('batch.size() != canForwardMessagesCount') -or
+    !$share.Contains('hideSendersNameView.setChecked(!showSendersName)') -or !$share.Contains('YGramOption.HIDE_FORWARD_NAME.enabled()')) {
+    throw 'Check the loose sticker menu, Saved pencil and quick forwarding controls.'
+}
+if (!$dialogs.Contains('activityBell.setEnabled(visibility >= 0.95f)') -or
+    !$dialogs.Contains('if (activityBell != null) checkUi_itemOptionsVisibility()') -or
+    !$feed.Contains('owner != getUserConfig().getClientUserId()') -or !$feed.Contains('MessageTools.canKeep(m)') -or
+    !$feed.Contains('MessageObject.getReplyToDialogId(m) == dialog') -or
+    !$feed.Contains('WHERE uid=? AND mid=? AND out=1') -or $feed -match 'markDialogAsRead|sendRequest\(|getSharedPreferences\(' -or
+    !$bot.Contains('if (!ready(t))') -or !$bot.Contains('TL_channelParticipantAdmin') -or
+    !$bot.Contains('YGramBotConfirm') -or !$bot.Contains('TL_channels_getParticipant')) {
+    throw 'Check Activity cache boundaries and the reviewed bot destination queue.'
 }
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }

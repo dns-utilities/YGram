@@ -1,0 +1,36 @@
+# Run from the checkout root. Complements tap-through tests on the supported phone.
+$ErrorActionPreference = 'Stop'
+$root = 'TMessagesProj/src/main'
+$ui = "$root/java/org/telegram/ui"
+$settings = Get-Content -Raw "$ui/ProfileActivity.java"
+$theme = Get-Content -Raw "$ui/ThemeActivity.java"
+$privacy = Get-Content -Raw "$ui/PrivacySettingsActivity.java"
+$labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
+if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }
+$ids = @{}
+$indexed = @{}
+foreach ($line in $settings.Split([char]10)) {
+    if ($line -notmatch 'new SearchResult\((\d+), .*?R.string.(YGram\w+)\), "(\w+)", getString\(R.string.(\w+)\)') {continue}
+    $id = $Matches[1]
+    $label = $Matches[2]
+    $row = $Matches[3]
+    $destination = if ($Matches[4] -eq 'PrivacySettings') {$privacy} else {$theme}
+    if ($ids.ContainsKey($id) -or $label -cnotin $labels) {throw "Bad result $id $label"}
+    if ($destination -cnotmatch "\b$row\s*=.*rowCount\+\+") {throw "Missing row for $label"}
+    $ids[$id] = $true
+    $indexed[$label] = $true
+}
+$surfaces = $theme + $privacy + (Get-Content -Raw "$ui/ygram/ChatOptionsSheet.java")
+foreach ($label in [regex]::Matches($surfaces, 'R\.string\.(YGram\w+)') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique) {
+    if ($label -cnotin $labels) {throw "Missing resource $label"}
+    if ($label -match 'Info$|^YGram(StarShort|SavedShort|Standard|NavTitle|Stars)$') {continue}
+    if (!$indexed.ContainsKey($label)) {throw "No settings search destination for $label"}
+}
+if (!$indexed.Count) {throw 'Empty YGram index'}
+$icons = [xml](Get-Content -Raw 'TMessagesProj_App/src/main/res/values-anydpi-v23/branding.xml')
+$icons = @($icons.resources.item | Where-Object { $_.type -eq 'mipmap' -and $_.name -match 'foreground_sa$' })
+if (!$icons.Count) {throw 'Missing launcher previews'}
+foreach ($icon in $icons) {
+    if ($icon.InnerText -ne '@drawable/ygram_foreground') {throw "Preview must use inset foreground: $($icon.name)"}
+}
+"Validated $($indexed.Count) search results and $($icons.Count) launcher foreground mappings."

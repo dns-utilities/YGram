@@ -13,7 +13,7 @@ Start with [Build and local configuration](docs/BUILD.md). Use the regular app t
 - [Architecture](docs/ARCHITECTURE.md) and [YGram integration points](docs/FEATURE_MAP.md)
 - [Testing and manual regression](docs/TESTING.md)
 - [Upstream revision and synchronization](docs/UPSTREAM.md)
-- [Roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Live roadmap and OnePlus test tracker](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md) and [agent instructions](AGENTS.md)
 
 ## Credits and license

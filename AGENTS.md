@@ -16,6 +16,10 @@ YGram is Aashish Bhatia's unofficial Telegram Android client. Prioritize reliabi
 - Compare the affected flow with the stock behavior on the same device. Check cold start, scrolling, taps, long presses, swipes and cancellation where relevant. Exercise backgrounding, account changes and repeated open/close cycles. Verify callbacks, observers and animations are released when their owner goes away.
 - For changes to animation, navigation or frequently drawn views, compare frame timing and retained memory with the baseline. Keep expensive work off the UI thread. Treat new leaks, persistent stutter and broken interactions as blockers. Isolate or defer the feature if necessary. Record any unverified device checks explicitly.
 
+## Maintain the tracker
+
+Update [the roadmap and test tracker](docs/ROADMAP.md) with each implementation, build, install and owner report. Keep stable test IDs, link regressions to fix revisions and leave device acceptance pending until verified. Carry open and skipped checks into the next batch. Keep private data out of reports.
+
 ## Build and check
 
 The regular app is TMessagesProj_App. TMessagesProj holds shared code, JNI and JVM tests. buildSrc controls variants and generated resources. Use JDK 17 and the wrapper. Run from the repository root in Bash (Windows native commands in BUILD.md).

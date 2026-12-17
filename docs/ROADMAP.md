@@ -11,30 +11,91 @@
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## First wave
+## Active batch · Alpha 6 on OnePlus 12
 
-Keep the owner's feature numbers stable. Check off work only after the relevant [tests](TESTING.md) pass. Keep each change independently reversible and use existing Telegram surfaces.
+Use this file as the living tracker. Update it with every implementation, build, installation and test report. Keep test IDs stable across builds and separate from the owner's feature numbers (#). Mark individual results Pending, Pass, Fail, Retest or Skipped. Record the build for each result. A fix moves a failure to Retest until the affected behavior passes on the device. Keep skipped cases open.
 
-- [ ] **Device acceptance for alpha.5** — #01 tap to reveal the masked phone number, #03 confirm calls, #05 message seconds, #15 stop next-channel pulls, #17 stop voice autoplay and #18 disable greeting sticker taps. These are implemented and awaiting device checks.
-The alpha.6 implementation covers the following items. Keep the boxes open until the [OnePlus checks](TESTING.md#phase-1c--oneplus-12) pass.
+| Milestone | Evidence | Status |
+| --- | --- | --- |
+| Alpha 6 implementation | b8a1f1aad · private ARM64 debug build | Built |
+| Automated checks | 67 JVM tests passed. 30,000 synthetic messages verified in HTML and JSON with a 24 MiB writer heap. | Passed |
+| OnePlus 12 update | In-place install, APK digest matched, cold launch 1.947 s, foreground, no crash detected at startup | Passed |
+| Hands-on acceptance | T01–T25 below, including the six Alpha 5 preferences | Pending |
+| Engineering checks | Compare frame times and retained memory with Alpha 5. Test provider errors, low storage, interrupted exports and clean onboarding on a disposable install. | Pending |
 
-- [ ] **First major feature — Profile account switcher.** Compare cold-start Chats gestures with the parked `feat/profile-account-swipe` experiment. Restrict vertical swipes to the avatar, preserve tap and hold, handle cancellation and keep the equivalent section on the destination account without carrying over any previous account data. Test one, two and three accounts, both directions and interrupted gestures. Keep this separate from changes to Stories.
-- [ ] **#02 Profile IDs.** Copyable IDs above Username for users, alongside Add Members for groups, above Invite Link for channels, and above Channel Settings for private channels. Check permissions, missing rows, narrow screens and large fonts before choosing a fallback.
-- [ ] **#09 Voice send confirmation.** Keep a playable draft until confirmed. Cover locked recording, cancellation, scheduling and chat changes.
-- [ ] **#54 Media left playing.** Reproduce the reported close/background case by media type. Apply a narrow fix that preserves deliberate music playback, calls and picture-in-picture. Avoid a blanket stop on pause.
-- [ ] **#71 Download progress.** Use Telegram's existing progress indicators and download observers. Verify cancellation, retries, recycled rows and account changes.
-- [ ] **#14 Native message menu.** Offer #10 Save to Saved Messages, #11 Copy Photo and Select text for eligible content. Preserve existing actions, animations, glass styling and protected-content checks. Add the Bookmark shortcut when Bookmarks ships.
-- [ ] **Sticker controls.** Check #21 size with preview and #24 timestamps that fade while idle and return on touch, hover or accessibility focus without stealing taps.
-- [ ] **#25 Hide Stories.** A reversible button or switch. Compare search, header height, folders, archived chats and scrolling with the original layout.
-- [ ] **Final first-wave item — Export chat.** Put Export chat at the bottom of the chat overflow menu. Follow [XGram's flow](https://github.com/fahadalijaved/XGram/blob/main/app/src/main/java/com/fahadali/xgram/export/XgramExport.java) and [Telegram Desktop](https://telegram.org/blog/export-and-more). Offer date range, chat or topic scope, media types and size limits. Produce local HTML and JSON in a ZIP using bounded memory, progress and cancellation. Require explicit user selection and destination. Exclude restricted, secret, disappearing and view-once content. Clean up incomplete files on cancellation or account change. Test with synthetic data. Review licensing before reusing source.
+### OnePlus checklist
 
-## Later backlog
+Feature references for this build are T05–07 (#02), T08 (#09), T09–12 (#10, #11, #14), T13 (#54), T14 (#71), T15–16 (#21, #24), T17 (#25), T21–24 (#01, #03, #05, #15, #17, #18).
 
-- **Required Activity inbox.** A bell beside the three-dot menu opens mentions, replies and reactions for the current account. No navigation tab. Scope filters, storage and sync separately.
-- **Bookmarks.** Local references to accessible messages with a native message-menu shortcut. Respect deletion and access changes.
-- **XGram follow-ups.** Review [Find and delete](https://github.com/fahadalijaved/XGram/blob/main/app/src/main/java/com/fahadali/xgram/chats/XgramFindDelete.java), sections and bot bulk actions soon. Confirm what sections and bot operations should cover before implementation. Preview scope and counts, enforce permissions and confirm destructive actions.
+Start with T01 before touching Profile. Use Saved Messages or a test chat you control. Never clear app data. Skip unavailable cases and note which part you skipped. For deeper checks see [Testing](TESTING.md).
+
+| ID | Steps and expected result | Alpha 6 |
+| --- | --- | --- |
+| T01 | On first launch scroll Chats, partially swipe a row and return it, change folders, open a chat and swipe back. Force stop, reopen and repeat immediately. No dead swipe or unintended action. | Pending |
+| T02 | Tap Profile, then hold it. Expect your profile and the original account menu respectively. A short or diagonal drag, reversal or second finger must not switch accounts. | Pending |
+| T03 | With two or more accounts, swipe Profile up for next and down for previous. Check wraparound and repeated switches. Expect one stationary avatar fading smoothly, one switch per swipe. | Pending |
+| T04 | Switch from Chats, Contacts, Settings, Calls, News and Profile where present. Keep the equivalent section or fall back to Chats. Check the new account’s identity, chat list and unread state. Repeat T01. | Pending |
+| T05 | Tap the ID above Username on your own profile and another user. Paste privately and compare. Try a user without a username. | Pending |
+| T06 | Check basic group and supergroup IDs next to Add Members. Tap each separately and back out without adding anyone. Check the standalone ID where adding members is unavailable. | Pending |
+| T07 | Copy a public channel ID above Invite Link and a private channel ID above Channel Settings where available. Check the fallback without admin access. | Pending |
+| T08 | With voice review on, hold the mic, record and release. Listen, resume or discard. Repeat with locked recording. Only explicit Send should send once. Check swipe cancellation, short recordings, chat changes and scheduling where available. | Pending |
+| T09 | In an eligible chat, long-press text, a photo and an album. Save to Saved Messages. Check one copy, album order and the correct account. | Pending |
+| T10 | Select text from multiline text and a caption. Paste a substring, then try normal Copy for the full text. Check ordinary private groups and channels too. | Pending |
+| T11 | Copy a downloaded photo and paste into an image-capable composer. Check the image preview and discard. Try an uncached photo and expect a download hint. | Pending |
+| T12 | In Chat Settings → Message menu toggle each of the three shortcuts independently. Check the original menu actions and animation remain intact. Restore your preferences. | Pending |
+| T13 | Background a playing voice note and a round video without PiP. Expect pause with the switch on. Check music, PiP and casting continue where available. Retest the original stuck media case and note media type. | Pending |
+| T14 | Download a document and video. Check percent, pause, retry, scroll away and back. No stale percentage on other rows. | Pending |
+| T15 | Preview 60%, 100% and 110% sticker sizes. Check actual stickers, animated emoji and dice. Verify size survives restart. | Pending |
+| T16 | Watch a sticker timestamp fade after about two seconds. Touch or hover to restore it. Check taps and long presses still work and ordinary message times stay visible. | Pending |
+| T17 | Toggle Hide Stories both ways. Check header spacing, search, archive, folder swipes and T01 with Stories hidden. | Pending |
+| T18 | Use ⋮ → Export chat in a private test chat, group, channel and topic where available. Choose a private local folder. Check date endpoints, topic-only scope and more than 100 messages. Unzip and compare messages.html and result.json for newest-first order, Unicode, replies and gaps. | Pending |
+| T19 | Check cached photos and audio with the 32 MB default. Try videos, files, a smaller limit and optional missing-media downloads on Wi-Fi. Open linked files, check skipped items and cancel a second export. Check cleanup. | Pending |
+| T20 | Check protected chats, secret chats, paid and expiring content where available. Restricted actions should be unavailable and excluded content absent from exports. | Pending |
+| T21 | In Settings tap the masked number. Tap again, wait ten seconds and leave the screen in separate attempts. It should remask each time. Check the username remains visible. | Pending |
+| T22 | With Ask before calling enabled, use a consenting test contact. Cancel voice and video prompts from profile, chat and Recents. No outgoing call should start. | Pending |
+| T23 | Enable seconds and check short, edited and album messages for clipping. Chat list times stay unchanged. Enable Disable pull to next channel and pull at the last post. Stay in that channel. Forum navigation should still work. | Pending |
+| T24 | With Stop after each voice message on, play the first of two voice notes. The second should stay idle. With greeting taps disabled, tap the visible greeting in an empty test chat. Nothing should send. | Pending |
+| T25 | Toggle settings off and on, restart and switch accounts. Check persistence, dark mode, large fonts, TalkBack where available, labels, scrolling and repeated open/close cycles. Note crashes, stutter or unexpected sends. | Pending |
+
+ZIPs are unencrypted. Keep the chat open and store test exports privately. Never attach exports, numbers, IDs, chat content or credentials to reports.
+
+### Report and fixes
+
+Report once using test IDs. State which tests passed, failed or were skipped. Include the step, expected and observed behavior and whether it repeats. Leave unreported checks pending.
+
+| Test | Build | Finding | Fix revision | Retest |
+| --- | --- | --- | --- | --- |
+| T01 | Alpha 3 | Main Chats swipe unresponsive on first launch. Cause unconfirmed. | Alpha 6 isolates the new gesture to Profile | Pending |
+| T03 | Earlier switcher | Avatars appeared as moving bubbles. | Alpha 6 uses a fixed avatar blend | Pending |
+
+## Upcoming batches
+
+Proposed sequence based on the approved backlog. Keep these open until implemented and tested. Prioritize regressions, account isolation and accidental actions before adding features.
+
+### Next · Stabilization
+
+- [ ] Record the OnePlus report above, reproduce failures and link each fix to a test ID and commit.
+- [ ] Repeat failed tests and T01–T04 after fixes. Complete pending engineering checks.
+
+### Activity and Bookmarks
+
+- [ ] Activity bell beside the three-dot menu for mentions, replies and reactions, scoped to the current account. Decide filters, storage and sync. Keep the bottom tabs unchanged.
+- [ ] Bookmarks area and Telegram-style message shortcut. Respect deletion and loss of access. Keep Saved Messages independent.
+
+### Chat management
+
+- [ ] Review XGram [Find and delete](https://github.com/fahadalijaved/XGram/blob/main/app/src/main/java/com/fahadali/xgram/chats/XgramFindDelete.java) for custom deletion with a preview, permission checks and confirmation.
+- [ ] Define sections and supported bot bulk operations before implementation. Preview targets and confirm destructive actions.
+
+### Premium and translation
+
+- [ ] Review features available under the signed-in account’s existing Premium entitlement.
+- [ ] Scope AI translation, including privacy, provider and cost approval before any external processing.
+
+
+## Deferred and undecided
+
 - **Plus Messenger.** #68 select all chats within a folder in Telegram's existing menu and #70 a member's messages and media in the group.
 - **Productivity.** #43–47 calculator, unit, timezone and currency conversion and comma after mentions. #13 repeat and #16 hide keyboard on scroll remain deferred.
-- **Premium and translation.** Use existing account entitlements now. Review remaining native capabilities later. No access bypasses.
 - **Privacy review.** Ghost mode remains a research topic only. Preserve read, typing and online status, content expiry and sponsored messages under [Telegram's API terms](https://core.telegram.org/api/terms).
 - **Open decisions.** #49 admin shortcuts undecided, #53 seek duration unselected, #56 already supported. Part 3 exploration is deferred. Other declined options stay out.

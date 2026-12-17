@@ -3248,6 +3248,12 @@ public class AlertsCreator {
             message = LocaleController.formatString("CallAlert", R.string.CallAlert, UserObject.getUserName(user));
         }
 
+        if (org.telegram.messenger.ygram.YGramOption.CONFIRM_CALL.enabled()) {
+            return new AlertDialog.Builder(context).setTitle(title).setMessage(message)
+                    .setPositiveButton(LocaleController.getString(R.string.Call), (dialog, which) -> onConfirm.run())
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), null).create();
+        }
+
         TextView messageTextView = new TextView(context) {
             @Override
             public void setText(CharSequence text, BufferType type) {

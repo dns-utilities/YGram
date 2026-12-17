@@ -679,6 +679,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int locationRow;
     private int userInfoRow;
     private int channelInfoRow;
+    private boolean ownNumberVisible;
+    private final Runnable hideOwnNumber = () -> {
+        ownNumberVisible = false;
+        if (listAdapter != null) {
+            if (phoneRow >= 0) listAdapter.notifyItemChanged(phoneRow);
+            if (numberRow >= 0) listAdapter.notifyItemChanged(numberRow);
+        }
+    };
+
+    private boolean maskOwnNumber() {
+        return YGramOption.MASK_PHONE.enabled() && !ownNumberVisible && userId != 0
+                && userId == getUserConfig().getClientUserId();
+    }
+
     private int profileIdRow;
     private int usernameRow;
     private int notificationsDividerRow;
@@ -4766,6 +4780,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setAdapter(listAdapter);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
         listView.setOnItemClickListener((view, position, x, y) -> {
+            if ((position == numberRow || position == phoneRow) && maskOwnNumber()) {
+                ownNumberVisible = true;
+                listAdapter.notifyItemChanged(position);
+                AndroidUtilities.runOnUIThread(hideOwnNumber, 10000);
+                return;
+            }
             if (getParentActivity() == null) {
                 return;
             }
@@ -10494,6 +10514,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onPause() {
         super.onPause();
+        AndroidUtilities.cancelRunOnUIThread(hideOwnNumber);
+        if (ownNumberVisible) hideOwnNumber.run();
         if (undoView != null) {
             undoView.hide(true, 0);
         }
@@ -11941,7 +11963,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 if (ChatObject.isPublic(currentChat)) {
-                    if (YGramOption.available() && ChatObject.isChannel(currentChat) && !currentChat.megagroup) profileIdRow = rowCount++;
+                    if (YGramOption.available()) profileIdRow = rowCount++;
                     usernameRow = rowCount++;
                 }
             }
@@ -11961,6 +11983,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (rowCount > 0) {
                 infoSectionRow = rowCount++;
             }
+
+            if (YGramOption.available() && profileIdRow < 0 && currentChat != null
+                    && (!ChatObject.isChannel(currentChat) || currentChat.megagroup)) profileIdRow = rowCount++;
 
             if (currentChat != null && currentChat.linked_community_id != 0) {
                 linkedCommunityRow = rowCount++;
@@ -14005,7 +14030,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_GROUP_ID = 34,
                 VIEW_TYPE_LINKED_COMMUNITY = 33
                         ;
 
@@ -14064,24 +14088,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             return dontApplyPeerColor(color, false);
                         }
                     };
-                    break;
-                }
-                case VIEW_TYPE_GROUP_ID: {
-                    LinearLayout bar = new LinearLayout(mContext);
-                    bar.setGravity(Gravity.CENTER_VERTICAL);
-                    bar.setOrientation(LinearLayout.HORIZONTAL);
-                    TextCell add = new TextCell(mContext, 18, false, false, resourcesProvider);
-                    bar.addView(add, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
-                    TextView number = new TextView(mContext);
-                    number.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-                    number.setPadding(dp(6), 0, dp(16), 0);
-                    number.setGravity(Gravity.CENTER);
-                    number.setSingleLine();
-                    number.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                    number.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 2));
-                    number.setOnClickListener(v -> copyProfileNumber());
-                    bar.addView(number, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, dp(50)));
-                    view = bar;
                     break;
                 }
                 case VIEW_TYPE_TEXT: {
@@ -14334,18 +14340,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
-                case VIEW_TYPE_GROUP_ID: {
-                    LinearLayout bar = (LinearLayout) holder.itemView;
-                    TextCell add = (TextCell) bar.getChildAt(0);
-                    add.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    add.setTextAndIcon(getString(R.string.AddMember), R.drawable.msg_contact_add, false);
-                    TextView number = (TextView) bar.getChildAt(1);
-                    number.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
-                    number.setMaxWidth(AndroidUtilities.displaySize.x / 2);
-                    number.setText("ID " + profileNumber());
-                    number.setContentDescription(mContext.getString(R.string.YGramGroupId) + " " + profileNumber());
-                    break;
-                }
                 case VIEW_TYPE_HEADER:
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == infoHeaderRow) {
@@ -14421,6 +14415,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
+                        if (maskOwnNumber() && phoneNumber != null) text = "••••••••";
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
@@ -14512,7 +14507,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
-                        detailCell.setTextAndValue(value, LocaleController.getString(R.string.TapToChangePhone), true);
+                        detailCell.setTextAndValue(maskOwnNumber() ? "••••••••" : value,
+                                maskOwnNumber() ? mContext.getString(R.string.YGramShowNumber) : LocaleController.getString(R.string.TapToChangePhone), true);
                         detailCell.setContentDescriptionValueFirst(false);
                     } else if (position == setUsernameRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
@@ -15270,8 +15266,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == addMemberRow && YGramOption.available()) {
-                return VIEW_TYPE_GROUP_ID;
             } else if (position == profileIdRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
@@ -15598,6 +15592,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(224, getString(R.string.SaveToGalleryGroups), "saveToGalleryGroupsRow", getString(R.string.DataSettings), getString(R.string.SaveToGallery), R.drawable.msg2_data, () -> f.presentFragment(new DataSettingsActivity())).withLink("tg://settings/data/save-to-photos/groups"),
                     new SearchResult(225, getString(R.string.SaveToGalleryChannels), "saveToGalleryChannelsRow", getString(R.string.DataSettings), getString(R.string.SaveToGallery), R.drawable.msg2_data, () -> f.presentFragment(new DataSettingsActivity())).withLink("tg://settings/data/save-to-photos/channels"),
 
+                    YGramOption.available() ? new SearchResult(8401, ApplicationLoader.applicationContext.getString(R.string.YGramConfirmVoice), "confirmVoiceRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8402, ApplicationLoader.applicationContext.getString(R.string.YGramPauseVoice), "pauseVoiceRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8403, ApplicationLoader.applicationContext.getString(R.string.YGramFadeStickerTime), "fadeStickerTimeRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8404, ApplicationLoader.applicationContext.getString(R.string.YGramHideStories), "hideStoriesRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8405, ApplicationLoader.applicationContext.getString(R.string.YGramShowSeconds), "showSecondsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8406, ApplicationLoader.applicationContext.getString(R.string.YGramStopChannelJump), "stopChannelJumpRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8407, ApplicationLoader.applicationContext.getString(R.string.YGramStopVoiceAutoplay), "stopVoiceAutoplayRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8408, ApplicationLoader.applicationContext.getString(R.string.YGramDisableGreetingTap), "disableGreetingTapRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8409, ApplicationLoader.applicationContext.getString(R.string.YGramGlass), "glassRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8410, ApplicationLoader.applicationContext.getString(R.string.YGramMaskPhone), "maskPhoneRow", getString(R.string.PrivacySettings), R.drawable.msg2_discussion, () -> f.presentFragment(new PrivacySettingsActivity())) : null,
+                    YGramOption.available() ? new SearchResult(8411, ApplicationLoader.applicationContext.getString(R.string.YGramConfirmCall), "confirmCallRow", getString(R.string.PrivacySettings), R.drawable.msg2_discussion, () -> f.presentFragment(new PrivacySettingsActivity())) : null,
+                    YGramOption.available() ? new SearchResult(8412, ApplicationLoader.applicationContext.getString(R.string.YGramCircle), "circleRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8413, ApplicationLoader.applicationContext.getString(R.string.YGramLeft), "leftRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8414, ApplicationLoader.applicationContext.getString(R.string.YGramClassicBlue), "classicRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8415, ApplicationLoader.applicationContext.getString(R.string.YGramStickerSize), "stickerScaleRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8416, ApplicationLoader.applicationContext.getString(R.string.YGramMessageMenu), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8417, ApplicationLoader.applicationContext.getString(R.string.YGramStar), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8418, ApplicationLoader.applicationContext.getString(R.string.YGramCopyPhoto), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8419, ApplicationLoader.applicationContext.getString(R.string.YGramSaveMessage), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8420, ApplicationLoader.applicationContext.getString(R.string.YGramSelectText), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8430, ApplicationLoader.applicationContext.getString(R.string.YGramExperimental), "experimentalHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8431, ApplicationLoader.applicationContext.getString(R.string.YGramPreviewHold), "previewHoldRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8432, ApplicationLoader.applicationContext.getString(R.string.YGramPrivateTools), "privateToolsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     new SearchResult(300, getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))).withLink("tg://settings/appearance/themes"),
                     new SearchResult(301, getString(R.string.TextSizeHeader), "textSizeHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))).withLink("tg://settings/appearance/text-size"),
                     new SearchResult(302, getString(R.string.ChangeChatBackground), getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL))).withLink("tg://settings/appearance/wallpapers"),

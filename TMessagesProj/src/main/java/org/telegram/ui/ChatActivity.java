@@ -3414,10 +3414,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
-        if (chatExport != null) {
-            chatExport.cancel();
-            chatExport = null;
-        }
+        chatExport = null; // The foreground service owns active exports.
         AndroidUtilities.cancelRunOnUIThread(addToChatsOfferEnd); // [NEWS-ADD-CHATS]
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
@@ -42516,6 +42513,19 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didLongPress(ChatMessageCell cell, float x, float y) {
+            MessageObject item = cell.getMessageObject();
+            if (YGramOption.PREVIEW_HOLD.enabled() && canPerformActions() && canUseLocalAction(item) && org.telegram.ui.ygram.MessageTools.staticPhoto(item)
+                    && cell.getPhotoImage() != null && cell.getPhotoImage().isInsideImage(x, y)
+                    && (item.type == MessageObject.TYPE_TEXT || item.isRepostPreview || item.messageOwner.post && item.type == MessageObject.TYPE_PHOTO)) {
+                TLRPC.Photo photo = item.getPhoto();
+                if (photo != null) {
+                    TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize(true));
+                    if (size != null) getFileLoader().loadFile(ImageLocation.getForPhoto(size, photo), item,
+                            "jpg", FileLoader.PRIORITY_HIGH, 0);
+                    didPressImage(cell, x, y, false);
+                    return;
+                }
+            }
             createMenu(cell, false, false, x, y, false);
             startMultiselect(chatListView.getChildAdapterPosition(cell));
         }
@@ -47985,12 +47995,18 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(insert, starred ? R.drawable.msg_unfave : R.drawable.msg_fave);
             }
             int copy = options.indexOf(OPTION_COPY);
-            if (copy >= 0 && YGramOption.MENU_SELECT.enabled() && !TextUtils.isEmpty(message.messageOwner.message)) {
+            if (copy < 0 && org.telegram.ui.ygram.MessageTools.localTools(this) && YGramOption.MENU_SELECT.enabled() && chatMode == MODE_DEFAULT && forward >= 0
+                    && !TextUtils.isEmpty(message.messageOwner.message) && !message.isHiddenSensitive()) {
+                items.add(forward, getContext().getString(R.string.YGramSelectText));
+                options.add(forward, YGRAM_SELECT_TEXT);
+                icons.add(forward, R.drawable.msg_select);
+            }
+            if (copy >= 0 && org.telegram.ui.ygram.MessageTools.localTools(this) && YGramOption.MENU_SELECT.enabled() && !TextUtils.isEmpty(message.messageOwner.message)) {
                 items.add(copy + 1, getContext().getString(R.string.YGramSelectText));
                 options.add(copy + 1, YGRAM_SELECT_TEXT);
                 icons.add(copy + 1, R.drawable.msg_select);
             }
-            if (YGramOption.MENU_COPY_PHOTO.enabled() && message.type == MessageObject.TYPE_PHOTO && forward >= 0) {
+            if (org.telegram.ui.ygram.MessageTools.localTools(this) && YGramOption.MENU_COPY_PHOTO.enabled() && message.type == MessageObject.TYPE_PHOTO && forward >= 0) {
                 int pos = copy >= 0 ? copy + 1 : forward;
                 items.add(pos, getContext().getString(R.string.YGramCopyPhoto));
                 options.add(pos, YGRAM_COPY_PHOTO);

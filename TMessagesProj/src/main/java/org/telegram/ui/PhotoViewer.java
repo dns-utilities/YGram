@@ -19074,7 +19074,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     float lastX;
-    float longPressX;
+    float longPressX, photoHoldY;
     Runnable longPressRunnable = this::onLongPress;
 
     private boolean onTouchEvent(MotionEvent ev) {
@@ -19210,12 +19210,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 longPressX = ev.getX();
+                photoHoldY = ev.getY();
                 AndroidUtilities.runOnUIThread(longPressRunnable, 300);
             } else {
                 AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
             }
         } else if (ev.getActionMasked() == MotionEvent.ACTION_MOVE) {
-            if (Math.abs(longPressX - lastX) > AndroidUtilities.touchSlop) {
+            if (Math.abs(longPressX - lastX) > AndroidUtilities.touchSlop || videoPlayer == null
+                    && (ev.getPointerCount() != 1 || Math.abs(ev.getY() - photoHoldY) > AndroidUtilities.touchSlop)) {
                 AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
             }
 
@@ -20924,7 +20926,38 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     }
 
+    private boolean photoActionsAllowed(MessageObject photo) {
+        return org.telegram.messenger.ygram.YGramOption.available() && isVisible() && allowShare
+                && photo != null && photo == currentMessageObject && parentActivity != null
+                && photo.currentAccount == UserConfig.selectedAccount && !DialogObject.isEncryptedDialog(photo.getDialogId())
+                && !MessagesController.getInstance(photo.currentAccount).isPeerNoForwards(photo.getDialogId())
+                && org.telegram.ui.ygram.MessageTools.staticPhoto(photo);
+    }
+
     public void onLongPress() {
+        final MessageObject photo = currentMessageObject;
+        if (videoPlayer == null && currentEditMode == EDIT_MODE_NONE && !changingPage && !zooming && !draggingDown
+                && photoActionsAllowed(photo) && centerImage != null
+                && Math.abs(longPressX - getContainerViewWidth() / 2f - translationX) <= centerImage.getImageWidth() * scale / 2
+                && Math.abs(photoHoldY - getContainerViewHeight() / 2f - translationY) <= centerImage.getImageHeight() * scale / 2) {
+            BaseFragment source = parentChatActivity != null ? parentChatActivity : parentFragment;
+            boolean copy = source != null && org.telegram.messenger.ygram.YGramOption.MENU_COPY_PHOTO.enabled()
+                    && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity));
+            boolean edit = editItem != null && editItem.getVisibility() == View.VISIBLE && editItem.getAlpha() > 0 && canSendMediaToParentChatActivity();
+            if (!copy && !edit) return;
+            discardTap = true;
+            String copyLabel = parentActivity.getString(R.string.YGramCopyPhoto);
+            String editLabel = parentActivity.getString(R.string.YGramEditPhoto);
+            showAlertDialog(new AlertDialog.Builder(parentActivity, resourcesProvider).setItems(
+                    copy && edit ? new String[]{copyLabel, editLabel} : new String[]{copy ? copyLabel : editLabel},
+                    copy && edit ? new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw}
+                            : new int[]{copy ? R.drawable.msg_copy : R.drawable.msg_header_draw}, (d, which) -> {
+                        if (!photoActionsAllowed(photo)) return;
+                        if (copy && which == 0) org.telegram.ui.ygram.MessageTools.copyPhoto(source, photo);
+                        else if (edit) openCurrentPhotoInPaintModeForSelect();
+                    }));
+            return;
+        }
         if (videoPlayer != null && scale <= 1.35f) {
             long current = videoPlayer.getCurrentPosition();
             long total = videoPlayer.getDuration();

@@ -53,8 +53,23 @@ public final class MessageTools {
                 .setPositiveButton(context.getString(R.string.Close), null).create());
     }
 
-    public static void copyPhoto(ChatActivity chat, MessageObject item) {
-        if (item.type != MessageObject.TYPE_PHOTO || !canKeep(item.messageOwner)) return;
+    public static boolean localTools(ChatActivity chat) {
+        return org.telegram.messenger.ygram.YGramOption.PRIVATE_TOOLS.enabled()
+                || chat.getCurrentChat() != null && org.telegram.messenger.ChatObject.isPublic(chat.getCurrentChat());
+    }
+
+    public static boolean staticPhoto(MessageObject item) {
+        if (item == null || item.messageOwner == null || item.isVideo() || item.isGif() || item.isLivePhoto()
+                || item.isHiddenSensitive() || item.hasMediaSpoilers() || item.isPaidSuggestedPostProtected()
+                || item.isSponsored() || item.needDrawBluredPreview() || !canKeep(item.messageOwner)) return false;
+        return item.type == MessageObject.TYPE_PHOTO || item.type == MessageObject.TYPE_TEXT
+                && item.messageOwner.media != null && item.messageOwner.media.webpage != null
+                && item.messageOwner.media.webpage.photo != null && item.messageOwner.media.webpage.document == null;
+    }
+
+    public static void copyPhoto(org.telegram.ui.ActionBar.BaseFragment chat, MessageObject item) {
+        if (chat == null || !staticPhoto(item) || org.telegram.messenger.DialogObject.isEncryptedDialog(item.getDialogId())
+                || chat.getCurrentAccount() != item.currentAccount) return;
         int account = item.currentAccount;
         long owner = UserConfig.getInstance(account).getClientUserId();
         Context app = ApplicationLoader.applicationContext;
@@ -70,9 +85,12 @@ public final class MessageTools {
             }
             Uri result = uri;
             AndroidUtilities.runOnUIThread(() -> {
-                if (chat.getParentActivity() == null || chat.isPaused() || chat.isPeerNoForwards()
+                if (chat.getParentActivity() == null || chat.isPaused()
+                        || chat.getMessagesController().isPeerNoForwards(item.getDialogId())
+                        || chat instanceof ChatActivity && ((ChatActivity) chat).isPeerNoForwards()
                         || UserConfig.selectedAccount != account || UserConfig.getInstance(account).getClientUserId() != owner
-                        || chat.getDialogId() != item.getDialogId() || !canKeep(item.messageOwner)) return;
+                        || chat instanceof ChatActivity && ((ChatActivity) chat).getDialogId() != item.getDialogId()
+                        || !staticPhoto(item)) return;
                 if (result != null) {
                     try {
                         ClipboardManager clipboard = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);

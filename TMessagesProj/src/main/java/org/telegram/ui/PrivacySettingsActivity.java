@@ -1305,9 +1305,11 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     if (position == secretWebpageRow) {
                         textCheckCell.setTextAndCheck(getString("SecretWebPage", R.string.SecretWebPage), getMessagesController().secretWebpagePreview == 1, false);
                     } else if (position == maskPhoneRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramMaskPhone), YGramOption.MASK_PHONE.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramMaskPhone),
+                                textCheckCell.getContext().getString(R.string.YGramMaskPhoneInfo), YGramOption.MASK_PHONE.enabled(), true, true);
                     } else if (position == confirmCallRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmCall), YGramOption.CONFIRM_CALL.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmCall),
+                                textCheckCell.getContext().getString(R.string.YGramConfirmCallInfo), YGramOption.CONFIRM_CALL.enabled(), true, true);
                     } else if (position == contactsSyncRow) {
                         textCheckCell.setTextAndCheck(getString("SyncContacts", R.string.SyncContacts), newSync, true);
                     } else if (position == contactsSuggestRow) {

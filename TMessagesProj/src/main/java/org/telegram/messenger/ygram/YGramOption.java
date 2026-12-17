@@ -2,6 +2,9 @@ package org.telegram.messenger.ygram;
 
 /** Device preferences. Initialized once by SharedConfig so drawing and scrolling never read preferences. */
 public enum YGramOption {
+    PREVIEW_HOLD("preview_hold", true),
+    PRIVATE_TOOLS("private_tools", true),
+    CIRCLE_PROFILE("circle_profile", false),
     FLAT("flat", false),
     MENU_STAR("menu_star", true),
     CONFIRM_VOICE("confirm_voice", true),

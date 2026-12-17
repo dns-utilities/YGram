@@ -1344,7 +1344,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (reset) stickerClock.set(1f, true);
         stickerClockVisible = true;
         removeCallbacks(hideStickerClock);
-        if (!stickerHover) postDelayed(hideStickerClock, 1800);
+        if (!stickerHover) postDelayed(hideStickerClock, 5000);
         invalidate();
     }
     private float actionAlpha = 1.0f;

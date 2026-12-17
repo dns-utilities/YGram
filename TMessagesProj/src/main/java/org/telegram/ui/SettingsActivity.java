@@ -545,13 +545,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (subtitleView == null || user == null) return;
         boolean canReveal = YGramOption.MASK_PHONE.enabled() && !TextUtils.isEmpty(user.phone);
         final StringBuilder sb = new StringBuilder();
-        if (!TextUtils.isEmpty(user.phone)) {
-            sb.append(canReveal && !phoneRevealed ? "••• ••• ••••" : PhoneFormat.getInstance().format("+" + user.phone));
-        }
         final String username = UserObject.getPublicUsername(user);
-        if (username != null) {
-            if (sb.length() > 0) sb.append(" • ");
-            sb.append('@').append(username);
+        if (!TextUtils.isEmpty(username)) sb.append('@').append(username);
+        if (!TextUtils.isEmpty(user.phone)) {
+            if (sb.length() > 0) sb.append("  ·  ");
+            sb.append(canReveal && !phoneRevealed ? "••••••••" : PhoneFormat.getInstance().format("+" + user.phone));
         }
         subtitleView.setText(sb);
         subtitleView.setOnClickListener(canReveal ? v -> {

@@ -170,6 +170,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int hideStoriesRow = -1;
     private int fadeStickerTimeRow = -1;
     private int pauseVoiceRow = -1;
+    private int experimentalHeaderRow = -1, previewHoldRow = -1, privateToolsRow = -1;
+    private int circleRow = -1, leftRow = -1;
     private int glassRow = -1, classicRow = -1;
     private int menuOptionsRow = -1;
     private int stickerScaleRow = -1;
@@ -696,6 +698,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         otherHeaderRow = -1;
         mediaSoundSectionRow = -1;
         otherSectionRow = -1;
+        experimentalHeaderRow = previewHoldRow = privateToolsRow = -1;
+        circleRow = leftRow = -1;
         glassRow = classicRow = -1;
         liteModeRow = -1;
         liteModeInfoRow = -1;
@@ -814,6 +818,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             nightThemeRow = rowCount++;
             browserRow = rowCount++;
             if (YGramOption.available()) {
+                circleRow = rowCount++;
+                leftRow = rowCount++;
                 glassRow = rowCount++;
                 classicRow = rowCount++;
             }
@@ -856,6 +862,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             sendByEnterRow = rowCount++;
             distanceRow = rowCount++;
             otherSectionRow = rowCount++;
+            if (YGramOption.available()) {
+                experimentalHeaderRow = rowCount++;
+                previewHoldRow = rowCount++;
+                privateToolsRow = rowCount++;
+            }
         } else {
             nightDisabledRow = rowCount++;  // TYPE_THEME_TYPE
             nightScheduledRow = rowCount++; // TYPE_THEME_TYPE
@@ -1272,6 +1283,18 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (position == previewHoldRow || position == privateToolsRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(
+                        position == previewHoldRow ? YGramOption.PREVIEW_HOLD : YGramOption.PRIVATE_TOOLS));
+            } else if (position == circleRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CIRCLE_PROFILE));
+            } else if (position == leftRow) {
+                showDialog(new AlertDialog.Builder(context, getResourceProvider()).setTitle(context.getString(R.string.YGramNavTitle))
+                        .setItems(new CharSequence[]{context.getString(R.string.YGramStandard), getString(R.string.SavedMessages),
+                                context.getString(R.string.YGramStars)}, (d, choice) -> {
+                            MessagesController.getGlobalMainSettings().edit().putInt("ygram_left_shortcut", choice).apply();
+                            listAdapter.notifyItemChanged(leftRow);
+                        }).create());
             } else if (position == glassRow || position == classicRow) {
                 if (position == glassRow || !YGramOption.FLAT.enabled()) {
                     SharedConfig.toggleYGramOption(YGramOption.FLAT);
@@ -2683,6 +2706,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         cell.setTextAndValue(getString("SortBy", R.string.SortBy), value, true);
                     } else if (position == contactsReimportRow) {
                         cell.setText(getString("ImportContacts", R.string.ImportContacts), true);
+                    } else if (position == leftRow) {
+                        int choice = MessagesController.getGlobalMainSettings().getInt("ygram_left_shortcut", 0);
+                        cell.setTextAndValue(cell.getContext().getString(R.string.YGramLeft), cell.getContext().getString(
+                                choice == 1 ? R.string.YGramSavedShort : choice == 2 ? R.string.YGramStarShort : R.string.YGramStandard), true);
                     } else if (position == classicRow) {
                         cell.setText(cell.getContext().getString(R.string.YGramClassicBlue), true);
                     } else if (position == menuOptionsRow) {
@@ -2770,6 +2797,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         headerCell.setText(getString("SelectTheme", R.string.SelectTheme));
                     } else if (position == appIconHeaderRow) {
                         headerCell.setText(getString(R.string.AppIcon));
+                    } else if (position == experimentalHeaderRow) {
+                        headerCell.setText(headerCell.getContext().getString(R.string.YGramExperimental));
                     } else if (position == otherHeaderRow) {
                         headerCell.setText(getString("OtherSettings", R.string.OtherSettings));
                     } else if (position == mediaSoundHeaderRow) {
@@ -2789,25 +2818,41 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("EnableAnimations", R.string.EnableAnimations), preferences.getBoolean("view_animations", true), true);
+                    } else if (position == previewHoldRow || position == privateToolsRow) {
+                        boolean preview = position == previewHoldRow;
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(preview ? R.string.YGramPreviewHold : R.string.YGramPrivateTools),
+                                textCheckCell.getContext().getString(preview ? R.string.YGramPreviewHoldInfo : R.string.YGramPrivateToolsInfo),
+                                (preview ? YGramOption.PREVIEW_HOLD : YGramOption.PRIVATE_TOOLS).enabled(), true, preview);
+                    } else if (position == circleRow) {
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramCircle),
+                                textCheckCell.getContext().getString(R.string.YGramCircleInfo), YGramOption.CIRCLE_PROFILE.enabled(), true, true);
                     } else if (position == glassRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramGlass),
-                                !YGramOption.FLAT.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramGlass),
+                                textCheckCell.getContext().getString(R.string.YGramGlassInfo), !YGramOption.FLAT.enabled(), true, true);
                     } else if (position == confirmVoiceRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmVoice), YGramOption.CONFIRM_VOICE.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmVoice),
+                                textCheckCell.getContext().getString(R.string.YGramConfirmVoiceInfo), YGramOption.CONFIRM_VOICE.enabled(), true, true);
                     } else if (position == hideStoriesRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramHideStories), YGramOption.HIDE_STORIES.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramHideStories),
+                                textCheckCell.getContext().getString(R.string.YGramHideStoriesInfo), YGramOption.HIDE_STORIES.enabled(), true, true);
                     } else if (position == fadeStickerTimeRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramFadeStickerTime), YGramOption.FADE_STICKER_TIME.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramFadeStickerTime),
+                                textCheckCell.getContext().getString(R.string.YGramFadeStickerTimeInfo), YGramOption.FADE_STICKER_TIME.enabled(), true, true);
                     } else if (position == pauseVoiceRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramPauseVoice), YGramOption.PAUSE_VOICE_BACKGROUND.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramPauseVoice),
+                                textCheckCell.getContext().getString(R.string.YGramPauseVoiceInfo), YGramOption.PAUSE_VOICE_BACKGROUND.enabled(), true, true);
                     } else if (position == stopVoiceAutoplayRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramStopVoiceAutoplay), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramStopVoiceAutoplay),
+                                textCheckCell.getContext().getString(R.string.YGramStopVoiceAutoplayInfo), YGramOption.STOP_VOICE_AUTOPLAY.enabled(), true, true);
                     } else if (position == showSecondsRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramShowSeconds), YGramOption.SHOW_SECONDS.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramShowSeconds),
+                                textCheckCell.getContext().getString(R.string.YGramShowSecondsInfo), YGramOption.SHOW_SECONDS.enabled(), true, true);
                     } else if (position == stopChannelJumpRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramStopChannelJump), YGramOption.STOP_CHANNEL_JUMP.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramStopChannelJump),
+                                textCheckCell.getContext().getString(R.string.YGramStopChannelJumpInfo), YGramOption.STOP_CHANNEL_JUMP.enabled(), true, true);
                     } else if (position == disableGreetingTapRow) {
-                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramDisableGreetingTap), YGramOption.DISABLE_GREETING_TAP.enabled(), true);
+                        textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramDisableGreetingTap),
+                                textCheckCell.getContext().getString(R.string.YGramDisableGreetingTapInfo), YGramOption.DISABLE_GREETING_TAP.enabled(), true, true);
                     } else if (position == sendByEnterRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("SendByEnter", R.string.SendByEnter), preferences.getBoolean("send_by_enter", false), true);
@@ -2942,7 +2987,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public int getItemViewType(int position) {
-            if (position == classicRow || position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
+            if (position == leftRow || position == classicRow || position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
                     position == scheduleToRow || position == scheduleUpdateLocationRow ||
                     position == contactsReimportRow || position == contactsSortRow ||
                     position == bluetoothScoRow || position == searchEngineRow) {
@@ -2960,12 +3005,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     position == settingsRow || position == themeHeaderRow || position == textSizeHeaderRow ||
                     position == chatListHeaderRow || position == bubbleRadiusHeaderRow || position == swipeGestureHeaderRow ||
                     position == selectThemeHeaderRow || position == appIconHeaderRow || position == mediaSoundHeaderRow ||
-                    position == otherHeaderRow) {
+                    position == experimentalHeaderRow || position == otherHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
             } else if (position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
-                    position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
+                    position == previewHoldRow || position == privateToolsRow || position == circleRow || position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
                     position == stopChannelJumpRow || position == disableGreetingTapRow ||
                     position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||

@@ -4,8 +4,8 @@
     <item type="drawable" name="telegram_logo_2">@drawable/ygram_wordmark</item>
     <item type="drawable" name="intro_tg_plane">@drawable/ygram_intro_mark</item>
     <item type="drawable" name="notification">@drawable/ygram_mark</item>
-    <item type="mipmap" name="icon_foreground_sa">@drawable/ygram_mark</item>
-    <item type="mipmap" name="icon_3_foreground_sa">@drawable/ygram_mark</item>
-    <item type="mipmap" name="icon_5_foreground_sa">@drawable/ygram_mark</item>
-    <item type="mipmap" name="icon_6_foreground_sa">@drawable/ygram_mark</item>
+    <item type="mipmap" name="icon_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_3_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_5_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_6_foreground_sa">@drawable/ygram_foreground</item>
 </resources>

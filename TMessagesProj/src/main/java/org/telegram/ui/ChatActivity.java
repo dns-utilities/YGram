@@ -1251,6 +1251,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
     private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706;
+    private static final int YGRAM_ADD_STICKER = 708;
     private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
     private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
@@ -31613,6 +31614,11 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        if (stickerOperation != null) {
+            Runnable cancel = stickerOperation;
+            stickerOperation = null;
+            cancel.run();
+        }
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
@@ -32665,6 +32671,7 @@ public class ChatActivity extends BaseFragment implements
                 for (int i = 0; i < options.size(); ++i) {
                     final int option = options.get(i);
                     switch (option) {
+                        case YGRAM_ADD_STICKER:
                         case YGRAM_TIMER:
                         case YGRAM_STAR:
                         case YGRAM_SAVE:
@@ -35058,6 +35065,25 @@ public class ChatActivity extends BaseFragment implements
                 && org.telegram.ui.ygram.MessageTools.canKeep(message.messageOwner);
     }
 
+    private Runnable stickerOperation;
+
+    public boolean beginStickerOperation(Runnable cancel) {
+        if (stickerOperation != null || isPaused()) return false;
+        stickerOperation = cancel;
+        return true;
+    }
+
+    public void endStickerOperation(Runnable cancel) {
+        if (stickerOperation == cancel) stickerOperation = null;
+    }
+
+    public boolean canAddSticker(MessageObject message) {
+        return canUseLocalAction(message) && (message.isSticker() || message.isAnimatedSticker())
+                && !message.isAnimatedEmoji() && !message.isPremiumSticker()
+                && message.getDocument() != null && message.getDocument().id != 0
+                && !getMessagesController().isPeerNoForwards(dialog_id);
+    }
+
     private void saveLocalSelection() {
         if (getMessagesController().isFrozen()) {
             AccountFrozenAlert.show(currentAccount);
@@ -35125,6 +35151,9 @@ public class ChatActivity extends BaseFragment implements
                 createDeleteMessagesAlert(selectedObject, selectedObjectGroup, true);
                 break;
             }
+            case YGRAM_ADD_STICKER:
+                if (canAddSticker(selectedObject)) org.telegram.ui.ygram.StickerPackPicker.open(this, selectedObject);
+                break;
             case YGRAM_TIMER:
                 if (timerAllowed(selectedObject)) org.telegram.ui.ygram.PhotoTimer.choose(this, selectedObject);
                 break;
@@ -43425,6 +43454,9 @@ public class ChatActivity extends BaseFragment implements
                 final EmojiPacksAlert alert = new EmojiPacksAlert(ChatActivity.this, getParentActivity(), themeDelegate, inputSets);
                 alert.setCalcMandatoryInsets(isKeyboardVisible());
                 showDialog(alert);
+            } else if (canAddSticker(message) && !MessageObject.isStickerHasSet(message.getDocument())) {
+                createMenu(cell, false, false, x, y, false);
+                return;
             } else if (message.getInputStickerSet() != null) {
                 StickersAlert alert = new StickersAlert(getParentActivity(), ChatActivity.this, message.getInputStickerSet(), null, bottomChannelButtonsLayout.getVisibility() != View.VISIBLE && (currentChat == null || ChatObject.canSendStickers(currentChat)) ? chatActivityEnterView : null, themeDelegate, false);
                 alert.setCalcMandatoryInsets(isKeyboardVisible());
@@ -48011,6 +48043,11 @@ public class ChatActivity extends BaseFragment implements
             icons.add(R.drawable.msg_delete);
         }
         if (getContext() != null && canUseLocalAction(message)) {
+            if (canAddSticker(message)) {
+                items.add(getString(R.string.AddToStickerPack));
+                options.add(YGRAM_ADD_STICKER);
+                icons.add(R.drawable.msg_sticker);
+            }
             int forward = options.indexOf(OPTION_FORWARD);
             if (YGramOption.MENU_SAVE.enabled() && forward >= 0 && dialog_id != getUserConfig().getClientUserId()) {
                 items.add(forward + 1, getContext().getString(R.string.YGramSaveMessage));

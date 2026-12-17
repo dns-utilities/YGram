@@ -36,7 +36,7 @@
     <string name="YGramAudio">Audio and voice messages</string>
     <string name="YGramFiles">Other files</string>
     <string name="YGramFetch">Download missing media</string>
-    <string name="YGramExportHint">HTML and JSON in one unencrypted ZIP. Default folder on Android 10 and later is Downloads/YGram. Keep the ZIP private. Protected and disappearing messages are skipped. Maximum size per file</string>
+    <string name="YGramExportHint">The ZIP contains unencrypted HTML and JSON. Keep it private. Protected and disappearing messages are skipped.</string>
     <string name="YGramInvalidDates">Choose a valid date range.</string>
     <string name="YGramUnavailable">Export unavailable or already in progress.</string>
     <string name="YGramPreparing">Preparing archive…</string>
@@ -133,7 +133,6 @@
     <string name="YGramCutError">Could not isolate the subject. Try another photo or check that the on-device model is available.</string>
     <string name="YGramCutDone">Saved to Pictures/YGram</string>
     <string name="YGramGifSticker">Send as sticker</string>
-    <string name="YGramGifConfirm">Convert up to the first 3 seconds of this GIF and send it as a video sticker?</string>
     <string name="YGramGifError">Could not create this sticker. Check the download and connection.</string>
     <string name="YGramDeleteTimer">Delete after…</string>
     <string name="YGramTimerInfo">Start the timer now? YGram will request deletion for everyone after %1$d seconds. It may run late or fail if the app is closed, offline or loses permission. People can keep copies. This is not view-once media.</string>
@@ -145,4 +144,12 @@
     <string name="YGramTimerBefore">After sending, YGram will request deletion for everyone after %1$d seconds. This may run late or fail when offline, closed or missing permission. People can keep copies. This is not view-once media. Send as a regular photo.</string>
     <string name="YGramStarPageEmpty">No matching starred messages on this page.</string>
     <string name="YGramStarPageSearch">Search this page</string>
+    <string name="YGramAdvanced">Advanced options</string>
+    <string name="YGramMaxFileSize">Maximum size per file</string>
+    <string name="YGramPackEmpty">No editable packs with space available. Create a sticker pack first.</string>
+    <string name="YGramPackFailure">Could not update your sticker packs. Check the connection and try again.</string>
+    <string name="YGramPackAdded">Added to %1$s</string>
+    <string name="YGramPackIcons">Choose up to 5 emoji for this sticker.</string>
+    <string name="YGramPackIconsInvalid">Enter 1 to 5 emoji.</string>
+    <string name="YGramPackDuplicate">This pack already contains the sticker.</string>
 </resources>

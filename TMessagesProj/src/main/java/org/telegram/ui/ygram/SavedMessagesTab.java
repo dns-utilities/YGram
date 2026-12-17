@@ -1,6 +1,15 @@
 package org.telegram.ui.ygram;
 
 import android.os.Bundle;
+import android.content.Context;
+import android.view.View;
+import android.widget.FrameLayout;
+import androidx.core.view.ViewCompat;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.ui.ChatActivity;
+import org.telegram.ui.DialogsActivity;
+import org.telegram.ui.Components.FragmentFloatingButton;
 import android.view.MotionEvent;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.Components.MediaActivity;
@@ -27,6 +36,40 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
         getMessagesController().getSavedMessagesController().preloadDialogs(false);
         return super.onFragmentCreate();
     }
+    private FragmentFloatingButton compose;
+
+    @Override public View createView(Context context) {
+        FrameLayout root = (FrameLayout) super.createView(context);
+        simpleActionBar.setBackButtonDrawable(null);
+        compose = new FragmentFloatingButton(context, getResourceProvider());
+        compose.setImageResource(R.drawable.filled_fab_compose_32);
+        compose.setContentDescription(context.getString(R.string.YGramComposeSaved));
+        compose.setOnClickListener(v -> {
+            long owner = getUserConfig().getClientUserId();
+            if (isPaused() || owner == 0 || owner != getArguments().getLong("dialog_id")
+                    || currentAccount != UserConfig.selectedAccount || sharedMediaLayout.isActionModeShown()) return;
+            Bundle args = new Bundle();
+            args.putLong("user_id", owner);
+            presentFragment(new ChatActivity(args));
+        });
+        root.addView(compose, FragmentFloatingButton.createDefaultLayoutParams());
+        return root;
+    }
+
+    @Override protected void onViewCreated(View view) {
+        super.onViewCreated(view);
+        // Pager children receive dispatched insets without the standalone fragment container.
+        ViewCompat.setOnApplyWindowInsetsListener(view, this::onInsetsInternal);
+        ViewCompat.requestApplyInsets(view);
+        onInsets(0, mSystemInsets.top, 0, mSystemInsets.bottom);
+    }
+
+    @Override public void onInsets(int left, int top, int right, int bottom) {
+        super.onInsets(left, top, right, bottom);
+        if (compose != null) compose.setTranslationY(-bottom - AndroidUtilities.dp(
+                DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN));
+    }
+
     @Override public boolean drawEdgeNavigationBar() { return false; }
     @Override public GlassSourceRenderNode getGlassSource() { return getBaseSimpleGlass().getGlassSource(); }
     @Override public GlassSourceRenderNode getFrostedGlassSource() { return getBaseSimpleGlass().getFrostedGlassSource(); }

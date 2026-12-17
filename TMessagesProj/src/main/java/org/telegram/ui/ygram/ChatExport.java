@@ -168,8 +168,6 @@ public final class ChatExport {
         if (topic > 0) option(list, R.string.YGramTopicOnly, true, on -> onlyTopic = on);
         date(list, true);
         date(list, false);
-        android.widget.EditText senders = input(list, R.string.YGramExportSenders);
-        android.widget.EditText contains = input(list, R.string.YGramExportMatch);
         option(list, R.string.YGramPhotos, photos, on -> photos = on);
         option(list, R.string.YGramVideos, videos, on -> videos = on);
         option(list, R.string.YGramAudio, audio, on -> audio = on);
@@ -177,12 +175,30 @@ public final class ChatExport {
         option(list, R.string.YGramFetch, fetch, on -> fetch = on);
         custom = android.os.Build.VERSION.SDK_INT < 29;
         if (!custom) option(list, R.string.YGramCustomPath, false, on -> custom = on);
+        LinearLayout advanced = new LinearLayout(context);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        android.widget.EditText senders = input(advanced, R.string.YGramExportSenders);
+        android.widget.EditText contains = input(advanced, R.string.YGramExportMatch);
+        advanced.setVisibility(View.GONE);
+        option(list, R.string.YGramAdvanced, false, enabled -> {
+            if (!enabled) {
+                AndroidUtilities.hideKeyboard(advanced);
+                advanced.clearFocus();
+            }
+            advanced.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        });
+        list.addView(advanced, LayoutHelper.createLinear(-1, -2));
         TextView hint = new TextView(context);
         int pad = AndroidUtilities.dp(20);
         hint.setTextColor(Theme.getColor(Theme.key_dialogTextGray, chat.getResourceProvider()));
         hint.setPadding(pad, pad / 2, pad, 0);
         hint.setText(app.getString(R.string.YGramExportHint));
-        list.addView(hint, LayoutHelper.createLinear(-1, -2));
+        advanced.addView(hint, LayoutHelper.createLinear(-1, -2));
+        TextView size = new TextView(context);
+        size.setTextColor(Theme.getColor(Theme.key_dialogTextGray, chat.getResourceProvider()));
+        size.setPadding(pad, pad / 2, pad, 0);
+        size.setText(app.getString(R.string.YGramMaxFileSize));
+        list.addView(size, LayoutHelper.createLinear(-1, -2));
         SlideChooseView slider = new SlideChooseView(context, chat.getResourceProvider());
         slider.setOptions(limit, "8 MB", "32 MB", "100 MB", "500 MB");
         slider.setCallback(i -> limit = i);
@@ -192,7 +208,9 @@ public final class ChatExport {
                 .setNegativeButton(app.getString(R.string.Cancel), null)
                 .setPositiveButton(app.getString(R.string.Next), (d, which) -> {
                     try {
-                        filter = new org.telegram.messenger.ygram.ExportFilter(senders.getText().toString(), contains.getText().toString());
+                        boolean useFilters = advanced.getVisibility() == View.VISIBLE;
+                        filter = new org.telegram.messenger.ygram.ExportFilter(useFilters ? senders.getText().toString() : "",
+                                useFilters ? contains.getText().toString() : "");
                     } catch (IllegalArgumentException invalid) {
                         BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramExportInvalid)).show();
                         return;

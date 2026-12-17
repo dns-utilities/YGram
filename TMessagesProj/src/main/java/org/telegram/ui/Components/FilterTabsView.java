@@ -189,6 +189,7 @@ public class FilterTabsView extends FrameLayout {
     }
 
     protected boolean useFolderTags() { return false; }
+    private boolean draggingFolder;
     private final Paint tagBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public class TabView extends View {
@@ -311,8 +312,11 @@ public class FilterTabsView extends FrameLayout {
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
             if (useFolderTags()) {
-                tagBackground.setColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
-                tagBackground.setAlpha(28);
+                // Dragged cells translate independently of the RecyclerView. Keep the highlight inside the cell.
+                boolean selected = (isEditing || editingStartAnimationProgress != 0 || draggingFolder)
+                        && currentTab != null && currentTab.id == selectedTabId;
+                tagBackground.setColor(Theme.getColor(selected ? activeTextColorKey : unactiveTextColorKey, resourcesProvider));
+                tagBackground.setAlpha(selected ? 65 : 28);
                 float y = getHeight() / 2f;
                 canvas.drawRoundRect(dp(2), y - dp(14), getWidth() - dp(2), y + dp(14), dp(14), dp(14), tagBackground);
             }
@@ -1602,6 +1606,7 @@ public class FilterTabsView extends FrameLayout {
     }
 
     private void drawSelector(Canvas canvas) {
+        if (useFolderTags() && (isEditing || editingStartAnimationProgress != 0 || draggingFolder)) return;
         final int height = getMeasuredHeight();
         selectorDrawable.setAlpha((int) (255 * listView.getAlpha()));
         float indicatorX = 0;
@@ -2127,7 +2132,12 @@ public class FilterTabsView extends FrameLayout {
             if (actionState != ItemTouchHelper.ACTION_STATE_IDLE) {
                 listView.cancelClickRunnables(false);
                 viewHolder.itemView.setPressed(true);
-                ThemeBind.backgroundColor(viewHolder.itemView, backgroundColorKey, resourcesProvider);
+                if (useFolderTags()) {
+                    draggingFolder = true;
+                    refreshTagStyle();
+                } else {
+                    ThemeBind.backgroundColor(viewHolder.itemView, backgroundColorKey, resourcesProvider);
+                }
             } else {
                 AndroidUtilities.cancelRunOnUIThread(resetDefaultPosition);
                 AndroidUtilities.runOnUIThread(resetDefaultPosition, 320);
@@ -2148,6 +2158,10 @@ public class FilterTabsView extends FrameLayout {
             super.clearView(recyclerView, viewHolder);
             viewHolder.itemView.setPressed(false);
             viewHolder.itemView.setBackground(null);
+            if (draggingFolder) {
+                draggingFolder = false;
+                refreshTagStyle();
+            }
             viewHolder.itemView.setTag(R.id.dragging, null);
         }
     }

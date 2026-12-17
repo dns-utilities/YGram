@@ -69,9 +69,10 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
         private void applyListInsets() {
             // Keep the page full-height. Only the last row needs clearance for the floating tabs.
+            int top = simpleActionBar.getOccupyStatusBar() ? Math.max(mSystemInsets.top, AndroidUtilities.statusBarHeight) : mSystemInsets.top;
             tabs.setTranslationY(org.telegram.ui.Components.SharedMediaLayout.getPagesTabsTop(
-                    mSystemInsets.top + ActionBar.getCurrentActionBarHeight()));
-            BaseFragmentSimpleGlass.setListViewParams(listView, mSystemInsets.top + AndroidUtilities.dp(48), mSystemInsets.bottom,
+                    top + ActionBar.getCurrentActionBarHeight()));
+            BaseFragmentSimpleGlass.setListViewParams(listView, top + AndroidUtilities.dp(48), mSystemInsets.bottom,
                     ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
         }
 
@@ -92,6 +93,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private String filter;
     private int mediaTab;
     private String query = "";
+    private org.telegram.ui.ActionBar.ActionBarMenuItem categoryMenu;
     protected org.telegram.ui.Components.ScrollSlidingTextTabStrip tabs;
 
     @Override public View createView(Context context) {
@@ -112,7 +114,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         int[] labels = {R.string.SavedDialogsTab, R.string.SharedMediaTab2, R.string.SharedFilesTab2, R.string.SharedLinksTab2};
         for (int i = 0; i < labels.length; i++) tabs.addTextTab(i, org.telegram.messenger.LocaleController.getString(labels[i]));
         tabs.finishAddingTabs();
-        tabs.setOpen(true);
+        tabs.animationDuration = 320;
         tabs.setPadding(0, AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7));
         tabs.setClipToPadding(false);
         if (simpleActionBar != null) {
@@ -121,6 +123,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             glass.setRadius(AndroidUtilities.dp(18));
             glass.setPadding(AndroidUtilities.dp(6.666f));
             tabs.setBlurredBackground(glass);
+            tabs.setOpen(true);
             org.telegram.ui.ActionBar.ActionBarMenuItem search = simpleActionBar.createMenu()
                     .addItem(-14, R.drawable.outline_header_search).setIsSearchField(true);
             search.setSearchFieldHint(label(R.string.YGramStarPageSearch));
@@ -132,11 +135,32 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         ((FrameLayout) root).addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50,
                 android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL));
         if (simpleActionBar == null) listView.setPadding(0, AndroidUtilities.dp(48), 0, 0);
-        View menu = simpleActionBar != null ? simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other)
+        categoryMenu = simpleActionBar != null ? simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other)
                 : actionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
-        menu.setContentDescription(label(R.string.YGramStarCategory));
-        menu.setOnClickListener(v -> choose(null));
+        categoryMenu.setContentDescription(label(R.string.YGramStarCategory));
+        updateCategories();
         return root;
+    }
+
+    private void updateCategories() {
+        if (categoryMenu == null || categoryMenu.isSubMenuShowing()) return;
+        categoryMenu.removeAllSubItems();
+        addCategory(null);
+        addCategory("");
+        for (String name : categories) addCategory(name);
+    }
+
+    private void addCategory(String name) {
+        org.telegram.ui.ActionBar.ActionBarMenuSubItem row = categoryMenu.addSubItem(0, 0, category(name), true);
+        row.setChecked(java.util.Objects.equals(name, filter));
+        row.setOnClickListener(v -> {
+            categoryMenu.closeSubMenu();
+            if (!valid() || java.util.Objects.equals(name, filter)) return;
+            filter = name;
+            offset = 0;
+            reload();
+            listView.scrollToPosition(0);
+        });
     }
 
     private void searchPage(String value) {
@@ -292,6 +316,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             if (!ref.category.isEmpty()) categories.add(ref.category);
         }
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
+        updateCategories();
         ArrayList<StarRef> matching = new ArrayList<>();
         for (StarRef ref : refs) {
             if (filter != null && !filter.equalsIgnoreCase(ref.category)) continue;
@@ -419,7 +444,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
     @Override protected void onClick(UItem item, View view, int position, float x, float y) {
         if (!valid()) return;
-        if (item.id == FILTER) choose(null);
+        if (item.id == FILTER) categoryMenu.toggleSubMenu();
         else if (item.id == NEXT || item.id == BACK || item.id == RETRY) {
             if (item.id != RETRY) offset = Math.max(0, offset + (item.id == NEXT ? PAGE : -PAGE));
             reload();
@@ -455,22 +480,16 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
     private void choose(StarRef ref) {
         ArrayList<String> names = new ArrayList<>();
-        if (ref == null) names.add(null);
         names.add("");
         names.addAll(categories);
         ArrayList<String> labels = new ArrayList<>();
         for (String name : names) labels.add(category(name));
-        if (ref != null) labels.add(label(R.string.YGramStarNew));
+        labels.add(label(R.string.YGramStarNew));
         showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                .setTitle(label(ref == null ? R.string.YGramStarCategory : R.string.YGramStarMove))
+                .setTitle(label(R.string.YGramStarMove))
                 .setItems(labels.toArray(new String[0]), (d, index) -> {
                     if (!valid()) return;
-                    if (ref == null) {
-                        filter = names.get(index);
-                        offset = 0;
-                        reload();
-                        listView.scrollToPosition(0);
-                    } else if (index == names.size()) newCategory(ref);
+                    if (index == names.size()) newCategory(ref);
                     else change(ref, names.get(index));
                 }).create());
     }

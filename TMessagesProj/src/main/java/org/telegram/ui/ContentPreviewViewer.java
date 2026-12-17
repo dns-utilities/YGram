@@ -2369,7 +2369,7 @@ public class ContentPreviewViewer {
         return listView;
     }
 
-    private static class StickerPackNameView extends LinearLayout {
+    public static class StickerPackNameView extends LinearLayout {
         private final BackupImageView imageView;
         private final SimpleTextView textView;
         private final Theme.ResourcesProvider resourcesProvider;
@@ -2387,13 +2387,15 @@ public class ContentPreviewViewer {
             addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 0, 12, 0));
         }
 
+        public void setTitleColor(int color) { textView.setTextColor(color); }
+
         public TLRPC.StickerSetCovered getCover() {
             return cover;
         }
 
         public void bind(TLRPC.StickerSetCovered cover) {
             this.cover = cover;
-            if (cover instanceof TLRPC.TL_stickerSetNoCovered) {
+            if (cover instanceof TLRPC.TL_stickerSetNoCovered && cover.set == null) {
                 textView.setText(LocaleController.getString(R.string.NewStickerPack));
                 imageView.setImageResource(R.drawable.msg_addbot);
                 return;

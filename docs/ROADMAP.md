@@ -15,9 +15,21 @@
 
 ## Active batch · Alpha 8
 
-**Built and verified, awaiting device tests.** Private ARM64 debug build from f0411a24b. Offline `assembleAfatDebug` passed. All 75 JVM tests passed. The UI check found 23 search destinations and four launcher foreground mappings. Verified signer continuity, ABI, branding, resources, export components, native libraries and all 21 changed build inputs. Alpha 7 remains on the OnePlus for testing.
+**Installed in place on OnePlus 12. Device tests pending.** Private ARM64 debug build from f0411a24b. Offline `assembleAfatDebug` passed. All 75 JVM tests passed. The UI check found 23 search destinations and four launcher foreground mappings. Verified signer continuity, ABI, branding, resources, export components, native libraries and all 21 changed build inputs. Android reported 0.1.0-alpha.8 on 17 December 2026 at 17:34 IST. The installed APK SHA-256 matched the verified artifact. First launch left to the owner for T01 and T32.
 
 [Feature guide and release history](../CHANGELOG.md) · [Engineering checks](TESTING.md)
+
+### OnePlus test order for Alpha 8
+
+1. **T01, T32, T03, T04** — Start from the launcher. Before tapping or holding Profile, scroll Chats, partially swipe a row and change folders. Immediately swipe Profile up and down. Repeat from Settings. Watch the avatar and check the section, account and unread counts. Do not sign out to trigger a hint.
+2. **T33** — Try Separate Profile and both left shortcuts in Chat Settings. Restart after layout changes. Verify Contacts in the Chats menu and repeat T01. Check long press and Back.
+3. **T06, T21, T22** — Verify the group ID is separate from Add Member. Check username first, hidden number on your own profile, temporary reveal and automatic masking. Cancel a call prompt with a consenting test contact.
+4. **T34, T16** — Hold an eligible channel photo or link preview, then hold the still image inside the viewer. Paste the copy into a draft, discard it and cancel Edit. Check zoom and Back. Time the five-second sticker fade and touch to restore.
+5. **T35** — Search Settings for new switches, check each destination and look for clipped descriptions or launcher icons.
+6. **T37, T36** — Use a non-sensitive test chat. Check private tools off and on, then try an export. Inspect the date range, filename, destination, notification, cancellation and ZIP contents. Remove test copies afterwards.
+7. **T30, T31** — Check categories, account separation and missing originals. No logout needed on a personal account. T26–T29 issues reported on Alpha 7 are still open. T17 can wait for Stories.
+
+Report once with passed, failed and skipped IDs. For a failure give the step, what happened and whether it repeats. Keep all personal data and exported files out of the report.
 
 | Test | Status | OnePlus retest |
 | --- | --- | --- |
@@ -28,6 +40,13 @@
 | T36 · Background export | Pending | Check the seven local dates, default Downloads/YGram and custom picker, filename, Home, notification progress and cancellation. Cancel early and during copy. Check for zero-byte files in both locations and test the downloaded HTML, JSON and media. |
 | T37 · Private content | Pending | In an ordinary private group and channel with saving permitted, test text selection, photo copy and export with Private chat tools on and off. Test protected, secret and expiring items separately. Record where a denial occurs without collecting content. |
 
+## Follow-up after Alpha 8
+
+- Reproduce T26 after removing the app from Recents. Compare launch timing and scrolling with glass enabled and disabled.
+- Complete T27–T28 across the remaining translucent controls. Keep Themes searchable and support cancelling the restart.
+- Fix T29 reloading on return, adjust the star and test five pins across categories. Defer larger photo previews.
+- Review all additions for privacy and Telegram API compliance before expanding Experimental. Preserve source restrictions.
+
 ## Alpha 7 on OnePlus 12
 
 **Installed in place.** On-device SHA-256 matched, Android reported Alpha 7, cold launch took 2154 ms. The process stayed running with no detected startup crash. Foreground focus was unconfirmed. Device acceptance pending. Private ARM64 debug build from 315bdc50a passed offline `assembleAfatDebug` and all 72 JVM tests. Verified package, signing continuity with Alpha 6, branding, DEX markers, resources, native libraries and all 16 changed app inputs.
@@ -36,10 +55,10 @@ Priority is startup and frame pacing, followed by Starred Messages. Alpha 6 is t
 
 | Test | Status | Acceptance |
 | --- | --- | --- |
-| T26 · Cold launch | Reported slow on Alpha 6. Alpha 7 change pending device validation. | Compare five cold launches under the same network, battery and thermal conditions. Verify first-launch Chats gestures, active account downloads and login to an unused slot. |
-| T27 · Frame pacing and memory | Alpha 6 jank reported and observed. Leak unconfirmed. | Compare the same navigation and scroll loops, idle recovery and frame times using [the measurement guide](TESTING.md#alpha-7-performance-and-stars). |
-| T28 · Flat appearance | Implemented, device pending | In Settings → Chat Settings turn Glass and blur effects off. Inspect tabs, chat header, composer, dialogs, photo viewer and menus. Toggle back, preserving power-saving choices. Apply Classic Night Blue and check restart, contrast, light/dark changes and accessibility. |
-| T29 · Star and open | Implemented, device pending | Long-press eligible text, photos and files. Star once, open Chats menu → Starred Messages and tap to return to the original. Check that nothing is forwarded. Remove a star, toggle the message shortcut and check Saved Messages independently. |
+| T26 · Cold launch | Still slow on Alpha 7. Owner reports 5–6 seconds after dismissal from Recents. Measure first frame and time to usable Chats separately. | Compare five cold launches under the same network, battery and thermal conditions. Verify first-launch Chats gestures, active account downloads and login to an unused slot. |
+| T27 · Frame pacing and memory | Flat mode helps on Alpha 7. Residual glass on folder strip, bottom bar and profile QR buttons. Leak unconfirmed. | Compare the same navigation and scroll loops, idle recovery and frame times using [the measurement guide](TESTING.md#alpha-7-performance-and-stars). |
+| T28 · Flat appearance | Follow-up requested. Move the switch to Themes, fold Classic Night Blue into off and confirm a restart. | In Settings → Chat Settings turn Glass and blur effects off. Inspect tabs, chat header, composer, dialogs, photo viewer and menus. Toggle back, preserving power-saving choices. Apply Classic Night Blue and check restart, contrast, light/dark changes and accessibility. |
+| T29 · Star and open | Core flow passes. Loading flash on return. Use a smaller plain star and allow five pinned stars per account. Larger photos deferred. | Long-press eligible text, photos and files. Star once, open Chats menu → Starred Messages and tap to return to the original. Check that nothing is forwarded. Remove a star, toggle the message shortcut and check Saved Messages independently. |
 | T30 · Categories | Implemented, device pending | Hold a starred row, move to a new or existing category, filter and return to All. Check Unicode, duplicate names, empty state, removing the last entry, restart and paging past 20 stars. |
 | T31 · Privacy and lifecycle | Implemented, device pending | Alternate accounts, edit/delete source messages and test revoked access, restricted content, offline refresh and rapid exit. Check unavailable rows can be removed. Verify logout cleanup on a disposable account. |
 
@@ -89,7 +108,7 @@ Start with T01 before touching Profile. Use Saved Messages or a test chat you co
 | T24 | With Stop after each voice message on, play the first of two voice notes. The second should stay idle. With greeting taps disabled, tap the visible greeting in an empty test chat. Nothing should send. | Pending |
 | T25 | Toggle settings off and on, restart and switch accounts. Check persistence, dark mode, large fonts, TalkBack where available, labels, scrolling and repeated open/close cycles. Note crashes, stutter or unexpected sends. | Pending |
 
-ZIPs are unencrypted. Keep the chat open and store test exports privately. Never attach exports, numbers, IDs, chat content or credentials to reports.
+ZIPs are unencrypted. Store test exports privately. Background export starts with Alpha 8. Never attach exports, numbers, IDs, chat content or credentials to reports.
 
 ### Report and fixes
 

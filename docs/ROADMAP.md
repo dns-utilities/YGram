@@ -20,11 +20,13 @@
 
 T33a follow-up, fix 6f7426b6a. The owner reported a glitch and missing shadow under the Starred bottom bar in 9.1. The shortcut now uses the same full-height list backdrop and footer fade as Contacts. Only the Saved composer page retains its separate bottom margin. The standalone Starred screen, Profile gesture and account switching logic are unchanged.
 
-- [ ] From Chats, slowly drag toward Starred, cancel midway, then finish the swipe. Check the shadow, the space behind both parts of the bar and the background during account changes.
-- [ ] Check “Nothing starred” and a populated list. Scroll the last row above the bar, open a source and return. Verify the same after rotation and with glass off.
+- [x] T33a on the OnePlus 12 with the standard bar. Entered Starred by tapping from Chats and Settings. Sampled a slow partial drag toward Chats, cancellation and a completed swipe. The bar stayed visible and aligned. No hard strip was observed. The Starred page margin was 0 px, list bottom padding 360 px and native footer fade 216 px high with alpha 1.0. The backdrop was attached.
+- [ ] Check the reverse drag from Chats, separate Profile and account changes.
+- [x] T29 on the OnePlus 12. The empty All category displayed “Nothing starred” and its instruction.
+- [ ] Check a populated list. Scroll the last row above the bar, open a source and return. Verify the same after rotation and across glass settings.
 - [ ] Check Saved with the keyboard, return to Chats and retry T32. Carry the remaining Alpha 9.1 checks forward.
 
-Offline ARM64 debug build passed. The signer matches 9.1. Verified app identity, native libraries, all three source inputs, packaged Starred tab and insets code. SHA-256 `d3b224a0651aba315f3f39e4ab9c71a29edd4a3b4fcde2cd8fc55f0a5af7611f`. The OnePlus was locked and still running 9.1 at verification. Installation and visual acceptance are pending. All 80 JVM tests passed. The UI check verifies the Starred tab factory, full page height, list padding, both glass sources and the standard footer fade.
+Offline ARM64 debug build passed. The signer matches 9.1. Verified app identity, native libraries, all three source inputs, packaged Starred tab and insets code. SHA-256 `d3b224a0651aba315f3f39e4ab9c71a29edd4a3b4fcde2cd8fc55f0a5af7611f`. Installed in place on the OnePlus 12 on December 17 at 20:15 IST. Android reported 0.1.0-alpha.9.2 and the installed APK digest matched. First device checks passed on the empty Starred tab. Final visual acceptance with content pending. All 80 JVM tests passed. The UI check verifies the Starred tab factory, full page height, list padding, both glass sources and the standard footer fade.
 
 ## Alpha 9.1
 

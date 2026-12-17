@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.10.2 · Unreleased
+
+- Choose WhatsApp or Business and edit the pack details in one dialog. Accepted parts advance automatically.
+- Request timed photo deletion from group and channel photo previews. The timer starts on send confirmation. Deletion is best effort and recipients can retain copies.
+- Hold a GIF in the keyboard to convert and send a single video sticker.
+- Hide the folder strip background in tag mode. Keep Export chat visible in regular chat menus and explain blocked exports.
+- Select removed users inline, review the count and confirm unbanning.
+- Open Saved in Telegram’s View as Chats layout with the bottom bar. The Saved sidebar swipe defaults off. Browse Starred by content type and jump directly to originals.
+
 ## 0.1.0-alpha.10.1 · Unreleased
 
 - Send a compatible sticker set to WhatsApp or WhatsApp Business from its pack menu. Choose the name and publisher before conversion.

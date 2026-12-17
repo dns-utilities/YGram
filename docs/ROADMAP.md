@@ -14,11 +14,31 @@
 | 1F · 0.1.0-alpha.9.2 | Starred bottom-bar backdrop and last-row clearance |
 | 1G · 0.1.0-alpha.10 | Saved reader, account reveal and confirmed restarts |
 | 1G · 0.1.0-alpha.10.1 | Media tools, filtered export, chat categories, folder tags and bulk unban |
+| 1G · 0.1.0-alpha.10.2 | Native Saved screen, Starred tabs and T41–T48 fixes |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 10.1
+## Active batch · Alpha 10.2
+
+Owner feedback on 10.1 and follow-up revisions d422553dd, 632b274e7 and 49901e930 on fix/alpha10-native-tools. [OnePlus retest steps](TESTING.md#alpha-102-regression-checks). T38–T40 remain open. Activity and bulk bot work stay separate.
+
+| ID | Owner report and follow-up | State |
+| --- | --- | --- |
+| T41 | Failure after choosing either WhatsApp target. No matching Android exception captured. One dialog for target and labeled fields, sequential split imports with cancellation. | Retest both apps and a split pack |
+| T42 | Background removal baseline accepted. Refine editor placement, wording and tolerance slider in a later batch. | Polish deferred |
+| T43 | Timer hard to find. Added group and channel photo preview control, warning and send acknowledgement hook. Keep the sent-photo timer as well. | Retest. No view-once guarantee |
+| T44 | Move conversion to the keyboard GIF preview. Drop creation of shareable packs. | Retest with an owned GIF |
+| T45 | Tags worked but background strip remained. Clear the strip in tag mode only. | Retest |
+| T46 | Export missing across chats. Show after Search, explain blocked exports, preserve protected-content checks. | Retest all chat types |
+| T47 | Add multi-select inside Removed Users. Native row checks, Select all, count and confirmation. | Retest with disposable group |
+| T48 | Replace custom Saved selector and reader with native MediaActivity. Default sidebar swipe off, retain menu and stock opt-in. Starred uses Telegram’s tab strip, page-local search and media filters, categories and direct original-message navigation. | Retest both bottom tabs and account switching |
+
+92 JVM tests passed including five new pack tests replacing five tests for the retired Saved reader. UI checks passed for 25 search entries, four icon mappings and updated source routes. Acceptance on the phone remains pending.
+
+After correcting the sticker progress count, the final offline ARM64 `:TMessagesProj_App:assembleAfatDebug` passed in 8m 55s at 49901e930. Verified 27 changed build inputs, branding, package, provider, export service, DEX, resources, native library continuity and signing certificate. Installed 0.1.0-alpha.10.2 over 10.1 via ADB on the OnePlus 12 on December 18 at 01:51 IST. Original install time unchanged. Device SHA-256 matched `d75b59a40cdd1e88774dca4ddb698045b7841f538e1bab25e227115af4032d32`. Left unopened by request.
+
+## Alpha 10.1
 
 Pre-Activity work on feat/alpha10-tools. Code bcd1eb5a2 and 1e8aa378e. The owner reported Alpha 10 looked good initially. Keep the unconfirmed T38–T40 checks open. Activity and bot bulk actions remain separate.
 

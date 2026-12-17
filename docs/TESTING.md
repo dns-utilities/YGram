@@ -1,5 +1,20 @@
 # Test and verification gates
 
+## Alpha 10.2 regression checks
+
+Run the JVM suite and scripts/verify-ygram-ui.ps1. Keep owner acceptance separate. Use disposable chats, owned media and consenting test accounts for operations affecting others.
+
+| ID | Steps and expected behavior |
+| --- | --- |
+| T41 | From a sticker pack, tap ⋮ → Add to WhatsApp. Toggle WhatsApp and Business, edit both fields, cancel and reopen. Try a pack larger than 30. Approve the first import and check the next opens automatically. Cancel and check the queue stops. |
+| T42 | Baseline accepted. Defer wording, layout and tolerance control polish. |
+| T43 | In a test group and channel, attach a local still photo and open its preview. Hide the keyboard. Tap the timer in the caption bar. Try cancel, keep, 10s and 30s. Check a second photo stays unchanged. Verify deletion from another client and that private-chat view-once still works. Test offline delay and loss of rights. |
+| T44 | Open the GIF keyboard in a test chat. Hold a GIF and select Send as sticker. Check cancel, then send a GIF you own. Check silent playback up to 3s, no pack, and no conversion action on a sent GIF. |
+| T45 | Toggle folder tags, verify the strip behind the pills is clear, then disable and check the stock background. |
+| T46 | Open ⋮ → Export chat in a personal chat, group, topic and channel. Verify filters, ZIP, cancel and private-tools toggle. Check protected content stays blocked and secret chats omit export. |
+| T47 | In Removed Users long-press, toggle rows, scroll, Select all, deselect one and cancel. Back exits selection. Only confirm in an authorized test group. Verify no invitation is sent. |
+| T48 | Select Saved for the left tab. Compare with View as Chats, including matching media tabs for the account, search, ⋮, row taps, Back and bottom bar. Try the sidebar off and on. Switch to Starred, test empty state, Chats, Media, Files, Links, page search, categories, pins, pagination and jumps to originals. Recheck News, Profile swipe and account isolation. |
+
 ## Alpha 10.1 pre-Activity checks
 
 Use [T41–T48 in the tracker](ROADMAP.md#active-batch--alpha-101) as the acceptance checklist. Keep Telegram and WhatsApp account actions on a disposable fixture with owner approval. Avoid using real member lists for destructive testing.

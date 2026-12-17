@@ -688,6 +688,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     };
 
+    private void addHideNumberAction(ItemOptions menu, TLRPC.User user) {
+        if (ownNumberVisible && YGramOption.MASK_PHONE.enabled() && user.id == getUserConfig().getClientUserId()) {
+            menu.add(R.drawable.msg_secret, getContext().getString(R.string.YGramHideNow), () -> {
+                AndroidUtilities.cancelRunOnUIThread(hideOwnNumber);
+                hideOwnNumber.run();
+            });
+        }
+    }
+
     private boolean maskOwnNumber() {
         return YGramOption.MASK_PHONE.enabled() && !ownNumberVisible && userId != 0
                 && userId == getUserConfig().getClientUserId();
@@ -8184,12 +8193,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     });
                 }
             }
-            if (ownNumberVisible && YGramOption.MASK_PHONE.enabled() && user.id == getUserConfig().getClientUserId()) {
-                o.add(R.drawable.msg_secret, getContext().getString(R.string.YGramHideNow), () -> {
-                    AndroidUtilities.cancelRunOnUIThread(hideOwnNumber);
-                    hideOwnNumber.run();
-                });
-            }
+            addHideNumberAction(o, user);
             o.add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
                 try {
                     android.content.ClipboardManager clipboard = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -17369,6 +17373,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new UserInfoActivity());
             });
         } else if (position == phoneRow) {
+            addHideNumberAction(itemOptions, user);
             itemOptions.add(R.drawable.menu_storage_path, getString(R.string.ProfilePhoneEdit), () -> {
                 presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER));
             });

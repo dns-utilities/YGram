@@ -20941,7 +20941,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 && Math.abs(longPressX - getContainerViewWidth() / 2f - translationX) <= centerImage.getImageWidth() * scale / 2
                 && Math.abs(photoHoldY - getContainerViewHeight() / 2f - translationY) <= centerImage.getImageHeight() * scale / 2) {
             BaseFragment source = parentChatActivity != null ? parentChatActivity : parentFragment;
-            boolean copy = source != null && org.telegram.messenger.ygram.YGramOption.MENU_COPY_PHOTO.enabled()
+            boolean copy = source != null && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo)
                     && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity));
             boolean edit = editItem != null && editItem.getVisibility() == View.VISIBLE && editItem.getAlpha() > 0 && canSendMediaToParentChatActivity();
             if (!copy && !edit) return;

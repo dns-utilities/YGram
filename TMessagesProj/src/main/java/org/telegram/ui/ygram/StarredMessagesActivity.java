@@ -56,6 +56,8 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         owner = getUserConfig().getClientUserId();
         getNotificationCenter().addObserver(this, NotificationCenter.messagesDeleted);
         getNotificationCenter().addObserver(this, NotificationCenter.replaceMessagesObjects);
+        getNotificationCenter().addObserver(this, NotificationCenter.chatInfoDidLoad);
+        getNotificationCenter().addObserver(this, NotificationCenter.userInfoDidLoad);
         return true;
     }
 
@@ -75,8 +77,9 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private ArrayList<StarRef> revokedPreviews() {
         ArrayList<StarRef> stale = new ArrayList<>();
         for (StarRef ref : previews.keySet()) {
+            TLRPC.Chat chat = ref.dialog < 0 ? getMessagesController().getChat(-ref.dialog) : null;
             if (getMessagesController().isPeerNoForwards(ref.dialog)
-                    || ref.dialog < 0 && ChatObject.isNotInChat(getMessagesController().getChat(-ref.dialog))
+                    || ref.dialog < 0 && ChatObject.isNotInChat(chat) && (chat == null || !ChatObject.isPublic(chat))
                     || !MessageTools.canKeep(previews.get(ref).messageOwner)) stale.add(ref);
         }
         return stale;
@@ -102,37 +105,41 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         page.clear();
         getNotificationCenter().removeObserver(this, NotificationCenter.messagesDeleted);
         getNotificationCenter().removeObserver(this, NotificationCenter.replaceMessagesObjects);
+        getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
+        getNotificationCenter().removeObserver(this, NotificationCenter.userInfoDidLoad);
         super.onFragmentDestroy();
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
         if (account != currentAccount || page.isEmpty() || owner != getUserConfig().getClientUserId()) return;
+        boolean affected = false;
         if (id == NotificationCenter.messagesDeleted && args[0] instanceof ArrayList) {
+            long channel = args.length > 1 && args[1] instanceof Number ? ((Number) args[1]).longValue() : 0;
             for (StarRef ref : page) {
+                if (channel != 0 && ref.dialog != -channel) continue;
+                if (channel == 0 && ref.dialog < 0 && ChatObject.isChannel(getMessagesController().getChat(-ref.dialog))) continue;
                 if (((ArrayList<?>) args[0]).contains(ref.message)) {
-                    if (id == NotificationCenter.messagesDeleted) {
-                        previews.keySet().removeIf(key -> ((ArrayList<?>) args[0]).contains(key.message));
-                    } else {
-                        previews.keySet().removeIf(key -> key.dialog == (Long) args[0]);
-                    }
-                    if (listView != null) listView.adapter.update(false);
-                    if (valid()) reload();
-                    return;
+                    previews.remove(ref);
+                    affected = true;
                 }
             }
-        } else if (id == NotificationCenter.replaceMessagesObjects && args[0] instanceof Long) {
-            for (StarRef ref : page) {
-                if (ref.dialog == (Long) args[0]) {
-                    if (id == NotificationCenter.messagesDeleted) {
-                        previews.keySet().removeIf(key -> ((ArrayList<?>) args[0]).contains(key.message));
-                    } else {
-                        previews.keySet().removeIf(key -> key.dialog == (Long) args[0]);
+        } else if (id == NotificationCenter.replaceMessagesObjects && args.length > 1
+                && args[0] instanceof Long && args[1] instanceof ArrayList) {
+            for (Object changed : (ArrayList<?>) args[1]) {
+                if (!(changed instanceof MessageObject)) continue;
+                for (StarRef ref : page) {
+                    if (ref.dialog == (Long) args[0] && ref.message == ((MessageObject) changed).getId()) {
+                        previews.remove(ref);
+                        affected = true;
                     }
-                    if (listView != null) listView.adapter.update(false);
-                    if (valid()) reload();
-                    return;
                 }
             }
+        } else if (id == NotificationCenter.chatInfoDidLoad || id == NotificationCenter.userInfoDidLoad) {
+            affected = previews.keySet().removeAll(revokedPreviews());
+        }
+        if (affected) {
+            if (listView != null) listView.adapter.update(false);
+            if (valid()) reload();
         }
     }
 
@@ -200,7 +207,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         for (StarRef ref : page) {
             if (getMessagesController().isPeerNoForwards(ref.dialog)) continue;
             TLRPC.Chat chat = ref.dialog < 0 ? getMessagesController().getChat(-ref.dialog) : null;
-            if (ref.dialog < 0 && chat == null) continue;
+            if (ref.dialog < 0 && ChatObject.isNotInChat(chat) && (chat == null || !ChatObject.isPublic(chat))) continue;
             long channel = ChatObject.isChannel(chat) ? -ref.dialog : 0;
             groups.computeIfAbsent(channel, key -> new ArrayList<>()).add(ref);
         }
@@ -243,6 +250,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
                     }
                 }
             }
+            previews.keySet().removeAll(revokedPreviews());
             if (--pending == 0) requests.clear();
             listView.adapter.update(false);
         }));

@@ -889,6 +889,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
             checkReplacedFragments(true);
+            if (leftShortcut == 1 && currentPosition != positionNewsOrContacts()) {
+                // The Saved Messages composer owns observers, drafts and media resources.
+                dropFragmentAtPosition(positionNewsOrContacts());
+            }
             if (currentPosition != POSITION_PROFILE) {
                 dropFragmentAtPosition(POSITION_PROFILE);
             }
@@ -1366,7 +1370,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private float shortcutBarFactor() {
         return leftShortcut == 0 || viewPager == null ? 1f
-                : MathUtils.clamp(viewPager.getPositionAnimated(), 0f, 1f);
+                : 1f - viewPager.getPositionVisibility(positionNewsOrContacts());
     }
 
     private void checkUi_tabsPosition() {

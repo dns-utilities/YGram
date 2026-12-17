@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.10.3 · Unreleased
+
+- Send a GIF as a 🎥 sticker from the keyboard in one action. Tap a standalone sticker to choose one of your packs and edit the emoji before adding it.
+- Keep folder selection and press feedback within the tags during reordering.
+- Expand Advanced options in Export chat for sender and text filters and ZIP details.
+- Reserve room below the Saved header for media tabs, hide Back at the bottom-tab root and restore the Telegram compose button. Filter Starred categories from the three-dot menu.
+
 ## 0.1.0-alpha.10.2 · Unreleased
 
 - Choose WhatsApp or Business and edit the pack details in one dialog. Accepted parts advance automatically.

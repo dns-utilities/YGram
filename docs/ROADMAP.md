@@ -15,11 +15,31 @@
 | 1G · 0.1.0-alpha.10 | Saved reader, account reveal and confirmed restarts |
 | 1G · 0.1.0-alpha.10.1 | Media tools, filtered export, chat categories, folder tags and bulk unban |
 | 1G · 0.1.0-alpha.10.2 | Native Saved screen, Starred tabs and T41–T48 fixes |
+| 1G · 0.1.0-alpha.10.3 | GIF conversion and owned sticker packs, folder feedback, export controls and Saved header corrections |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 10.2
+## Active batch · Alpha 10.3
+
+Alpha 10.2 owner results and [retest steps](TESTING.md#alpha-103-regression-checks). Code revisions 9bf4293ac and fbbc061f9 on fix/alpha10-native-tools.
+
+| ID | Owner report on 10.2 | Follow-up |
+| --- | --- | --- |
+| T41 | WhatsApp transfer passed | Keep as a regression check for the sticker menu. |
+| T42 | Base accepted | [ ] Polish background removal placement, Telegram-style wording and tolerance slider in a later batch. |
+| T43 | Photo timer passed | Timing is local. An overdue timer can request deletion on account resume. Verify killed process, offline and lost rights separately. |
+| T44 | Conversion passed | Retest one-tap send, 🎥, cancellation, tap a standalone sticker, pack selection and editable emoji. |
+| T45 | Tags passed apart from moving selection | Retest pressed, selected and dragged tag boundaries. |
+| T46 | Export passed | Retest Advanced options and confirm disabled filters do not affect exports. |
+| T47 | Owner deferred | [ ] Complete the Removed Users test on a disposable admin group. |
+| T48 | Screenshot confirmed overlap of Saved title and tabs. Starred strip and menu need corrections. | Retest status bar clearance, inline categories, floating button, navigation and account switching. |
+
+92 JVM tests passed and scripts/verify-ygram-ui.ps1 covered 25 settings search results, four icon mappings and the new interaction routes. Physical UI, frame timing, retained memory and account-specific server actions need separate verification.
+
+After correcting the missing View import, offline ARM64 `:TMessagesProj_App:assembleAfatDebug` at fbbc061f9 passed in 10m 5s. Checked all 13 changed inputs, DEX and resources, native libraries, branding, manifest and signer continuity. Installed over Alpha 10.2 via ADB on the OnePlus 12 on December 18 at 02:35 IST. Original install time unchanged. Installed APK SHA-256 matched `96e176cae20962e7b9a02afc442dda27b341db16412e3c7b79928a2def1bdf67`. Left unopened. Phone acceptance pending.
+
+## Alpha 10.2
 
 Owner feedback on 10.1 and follow-up revisions d422553dd, 632b274e7 and 49901e930 on fix/alpha10-native-tools. [OnePlus retest steps](TESTING.md#alpha-102-regression-checks). T38–T40 remain open. Activity and bulk bot work stay separate.
 

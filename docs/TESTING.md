@@ -1,5 +1,23 @@
 # Test and verification gates
 
+## Alpha 10.3 regression checks
+
+Use a disposable test chat and an owned GIF. Adding to an existing sticker pack changes what others using that pack can see. Only use a test pack for that step.
+
+| ID | Steps and expected behavior |
+| --- | --- |
+| T48a | Cold-open the Saved bottom tab and revisit after swiping from Chats. Title, count, search and menu must clear the Chats/Media/Files/Links strip. No back arrow on this root. Rotate, check both themes, switch accounts and verify the last row remains accessible. Standalone View as Chats keeps Back. |
+| T48b | Tap the compose button above the bottom bar. Verify the current account's full Saved Messages chat opens with a typing area and Back returns to Saved. |
+| T48c | Open Starred, change content tabs and open ⋮ several times. Check a native anchored menu with no full-screen flash. Switch between All, Uncategorized and a named category. Tap to open the original and return. |
+| T44a | In the GIF keyboard hold an owned GIF → Send as sticker. Expect a delayed spinner only when needed, one silent sticker up to 3 seconds, default 🎥 and no pack change. Try cached and uncached GIFs. Cancel or exit during conversion and check no late send. |
+| T44b | Tap that standalone sticker → Add to Sticker Pack. Check the list belongs to this account. Select a test pack and edit the emoji. Reject empty, text and over five emoji. Cancel once and check no change. Add explicitly once, check pack and duplicate handling. Recheck an ordinary sticker's original pack preview and protected chat restrictions. |
+| T45 | Long-press a tag, move, reorder, release, swipe between folders and switch off tags. Check pressed feedback, selection and background fit both short and long labels. |
+| T46 | Export chat with Advanced options closed. Expand it, filter by sender and caption. Switch it off and verify the filters no longer apply. Check size limits, files, ZIP and cancellation. |
+| T43 | Optional follow-up in a disposable group. Close the process before expiry, wait, verify from another account and reopen the originating account. A local timer may run late or fail. |
+| T47 | Pending. Use the 10.2 checklist in an authorized test group. |
+
+Compare repeated header/menu/drag cycles to the previous build using the same device, theme, refresh rate, orientation and accounts. Record frame timing and retained memory after settling. Avoid logging conversation contents.
+
 ## Alpha 10.2 regression checks
 
 Run the JVM suite and scripts/verify-ygram-ui.ps1. Keep owner acceptance separate. Use disposable chats, owned media and consenting test accounts for operations affecting others.

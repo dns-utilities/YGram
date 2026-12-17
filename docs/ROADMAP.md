@@ -11,11 +11,22 @@
 | 1E · 0.1.0-alpha.8 | Navigation, profile, photo, settings search and background export refinements. |
 | 1F · 0.1.0-alpha.9 | Navigation and swipe fixes, flat themes, startup, Starred pinning, sticker fade and privacy review. |
 | 1F · 0.1.0-alpha.9.1 | Profile swipe dispatch, persistent shortcut bar and Starred empty state |
+| 1F · 0.1.0-alpha.9.2 | Starred bottom-bar backdrop and last-row clearance |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 9.1
+## Active batch · Alpha 9.2
+
+T33a follow-up, fix 6f7426b6a. The owner reported a glitch and missing shadow under the Starred bottom bar in 9.1. The shortcut now uses the same full-height list backdrop and footer fade as Contacts. Only the Saved composer page retains its separate bottom margin. The standalone Starred screen, Profile gesture and account switching logic are unchanged.
+
+- [ ] From Chats, slowly drag toward Starred, cancel midway, then finish the swipe. Check the shadow, the space behind both parts of the bar and the background during account changes.
+- [ ] Check “Nothing starred” and a populated list. Scroll the last row above the bar, open a source and return. Verify the same after rotation and with glass off.
+- [ ] Check Saved with the keyboard, return to Chats and retry T32. Carry the remaining Alpha 9.1 checks forward.
+
+Build and phone verification pending. All 80 JVM tests passed. The UI check verifies the Starred tab factory, full page height, list padding, both glass sources and the standard footer fade.
+
+## Alpha 9.1
 
 Fix revision 8ce4284f0. Offline ARM64 debug assembly passed. Signing continuity, APK contents, branding and seven build inputs verified. Installed in place on the OnePlus 12 on December 17 at 18:58 IST. Installed SHA-256 matched `4bd7015b17c1b360c753e067857420c4c38a439ec314ea80d4d6e8d25b50f609`. Foreground check showed a visible bar, matching Profile handler and active account, multiple accounts, idle pager and no transition. The first generic launch intent failed to resolve. The launcher alias succeeded with an already running process, so this does not provide a new cold-start measurement. Actual switching and shortcut visuals pending owner verification. The 80 JVM tests and UI wiring checks passed. See the [gesture verification notes](TESTING.md#alpha-91-profile-and-shortcuts).
 

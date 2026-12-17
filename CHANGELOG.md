@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.9.2 · Unreleased
+
+- Restore the native shadow behind the Starred bottom bar. The list now fills the screen beneath the tabs, with enough room to scroll the last message above them.
+
 ## 0.1.0-alpha.9.1 · Unreleased
 
 - Profile handles account swipes directly so opening or dismissing its account menu cannot remove the swipe handler.

@@ -12,7 +12,7 @@ $factoryEnd = $tabs.IndexOf('return new NewsActivity();', $factoryStart)
 if ($factoryEnd -le $factoryStart) {throw 'Check the stock News route after upstream changes.'}
 $factory = $tabs.Substring($factoryStart, $factoryEnd - $factoryStart)
 if ($factory -notmatch '(?s)leftShortcut == 1.+?return new ChatActivity\(' -or
-    $factory -notmatch '(?s)leftShortcut == 2.+?return new org.telegram.ui.ygram.StarredMessagesActivity\(' -or
+    $factory -notmatch '(?s)leftShortcut == 2.+?return new org\.telegram\.ui\.ygram\.StarredMessagesActivity\.Tab\(' -or
     $tabs.Contains('index == INDEX_NEWS && leftShortcut != 0')) {
     throw 'Saved and Starred must both resolve in the pager, including on swipes.'
 }
@@ -37,6 +37,16 @@ if ($tabs.Contains('shortcutBarFactor') -or !$tabs.Contains('getPageBottomInset(
     !$pager.Contains('pageParams.bottomMargin = getPageBottomInset(position)') -or
     !$stars.Contains('R.string.YGramNothingStarred') -or !$stars.Contains('R.string.YGramEmptyCategory')) {
     throw 'Keep the tab bar above both shortcuts and show an explicit empty Starred state.'
+}
+# The Starred page itself must extend behind the native bar. Reserve space on its
+# scrollable list only and keep the full-page margin and shadow exception Saved-only.
+if ($tabs -notmatch '(?s)getPageBottomInset\(int position\)\s*\{[^}]*return leftShortcut == 1 &&' -or
+    $tabs -notmatch '(?s)private void checkUi_fadeView\(\).*?if \(leftShortcut == 1\)\s*\{[^}]*alpha \*= 1f - viewPager.getPositionVisibility' -or
+    $stars -notmatch 'class Tab extends StarredMessagesActivity implements MainTabsActivity\.TabFragmentDelegate' -or
+    !$stars.Contains('getBaseSimpleGlass().getGlassSource()') -or
+    !$stars.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
+    $stars -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
+    throw 'Check the Starred list backdrop, native footer fade and last-row clearance.'
 }
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }

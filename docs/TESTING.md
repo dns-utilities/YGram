@@ -1,5 +1,11 @@
 # Test and verification gates
 
+## Alpha 9.2 Starred backdrop
+
+Alpha 9.1 applied the Saved composer margin to Starred as well, reduced the footer fade to zero at the shortcut and provided no page source to the tab renderer. Check that the embedded Starred page fills the entire pager, the list scrolls beneath the tabs, and the final row can rest above them. Test standard and separate Profile with glass enabled, then flat mode. Compare with Contacts on the same system navigation setting. The standalone screen from the Chats menu should be unchanged.
+
+Source comparison between 86e930266 and 6f7426b6a went from failing to passing all four checks for page height, footer fade, glass sources and list clearance. This does not measure visual quality or frame pacing.
+
 ## Alpha 9.1 Profile and shortcuts
 
 On the OnePlus debug build, check only YGram lifecycle and gesture flags. With Chats in front on Alpha 9, the Profile view was enabled, attached and focused but had no touch listener. Multiple accounts were active, source and selection matched and the pager was idle. Telegram's ItemOptions can replace and clear the listener when a menu is dismissed. These observations do not establish which operation removed the listener on the initial launch.

@@ -17,7 +17,7 @@
 
 ## Active batch · Alpha 9.1
 
-Fix revision 8ce4284f0. Build and installation pending. The 80 JVM tests and UI wiring checks passed. See the [gesture verification notes](TESTING.md#alpha-91-profile-and-shortcuts).
+Fix revision 8ce4284f0. Offline ARM64 debug assembly passed. Signing continuity, APK contents, branding and seven build inputs verified. Installed in place on the OnePlus 12 on December 17 at 18:58 IST. Installed SHA-256 matched `4bd7015b17c1b360c753e067857420c4c38a439ec314ea80d4d6e8d25b50f609`. Foreground check showed a visible bar, matching Profile handler and active account, multiple accounts, idle pager and no transition. The first generic launch intent failed to resolve. The launcher alias succeeded with an already running process, so this does not provide a new cold-start measurement. Actual switching and shortcut visuals pending owner verification. The 80 JVM tests and UI wiring checks passed. See the [gesture verification notes](TESTING.md#alpha-91-profile-and-shortcuts).
 
 | Test | Alpha 9 report | Alpha 9.1 device check |
 | --- | --- | --- |

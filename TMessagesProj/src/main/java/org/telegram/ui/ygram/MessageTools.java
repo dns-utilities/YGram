@@ -59,8 +59,11 @@ public final class MessageTools {
     }
 
     public static boolean photoCopyAllowed(MessageObject item) {
-        if (item == null || !org.telegram.messenger.ygram.YGramOption.MENU_COPY_PHOTO.enabled()
-                || item.currentAccount != UserConfig.selectedAccount) return false;
+        return org.telegram.messenger.ygram.YGramOption.MENU_COPY_PHOTO.enabled() && photoExportAllowed(item);
+    }
+
+    public static boolean photoExportAllowed(MessageObject item) {
+        if (item == null || item.currentAccount != UserConfig.selectedAccount) return false;
         long dialog = item.getDialogId();
         if (dialog == 0 || dialog == org.telegram.messenger.UserObject.VERIFY
                 || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog)) return false;

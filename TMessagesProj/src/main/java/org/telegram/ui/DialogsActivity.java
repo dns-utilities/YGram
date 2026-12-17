@@ -7016,6 +7016,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (YGramOption.available() && filterTabsView != null) {
+            filterTabsView.refreshTagStyle();
+        }
         listViewTick();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();

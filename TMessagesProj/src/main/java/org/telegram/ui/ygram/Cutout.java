@@ -7,7 +7,9 @@ import android.net.Uri;
 import android.provider.MediaStore;
 import android.widget.*;
 import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.segmentation.subject.*;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
 import org.telegram.messenger.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
@@ -19,11 +21,17 @@ public final class Cutout {
     public interface Allowed { boolean check(); }
 
     public static void show(Activity a, MessageObject photo, Allowed allowed) {
+        show(a, () -> FileLoader.getInstance(photo.currentAccount).getPathToMessage(photo.messageOwner), allowed);
+    }
+
+    public interface Source { File file(); }
+
+    public static void show(Activity a, Source input, Allowed allowed) {
         AlertDialog loading = new AlertDialog.Builder(a).setTitle(a.getString(R.string.YGramCut))
                 .setMessage(LocaleController.getString(R.string.Loading))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null).show();
         Utilities.globalQueue.postRunnable(() -> {
-            File file = FileLoader.getInstance(photo.currentAccount).getPathToMessage(photo.messageOwner);
+            File file = input.file();
             Bitmap src = ImageLoader.loadBitmap(file.getAbsolutePath(), null, 1600,1600,true);
             AndroidUtilities.runOnUIThread(() -> {
                 if (!loading.isShowing() || !allowed.check()) { loading.dismiss(); return; }
@@ -41,8 +49,13 @@ public final class Cutout {
                             return;
                         }
                         float[] mask = new float[src.getWidth()*src.getHeight()];
-                        task.getResult().getForegroundConfidenceMask().rewind();
-                        task.getResult().getForegroundConfidenceMask().get(mask);
+                        java.nio.FloatBuffer confidence = task.getResult().getForegroundConfidenceMask();
+                        confidence.rewind();
+                        if (confidence.remaining() < mask.length) {
+                            Toast.makeText(a,R.string.YGramCutError,Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        confidence.get(mask);
                         preview(a,src,mask,allowed);
                     });
                 } catch (RuntimeException e) {

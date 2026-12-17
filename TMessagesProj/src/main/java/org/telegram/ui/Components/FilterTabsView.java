@@ -182,6 +182,11 @@ public class FilterTabsView extends FrameLayout {
     private static final float TAB_INTERNAL_PADDING = 12.5f;
     private static final float TAB_COUNTER_HEIGHT = 17.333f;
 
+    public void refreshTagStyle() {
+        for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
+        invalidate();
+    }
+
     protected boolean useFolderTags() { return false; }
     private final Paint tagBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -1656,7 +1661,9 @@ public class FilterTabsView extends FrameLayout {
             final float add = additionalTabWidth / 2f;
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
-            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
+            float inset = useFolderTags() ? dp(2.5f) : 0;
+            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add + inset), y,
+                    (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add - inset), y + dp(28));
             selectorDrawable.setAlpha(useFolderTags() ? 54 : 31);
             selectorDrawable.draw(canvas);
             canvas.restore();

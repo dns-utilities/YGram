@@ -7714,6 +7714,23 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         paintItem.setImageResource(R.drawable.media_draw);
         paintItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
         itemsLayout.addView(paintItem, LayoutHelper.createLinear(48, 48));
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            paintItem.setOnLongClickListener(v -> {
+                if (isCurrentVideo || currentIndex < 0 || currentIndex >= imagesArrLocals.size()
+                        || !(imagesArrLocals.get(currentIndex) instanceof MediaController.PhotoEntry)) return false;
+                MediaController.PhotoEntry entry = (MediaController.PhotoEntry) imagesArrLocals.get(currentIndex);
+                String path = entry.imagePath != null ? entry.imagePath : entry.path;
+                if (path == null || entry.isVideo || entry.ttl != 0 || !new File(path).isFile()) return false;
+                ItemOptions.makeOptions(containerView, new DarkThemeResourceProvider(), v)
+                        .add(R.drawable.msg_header_draw, parentActivity.getString(R.string.YGramEditPhoto), () -> v.performClick())
+                        .add(R.drawable.msg_sticker, parentActivity.getString(R.string.YGramCut), () ->
+                                org.telegram.ui.ygram.Cutout.show(parentActivity, () -> new File(path),
+                                        () -> isVisible() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()
+                                                && imagesArrLocals.get(currentIndex) == entry && entry.ttl == 0))
+                        .show();
+                return true;
+            });
+        }
         paintItem.setOnClickListener(v -> {
             cancelStickerClippingMode();
             if (isCaptionOpen()) {
@@ -14745,7 +14762,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 menuItem.checkHideMenuItem();
                 if (!noforwards && org.telegram.messenger.ygram.YGramOption.available()
-                        && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(newMessageObject)
+                        && org.telegram.ui.ygram.MessageTools.photoExportAllowed(newMessageObject)
                         && org.telegram.ui.ygram.MessageTools.staticPhoto(newMessageObject)
                         && !DialogObject.isEncryptedDialog(newMessageObject.getDialogId())) menuItem.showSubItem(709);
                 else menuItem.hideSubItem(709);
@@ -20938,10 +20955,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void removePhotoBackground(MessageObject photo) {
-        if (photoActionsAllowed(photo) && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo)
+        if (photoActionsAllowed(photo) && org.telegram.ui.ygram.MessageTools.photoExportAllowed(photo)
                 && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity))) {
             org.telegram.ui.ygram.Cutout.show(parentActivity, photo, () -> photoActionsAllowed(photo)
-                    && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo));
+                    && org.telegram.ui.ygram.MessageTools.photoExportAllowed(photo));
         }
     }
 

@@ -88,6 +88,8 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private final Map<StarRef, MessageObject> previews = new LinkedHashMap<>();
     private final ArrayList<Integer> requests = new ArrayList<>();
     private String filter;
+    private long sourceDialog;
+    private boolean grouped = true;
     private int offset, generation, pending;
     private boolean more, active, indexLoaded;
     private long owner;
@@ -213,11 +215,16 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private void display(ArrayList<StarRef> refs) {
         indexLoaded = true;
         categories.clear();
-        for (StarRef ref : refs) if (!ref.category.isEmpty()) categories.add(ref.category);
+        for (StarRef ref : refs) {
+            if ((sourceDialog == 0 || ref.dialog == sourceDialog) && !ref.category.isEmpty()) categories.add(ref.category);
+        }
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
         ArrayList<StarRef> matching = new ArrayList<>();
+        java.util.HashSet<Long> seen = new java.util.HashSet<>();
         for (StarRef ref : refs) {
-            if (filter == null || filter.equalsIgnoreCase(ref.category)) matching.add(ref);
+            if (sourceDialog != 0 && ref.dialog != sourceDialog) continue;
+            if (filter != null && !filter.equalsIgnoreCase(ref.category)) continue;
+            if (!grouped || seen.add(ref.dialog)) matching.add(ref);
         }
         if (offset >= matching.size()) offset = 0;
         more = matching.size() > offset + PAGE;
@@ -314,6 +321,15 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         CategoryStrip strip = new CategoryStrip(getParentActivity());
+        if (sourceDialog == 0) {
+            strip.add(label(R.string.YGramByChat), grouped, () -> {
+                if (!valid()) return;
+                grouped = true;
+                filter = null;
+                offset = 0;
+                reload();
+            });
+        }
         addFilter(strip, null);
         addFilter(strip, "");
         for (String name : categories) addFilter(strip, name);
@@ -350,6 +366,13 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             listView.scrollToPosition(0);
         } else if (item.id > 0 && item.id <= page.size()) {
             StarRef ref = page.get(item.id - 1);
+            if (grouped) {
+                StarredMessagesActivity source = new StarredMessagesActivity();
+                source.sourceDialog = ref.dialog;
+                source.grouped = false;
+                presentFragment(source);
+                return;
+            }
             if (!previews.containsKey(ref) || getMessagesController().isPeerNoForwards(ref.dialog)) {
                 if (pending == 0) actions(ref);
                 return;
@@ -378,7 +401,8 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     }
 
     private void addFilter(CategoryStrip strip, String name) {
-        strip.add(category(name), name == null ? filter == null : name.equalsIgnoreCase(filter), () -> {
+        strip.add(category(name), !grouped && (name == null ? filter == null : name.equalsIgnoreCase(filter)), () -> {
+            grouped = false;
             if (!valid()) return;
             filter = name;
             offset = 0;

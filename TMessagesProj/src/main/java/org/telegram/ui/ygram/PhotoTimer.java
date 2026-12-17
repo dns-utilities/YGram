@@ -66,7 +66,10 @@ public final class PhotoTimer {
                 AndroidUtilities.runOnUIThread(() -> {
                     UserConfig config = UserConfig.getInstance(slot);
                     SharedPreferences prefs = config.getToolPreferences();
-                    if (config.getClientUserId() != user || prefs.getLong(key,0) != time) return;
+                    if (config.getClientUserId() != user || prefs.getLong(key,0) != time) {
+                        if (!prefs.contains(key)) jobs.remove(key);
+                        return;
+                    }
                     jobs.remove(key);
                     prefs.edit().remove(key).apply();
                     MessagesController controller = MessagesController.getInstance(slot);

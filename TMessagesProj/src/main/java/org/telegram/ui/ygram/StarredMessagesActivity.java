@@ -7,6 +7,9 @@ import android.text.InputFilter;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -17,14 +20,20 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.ygram.StarRef;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.DialogsActivity;
+import org.telegram.ui.MainTabsActivity;
+import org.telegram.utils.glass.BaseFragmentSimpleGlass;
+import org.telegram.utils.glass.source.GlassSourceRenderNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,6 +42,46 @@ import java.util.TreeSet;
 
 /** Only the visible page is resolved. Fetching originals never marks a dialog read. */
 public class StarredMessagesActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
+    /** Only the embedded page shares its scrolling backdrop with the main tabs. */
+    public static class Tab extends StarredMessagesActivity implements MainTabsActivity.TabFragmentDelegate {
+        @Override protected boolean useSimpleActionBar() { return true; }
+        @Override public boolean isSupportEdgeToEdge() { return true; }
+        @Override public boolean drawEdgeNavigationBar() { return false; }
+        @Override protected RecyclerListView getListViewForSimpleGlass() { return listView; }
+
+        @Override public View createView(Context context) {
+            setHasOwnBackground(true);
+            View root = super.createView(context);
+            listView.setSections();
+            listView.setSectionsDrawBackground(true);
+            return root;
+        }
+
+        @Override protected void onViewCreated(View view) {
+            super.onViewCreated(view);
+            applyListInsets();
+            ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+                mSystemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
+                applyListInsets();
+                return WindowInsetsCompat.CONSUMED;
+            });
+        }
+
+        private void applyListInsets() {
+            // Keep the page full-height. Only the last row needs clearance for the floating tabs.
+            BaseFragmentSimpleGlass.setListViewParams(listView, mSystemInsets.top, mSystemInsets.bottom,
+                    ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
+        }
+
+        @Override public GlassSourceRenderNode getGlassSource() {
+            return getBaseSimpleGlass().getGlassSource();
+        }
+
+        @Override public GlassSourceRenderNode getFrostedGlassSource() {
+            return getBaseSimpleGlass().getFrostedGlassSource();
+        }
+    }
+
     private static final int PAGE = 20, FILTER = -10, NEXT = -11, BACK = -12, RETRY = -13;
     private final ArrayList<StarRef> page = new ArrayList<>();
     private final TreeSet<String> categories = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);

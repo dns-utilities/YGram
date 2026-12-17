@@ -977,8 +977,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected int getPageBottomInset(int position) {
-        // Other Telegram pages already account for the bar. Only inset the two embedded shortcuts.
-        return leftShortcut != 0 && position == positionNewsOrContacts() && !tabletLayout
+        // Saved needs composer clearance. Starred scrolls under the bar like Contacts.
+        return leftShortcut == 1 && position == positionNewsOrContacts() && !tabletLayout
                 ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
     }
 
@@ -996,7 +996,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 };
             }
             if (leftShortcut == 2) {
-                return new org.telegram.ui.ygram.StarredMessagesActivity() {
+                return new org.telegram.ui.ygram.StarredMessagesActivity.Tab() {
                     @Override public boolean finishFragment(boolean animated) {
                         return returnFromShortcut();
                     }
@@ -1361,8 +1361,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
-        if (leftShortcut != 0) {
-            // Only fade the backdrop. The bar stays in place during a swipe.
+        if (leftShortcut == 1) {
+            // Avoid dimming the Saved composer. Starred uses the same footer fade as Contacts.
             alpha *= 1f - viewPager.getPositionVisibility(positionNewsOrContacts());
         }
         if (tabletLayout) {

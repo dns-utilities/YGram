@@ -9,11 +9,34 @@
 | 1C · 0.1.0-alpha.6 | Combined test build for Profile swipes, IDs, voice and media behavior, menu actions, chat appearance and export. Device acceptance pending. |
 | 1D · 0.1.0-alpha.7 | Startup, flat appearance and Starred Messages. Installed on OnePlus 12. |
 | 1E · 0.1.0-alpha.8 | Navigation, profile, photo, settings search and background export refinements. |
+| 1F · 0.1.0-alpha.9 | Navigation and swipe fixes, flat themes, startup, Starred pinning, sticker fade and privacy review. |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 8
+## Active batch · Alpha 9
+
+Source ef79b7a0b and 9e35de386. Build verification pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
+
+### OnePlus test order for Alpha 9
+
+| Test | Alpha 8 feedback | Alpha 9 retest |
+| --- | --- | --- |
+| T33 · Left shortcut | Swipe opened News | Set Chat Settings → Bottom bar to Saved. Restart. Tap, swipe from Chats and cancel a partial swipe. Confirm the correct account and composer. Back returns to Chats. Repeat with Starred, then Default. |
+| T33 · Separate Profile | Highlight overran the circle | With Separate Profile on, tap Settings → Profile. Drag slowly both ways, cancel halfway, then release. Check the selector lands centrally and does not overrun. Repeat with the standard bar and Calls. |
+| T32, T04 · Switching | Working except for the bottom strip | With two accounts, swipe Profile up and down from Chats and Settings. Verify full-screen coverage, same section, correct avatar, counters and no old-account drafts. |
+| T21, T22 · Profile and calls | Hide now missing and literal asterisks visible | Reveal your own number and open the Mobile menu. Tap Hide number now. Repeat and wait ten seconds. Check a voice and video prompt for a bold name. Cancel both. |
+| T16 · Sticker time | Timing inconsistent | Watch static and animated stickers untouched for five seconds. Touch to reveal and wait again. Check a newly sent sticker in Saved and scroll away and back. |
+| T27, T28 · Themes | Remaining glass and separate preset | Search for Glass and blur effects. Check Browse Themes. Cancel once. Confirm off, verify Dark Blue after restart and inspect folders, bottom bar, profile, QR, menus and spoiler coverage. Re-enable and check the theme. If already off in Alpha 8, turn on and off once to test the new transition. |
+| T29–T31 · Stars | Flicker on return and oversized star | Star a test item. Open its source and go Back. Pin five across categories, reject the sixth, unpin and retry. Check restart, account isolation, edits and deleted items. |
+| T37 · Private tools | Pending | Turn Private chat tools off. Check Copy Photo from a private chat and a separate viewer entry. Re-enable and retest. Protected items must stay restricted. |
+| T26 · Launch | Owner reports 5–6 seconds from Recents | Repeat dismissal and relaunch under comparable conditions. Record time to first frame and to usable Chats. Check account delivery and a new login when available. |
+| T01 · Main Chats swipe | Still fails | Deferred by owner to optimization. No main-list touch changes in this batch. |
+| T06, T34–T36 | Passed on Alpha 8 | Spot-check group ID, static photos, search and export. T17 still needs live Stories. |
+
+Keep larger Starred photo previews in the backlog. Report pass, fail or skip by ID without personal data.
+
+## Alpha 8
 
 **Installed in place on OnePlus 12. Device tests pending.** Private ARM64 debug build from f0411a24b. Offline `assembleAfatDebug` passed. All 75 JVM tests passed. The UI check found 23 search destinations and four launcher foreground mappings. Verified signer continuity, ABI, branding, resources, export components, native libraries and all 21 changed build inputs. Android reported 0.1.0-alpha.8 on 17 December 2026 at 17:34 IST. The installed APK SHA-256 matched the verified artifact. First launch left to the owner for T01 and T32.
 
@@ -35,12 +58,12 @@ Report once with passed, failed and skipped IDs. For a failure give the step, wh
 | --- | --- | --- |
 | T32 · First boot and hint | Pending | After adding a second account expect a one-time swipe hint. Cold-launch with two accounts and immediately switch without first holding Profile. Check icon flicker, reversal, account order and T01. |
 | T33 · Navigation | Pending | Test stock, separate circle and left Saved or Starred shortcuts after restarting. Check the first and last tabs at large font sizes, Chats swipes, long press and back. Verify Contacts remains available in the Chats menu. |
-| T34 · Photos | Pending | Hold a channel still photo and a link preview. Check download and transition to viewer. Hold inside the photo for Copy and Edit when available. Check paste, editor cancellation, pinch, pan, exit, video, GIF and protected content. |
-| T35 · Discoverability and sizing | Pending | Search for phone, calls, voice, glass, profile, sticker, message menu, photo and private tools. Tap results. Check wrapping at large font sizes, every launcher preview and actual launcher icons. |
-| T36 · Background export | Pending | Check the seven local dates, default Downloads/YGram and custom picker, filename, Home, notification progress and cancellation. Cancel early and during copy. Check for zero-byte files in both locations and test the downloaded HTML, JSON and media. |
+| T34 · Photos | Passed | Hold a channel still photo and a link preview. Check download and transition to viewer. Hold inside the photo for Copy and Edit when available. Check paste, editor cancellation, pinch, pan, exit, video, GIF and protected content. |
+| T35 · Discoverability and sizing | Passed | Search for phone, calls, voice, glass, profile, sticker, message menu, photo and private tools. Tap results. Check wrapping at large font sizes, every launcher preview and actual launcher icons. |
+| T36 · Background export | Passed | Check the seven local dates, default Downloads/YGram and custom picker, filename, Home, notification progress and cancellation. Cancel early and during copy. Check for zero-byte files in both locations and test the downloaded HTML, JSON and media. |
 | T37 · Private content | Pending | In an ordinary private group and channel with saving permitted, test text selection, photo copy and export with Private chat tools on and off. Test protected, secret and expiring items separately. Record where a denial occurs without collecting content. |
 
-## Follow-up after Alpha 8
+## Alpha 7 feedback carried into Alpha 9
 
 - Reproduce T26 after removing the app from Recents. Compare launch timing and scrolling with glass enabled and disabled.
 - Complete T27–T28 across the remaining translucent controls. Keep Themes searchable and support cancelling the restart.
@@ -116,10 +139,10 @@ Report once using test IDs. State which tests passed, failed or were skipped. In
 
 | Test | Build | Finding | Fix revision | Retest |
 | --- | --- | --- | --- | --- |
-| T01 | Alpha 3 | Main Chats swipe unresponsive on first launch. Cause unconfirmed. | Alpha 6 isolates the new gesture to Profile | Pending |
+| T01 | Alpha 3 | Main Chats swipe unresponsive on first launch. Cause unconfirmed. | Still reproduced on Alpha 8 | Deferred to optimization |
 | T03 | Alpha 6 | Smooth once active. First swipe needed a manual switch, icons blinked. | Touch-time eligibility, hint and reduced avatar crossfade | Retest |
 | T04 | Alpha 6 | Section retention works. Transition felt static. | Fade over content only | Retest |
-| T06 | Alpha 6 | Group ID placement awkward. | Separate native row | Retest |
+| T06 | Alpha 6 | Group ID placement awkward. | Separate native row | Passed on Alpha 8 |
 | T10, T18 | Alpha 6 | Private copy and export denied in some chats. General export works. | Check ordinary membership separately from explicit restrictions | T37 pending |
 | T12 | Alpha 6 | Menu worked. Oversized launcher previews, truncated settings and missing search. | Inset foreground, supporting text and indexed options | Retest |
 | T16 | Alpha 6 | Two seconds too brief. | Final preference is five seconds | Retest |
@@ -134,7 +157,7 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 ### Next · Stabilization
 
 - [ ] Record the OnePlus report above, reproduce failures and link each fix to a test ID and commit.
-- [ ] Repeat failed tests and T01–T04 after fixes. Complete pending engineering checks.
+- [ ] Repeat failed tests and T02–T04 after fixes. Return to T01 during optimization. Complete pending engineering checks.
 
 ### Activity
 
@@ -161,5 +184,5 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 
 - **Plus Messenger.** #68 select all chats within a folder in Telegram's existing menu and #70 a member's messages and media in the group.
 - **Productivity.** #43–47 calculator, unit, timezone and currency conversion and comma after mentions. #13 repeat and #16 hide keyboard on scroll remain deferred.
-- **Privacy review.** Ghost mode remains a research topic only. Preserve read, typing and online status, content expiry and sponsored messages under [Telegram's API terms](https://core.telegram.org/api/terms).
+- **Privacy review.** Exclude ghost mode from implementation. Preserve read, typing and online status, content expiry and sponsored messages under [Telegram's API terms](https://core.telegram.org/api/terms).
 - **Open decisions.** #49 admin shortcuts undecided, #53 seek duration unselected, #56 already supported. Part 3 exploration is deferred. Other declined options stay out.

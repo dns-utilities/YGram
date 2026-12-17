@@ -5,6 +5,23 @@ $ui = "$root/java/org/telegram/ui"
 $settings = Get-Content -Raw "$ui/ProfileActivity.java"
 $theme = Get-Content -Raw "$ui/ThemeActivity.java"
 $privacy = Get-Content -Raw "$ui/PrivacySettingsActivity.java"
+# The tab title and click handler alone cannot redirect a gesture. Both paths use the pager factory.
+$tabs = Get-Content -Raw "$ui/MainTabsActivity.java"
+$factoryStart = $tabs.IndexOf('protected BaseFragment createBaseFragmentAt(')
+$factoryEnd = $tabs.IndexOf('return new NewsActivity();', $factoryStart)
+if ($factoryEnd -le $factoryStart) {throw 'Check the stock News route after upstream changes.'}
+$factory = $tabs.Substring($factoryStart, $factoryEnd - $factoryStart)
+if ($factory -notmatch '(?s)leftShortcut == 1.+?return new ChatActivity\(' -or
+    $factory -notmatch '(?s)leftShortcut == 2.+?return new org.telegram.ui.ygram.StarredMessagesActivity\(' -or
+    $tabs.Contains('index == INDEX_NEWS && leftShortcut != 0')) {
+    throw 'Saved and Starred must both resolve in the pager, including on swipes.'
+}
+if ($tabs -notmatch 'veil.setBounds\(0, 0, root.getWidth\(\), root.getHeight\(\)\)' -or
+    $tabs -notmatch 'tabsView.circularProfile && !callsTabShown' -or
+    $theme -match 'classicRow' -or
+    $settings -notmatch 'YGramGlass\).*"glassRow".*THEME_TYPE_THEMES_BROWSER') {
+    throw 'Check account transition bounds, detached Profile and the Themes destination.'
+}
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }
 $ids = @{}

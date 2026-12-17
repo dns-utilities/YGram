@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.9 · Unreleased
+
+- Choose Default, Saved or Starred on the Bottom bar slider in Chat Settings. After restarting, tapping and swiping use the same page. The shortcut opens full-screen and Back returns to Chats.
+- Account switching covers the bottom bar. With Separate Profile on, the selection shrinks and arcs between Settings and Profile as you drag. The standard layout keeps its original selection animation.
+- Use Hide number now on your own profile after revealing the number. Call confirmation renders the name in bold.
+- Sticker timestamps use a five-second inactivity deadline. A redraw or rebind of the same message no longer starts a fresh timer.
+- Find Glass and blur effects in Browse Themes. Confirm a restart to turn it off and apply Dark Blue, or turn it back on. The separate preset is gone. Power-saving preferences remain independent.
+- Starred Messages retains the current page during refresh. Hold a row to pin or unpin it. Up to five stars per account stay above other messages across all categories. A small ordinary star replaces the Premium animation.
+- Startup skips unnecessary controller initialization for empty secondary slots. Actual launch-time improvement still needs measurement.
+- Copy Photo now checks the private tools preference even when the viewer opens outside a chat. See the [privacy review](docs/PRIVACY_REVIEW.md).
+
 ## 0.1.0-alpha.8 · Unreleased
 
 - Profile swipe eligibility is checked at touch time. A one-time hint explains switching with multiple accounts. A short fade covers the content while the account changes.
@@ -17,15 +28,15 @@ The following guide covers the changes in this fork relative to its pinned Andro
 | Area | What changes | Where to find it |
 | --- | --- | --- |
 | Accounts | Swipe up or down on Profile to cycle accounts in menu order. Keep the equivalent main section when possible. Tap and hold still opens Telegram’s account menu. | Bottom bar |
-| Navigation | Choose a separate Profile circle and replace the left slot with a shortcut. Contacts remains in the Chats menu. | Chat Settings → Separate Profile and Left shortcut |
-| Appearance | Disable shared glass and blur effects, keep power-saving choices, or apply the flat Dark Blue preset. | Chat Settings → Glass and blur effects or Apply Classic Night Blue |
+| Navigation | Choose a separate Profile circle and replace the left slot with a shortcut. Contacts remains in the Chats menu. | Chat Settings → Bottom bar |
+| Appearance | Disable glass and switch to Dark Blue with a confirmed restart. | Browse Themes → Glass and blur effects |
 | Profile privacy | Reveal your number for ten seconds on your device. Server privacy rules stay unchanged. | Privacy and Security → Hide my phone number |
 | Identity | Copy a user, group or channel ID. Supergroups and channels use the signed Bot API form. | Profile details |
 | Calls | Ask for confirmation before an outgoing voice or video call. | Privacy and Security → Ask before calling |
 | Voice recording | Release the microphone into Telegram’s playable draft, then resume, discard or send. | Chat Settings → Review voice messages |
 | Playback | Pause voice notes and non-floating round videos on leaving the app. Stop sequential voice playback separately. | Chat Settings → Pause in background and Stop voice autoplay |
 | Message shortcuts | Send an eligible message or album to your own Saved Messages, select text, copy a downloaded photo or star the original. Choose which actions appear. | Chat Settings → Message menu |
-| Personal organization | Keep references on this device, grouped by account. Hold a starred row to move it to a category. Live previews require access to the original. Logout clears local stars. | Chats → ⋮ → Starred Messages |
+| Personal organization | Keep references on this device, grouped by account. Hold a starred row to categorize it or pin it. Each account can pin five. Live previews require access to the original. Logout clears local stars. | Chats → ⋮ → Starred Messages |
 | Photos | Expand still photo previews with a hold. Copy a downloaded image or use the viewer’s existing pencil action when the chat permits it. | Photo viewer and Chat Settings → Experimental |
 | Message appearance | Show seconds in message times, change sticker size from 60% to 110%, reveal fading sticker times by touch and prevent accidental greeting sends. | Chat Settings |
 | Downloads | See a percentage alongside transferred bytes where space allows. | Document and video message rows |

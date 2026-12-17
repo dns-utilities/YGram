@@ -1,5 +1,15 @@
 # Test and verification gates
 
+## Alpha 9 regression gates
+
+Use the [OnePlus order](ROADMAP.md#oneplus-test-order-for-alpha-9). Keep the device signed in. Start with the left shortcut, verify tap and swipe produce the same screen, then repeat with separate Profile off. Save and discard a harmless draft in Saved Messages. Open and close Starred repeatedly. Check that the composer, account identity and current section remain correct on cancellation and Back.
+
+- The fast JVM suite covers timer deadlines, message identity and pin ordering. The UI script checks source wiring, including the gesture destination, overlay, Themes link and removed preset. Matching these checks does not prove touch dispatch or animation quality.
+- Before installing Alpha 9, read-only Android counters for the most recent five launcher cold starts were 1907, 1394, 1680, 1387 and 1595 ms. Median 1595 ms. The history can include different builds. This measures first frames only. The owner observed up to six seconds to usable Chats after dismissal from Recents. Compare both measurements on the same build before closing T26.
+- Verify glass off from both theme states. Cancel once without changing colors. Confirm and verify task restart, selected account, tabs, folder strip, QR controls, menus and protected previews. Repeat with power saving active. Check contrast in a custom theme and confirm that restoring glass preserves a different theme chosen while flat.
+- Check five pins in different categories. Reject a sixth, free a slot by unstarring, and repeat after restart. Delete one source and edit a second while away from the list. Verify other previews stay steady. Check private photo copy from an independently opened viewer with the experimental switch off.
+- T01 is deferred to the optimization pass. Measure same-device frame timing and retained memory over repeated tab changes before claiming a performance or leak fix.
+
 ## Alpha 8 regression gates
 
 Run `./scripts/verify-ygram-ui.ps1` alongside the JVM tests. The script checks the presence of search destinations and inset launcher aliases. Use T32–T37 in the [tracker](ROADMAP.md) for actual interactions. T17 needs an account with Stories. Keep it open until available.

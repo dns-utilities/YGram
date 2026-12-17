@@ -19,7 +19,11 @@
 | Message shortcuts | ChatActivity, MessageTools, ChatOptionsSheet | Preserve Telegram action eligibility. Forward only within the same account. Use provider URIs for photos. |
 | Chat export | ChatActivity, ChatExport, ExportService, ExportDefaults, ChatArchive | Validate dates, MediaStore pending publication, SAF cleanup, foreground cancellation, notifications, current account and permission checks. |
 | Settings discovery | ProfileActivity.SearchAdapter, ThemeActivity, PrivacySettingsActivity | Verify unique result IDs and destination fields with scripts/verify-ygram-ui.ps1. Check nested actions and large text. |
-| Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity | Test stock, Saved, Starred and circular Profile configurations after restart, with News and Calls enabled or disabled. |
+| Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity, ThemeActivity | Test taps, swipes, Back and the composer after changing the slider. Check circular Profile separately with Settings and Calls. |
+| Flat theme | ThemeActivity, GlassEngine, BlurredBackgroundDrawable, StrokeDrawable, QrGlass, QrShareView, RimPainter | Confirm restart, opaque folder strip and tab bar, QR controls, power saving and unchanged spoiler protection. |
+| Sticker fade | ChatMessageCell, StickerTimer | Check the monotonic deadline on rebind, recycling, touch, hover and send completion. |
+| Pins and previews | StarRef, Stars, StarredMessagesActivity | Five per owner across categories. Keep page-scoped previews in memory only, remove stale rows and check access on refresh. |
+| Cold launch | ApplicationLoader, ConnectionsManager, YGramOption | Initialize all active accounts, the selected slot and slot zero for push. Test fresh login and network handoff. |
 | Static photo holds | PhotoViewer, ChatActivity, MessageTools | Check eligibility, zoom and pan cancellation, native editor and content URI paste. Preserve moving media controls. |
 | Account separation | ContactsController, res/xml/auth.xml, auth_menu.xml, sync_contacts.xml, account_type.xml | Verify sync and coexistence with Telegram |
 | Intent icons | Shared AndroidManifest.xml | Intent filters inherit the installed app's icon |

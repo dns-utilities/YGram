@@ -100,4 +100,8 @@
     <string name="YGramNothingStarred">Nothing starred</string>
     <string name="YGramEmptyCategory">Nothing starred in this category</string>
     <string name="YGramChooseAll">Choose All to see stars in other categories.</string>
+    <string name="YGramComposeSaved">Add a saved message</string>
+    <string name="YGramNoSaved">No saved messages yet</string>
+    <string name="YGramLayoutRestartInfo">Restart YGram to apply the new bottom bar layout?</string>
+    <string name="YGramRestartInfo">Restart YGram now? Your accounts will stay signed in.</string>
 </resources>

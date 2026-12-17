@@ -1288,32 +1288,26 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(
                         position == previewHoldRow ? YGramOption.PREVIEW_HOLD : YGramOption.PRIVATE_TOOLS));
             } else if (position == circleRow) {
-                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CIRCLE_PROFILE));
+                org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramCircle, R.string.YGramLayoutRestartInfo,
+                        () -> SharedConfig.toggleYGramOption(YGramOption.CIRCLE_PROFILE));
             } else if (position == glassRow) {
                 boolean disabling = !YGramOption.FLAT.enabled();
-                showDialog(new AlertDialog.Builder(context, getResourceProvider())
-                        .setTitle(context.getString(R.string.YGramGlass))
-                        .setMessage(context.getString(disabling ? R.string.YGramFlatRestartInfo : R.string.YGramGlassRestartInfo))
-                        .setNegativeButton(getString(R.string.Cancel), null)
-                        .setPositiveButton(context.getString(R.string.YGramRestart), (dialog, which) -> {
-                            android.app.Activity activity = getParentActivity();
-                            if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                                    || YGramOption.FLAT.enabled() == disabling) return;
-                            android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
-                            Theme.ThemeInfo blue = Theme.getTheme("Dark Blue");
-                            if (disabling && blue != null) {
-                                prefs.edit().putString("ygram_theme_before_flat", Theme.getCurrentTheme().getKey()).apply();
-                                Theme.applyTheme(blue);
-                            } else if (!disabling) {
-                                Theme.ThemeInfo previous = Theme.getTheme(prefs.getString("ygram_theme_before_flat", ""));
-                                if (previous != null && Theme.getCurrentTheme() == blue) Theme.applyTheme(previous);
-                                prefs.edit().remove("ygram_theme_before_flat").apply();
-                            }
-                            SharedConfig.toggleYGramOption(YGramOption.FLAT);
-                            org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
-                            activity.startActivity(android.content.Intent.makeRestartActivityTask(
-                                    new android.content.ComponentName(activity, LaunchActivity.class)));
-                        }).create());
+                org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramGlass,
+                        disabling ? R.string.YGramFlatRestartInfo : R.string.YGramGlassRestartInfo, () -> {
+                    if (YGramOption.FLAT.enabled() == disabling) return;
+                    android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+                    Theme.ThemeInfo blue = Theme.getTheme("Dark Blue");
+                    if (disabling && blue != null) {
+                        prefs.edit().putString("ygram_theme_before_flat", Theme.getCurrentTheme().getKey()).apply();
+                        Theme.applyTheme(blue);
+                    } else if (!disabling) {
+                        Theme.ThemeInfo previous = Theme.getTheme(prefs.getString("ygram_theme_before_flat", ""));
+                        if (previous != null && Theme.getCurrentTheme() == blue) Theme.applyTheme(previous);
+                        prefs.edit().remove("ygram_theme_before_flat").apply();
+                    }
+                    SharedConfig.toggleYGramOption(YGramOption.FLAT);
+                    org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+                });
             } else if (position == confirmVoiceRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CONFIRM_VOICE));
             } else if (position == hideStoriesRow) {
@@ -2688,10 +2682,23 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 case TYPE_BOTTOM_BAR: {
                     org.telegram.ui.Components.SlideChooseView slider = (org.telegram.ui.Components.SlideChooseView) holder.itemView;
                     android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
-                    slider.setOptions(prefs.getInt("ygram_left_shortcut", 0), mContext.getString(R.string.YGramStandard),
-                            mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort));
+                    String[] choices = {mContext.getString(R.string.YGramStandard),
+                            mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort)};
+                    slider.setOptions(prefs.getInt("ygram_left_shortcut", 0), choices);
                     slider.setContentDescription(mContext.getString(R.string.YGramLeft));
-                    slider.setCallback(index -> prefs.edit().putInt("ygram_left_shortcut", index).apply());
+                    slider.setCallback(new org.telegram.ui.Components.SlideChooseView.Callback() {
+                        @Override public void onOptionSelected(int index) {}
+
+                        @Override public void onSelectionFinished(int index, boolean cancelled) {
+                            int current = prefs.getInt("ygram_left_shortcut", 0);
+                            if (current == index) return;
+                            slider.setOptions(current, choices);
+                            if (cancelled) return;
+                            org.telegram.ui.ygram.RestartPrompt.show(ThemeActivity.this, R.string.YGramBar,
+                                    R.string.YGramLayoutRestartInfo,
+                                    () -> prefs.edit().putInt("ygram_left_shortcut", index).apply());
+                        }
+                    });
                     break;
                 }
                 case TYPE_TEXT_SETTING: {

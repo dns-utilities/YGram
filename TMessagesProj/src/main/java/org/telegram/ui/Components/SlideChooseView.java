@@ -81,6 +81,7 @@ public class SlideChooseView extends View {
             @Override
             protected void setProgress(int progress) {
                 setOption(progress);
+                if (callback != null) callback.onSelectionFinished(selectedIndex, false);
             }
 
             @Override
@@ -188,6 +189,7 @@ public class SlideChooseView extends View {
             }
             if (callback != null) {
                 callback.onTouchEnd();
+                callback.onSelectionFinished(selectedIndex, event.getAction() == MotionEvent.ACTION_CANCEL);
             }
             startMoving = false;
             moving = false;
@@ -314,6 +316,9 @@ public class SlideChooseView extends View {
 
     public interface Callback {
         void onOptionSelected(int index);
+
+        /** Once per gesture or accessibility adjustment, independent of live drag previews. */
+        default void onSelectionFinished(int index, boolean cancelled) {}
 
         default void onTouchEnd() {
 

@@ -286,6 +286,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                 } else if (id == 2) {
                     presentSettingFragment(new LogoutActivity());
+                } else if (id == 3 && YGramOption.available()) {
+                    org.telegram.ui.ygram.RestartPrompt.show(SettingsActivity.this, R.string.YGramRestart,
+                            R.string.YGramRestartInfo, null);
                 }
             }
         });
@@ -318,6 +321,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
+        if (YGramOption.available()) {
+            otherItem.addSubItem(3, R.drawable.msg_reset, context.getString(R.string.YGramRestart));
+        }
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
 
         search = new ProfileActivity.SearchAdapter(this, context) {

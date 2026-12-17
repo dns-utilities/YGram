@@ -509,9 +509,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkUnreadCount(false);
         if (switchedSection != null) {
             switchedSection = null;
-            // Never hide the pager or change its gesture state. Animate only the new content.
-            viewPager.setTranslationY(dp(6));
-            viewPager.animate().translationY(0).setDuration(210).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
         }
         return contentView;
     }
@@ -738,38 +735,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // Carry only the section. Never reuse a fragment, dialog ID or filter from the previous account.
         AccountSwitch.Section section = AccountSwitch.sectionAt(viewPager.getCurrentPosition(), newsTabShown, callsTabShown);
         LaunchActivity activity = (LaunchActivity) getParentActivity();
-        View root = activity.getWindow().getDecorView();
-        android.graphics.drawable.ColorDrawable veil = new android.graphics.drawable.ColorDrawable(getThemedColor(Theme.key_windowBackgroundWhite));
-        veil.setBounds(0, 0, root.getWidth(), root.getHeight());
-        veil.setAlpha(0);
-        root.getOverlay().add(veil);
         switchingBySwipe = true;
-        android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(0, 255);
-        fade.setDuration(90);
-        fade.addUpdateListener(a -> veil.setAlpha((int) a.getAnimatedValue()));
-        fade.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator animation) {
-                switchingBySwipe = false;
-                if (!canSwitchAccount() || !UserConfig.isValidAccount(account)) {
-                    root.getOverlay().remove(veil);
-                    return;
-                }
-                activity.switchToAccount(account, true, unused -> {
-                    MainTabsActivity next = new MainTabsActivity();
-                    next.switchedSection = section;
-                    return next;
-                });
-                android.animation.ObjectAnimator reveal = android.animation.ObjectAnimator.ofInt(veil, "alpha", 255, 0);
-                reveal.setDuration(190);
-                reveal.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator animation) {
-                        root.getOverlay().remove(veil);
-                    }
-                });
-                reveal.start();
-            }
-        });
-        fade.start();
+        try {
+            org.telegram.ui.ygram.AccountReveal.run(activity, tabs[INDEX_PROFILE], () ->
+                    activity.switchToAccount(account, true, unused -> {
+                        MainTabsActivity next = new MainTabsActivity();
+                        next.switchedSection = section;
+                        return next;
+                    }));
+        } finally {
+            switchingBySwipe = false;
+        }
     }
 
     public boolean openAccountSelector(View button) {
@@ -813,7 +789,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 btn.setOnClickListener(v -> {
                     if (currentAccount == account) return;
                     o.dismiss();
-                    if (LaunchActivity.instance != null) LaunchActivity.instance.switchToAccount(account, true);
+                    button.post(() -> switchKeepingTab(account));
                 });
                 o.addView(btn, LayoutHelper.createLinear(230, 48));
             }
@@ -889,10 +865,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
             checkReplacedFragments(true);
-            if (leftShortcut == 1 && currentPosition != positionNewsOrContacts()) {
-                // The Saved Messages composer owns observers, drafts and media resources.
-                dropFragmentAtPosition(positionNewsOrContacts());
-            }
             if (currentPosition != POSITION_PROFILE) {
                 dropFragmentAtPosition(POSITION_PROFILE);
             }
@@ -976,24 +948,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     @Override
-    protected int getPageBottomInset(int position) {
-        // Saved needs composer clearance. Starred scrolls under the bar like Contacts.
-        return leftShortcut == 1 && position == positionNewsOrContacts() && !tabletLayout
-                ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
-    }
-
-    @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (position == positionNewsOrContacts()) {
             // Clicks and drags both resolve the actual page here. Do not create News behind a shortcut.
             if (leftShortcut == 1) {
-                Bundle saved = new Bundle();
-                saved.putLong("user_id", getUserConfig().getClientUserId());
-                return new ChatActivity(saved) {
-                    @Override public boolean finishFragment(boolean animated) {
-                        return returnFromShortcut();
-                    }
-                };
+                return new org.telegram.ui.ygram.SavedMessagesTab();
             }
             if (leftShortcut == 2) {
                 return new org.telegram.ui.ygram.StarredMessagesActivity.Tab() {
@@ -1104,8 +1063,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
         final BaseFragment fragment = getCurrentVisibleFragment();
         if (leftShortcut != 0 && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
-            // Leave reply swipes in Saved Messages alone except at the navigation edge.
-            return forward && (leftShortcut == 2 || ev != null && ev.getX() < dp(24));
+            return forward;
         }
         if (fragment instanceof TabFragmentDelegate) {
             final TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
@@ -1361,10 +1319,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
-        if (leftShortcut == 1) {
-            // Avoid dimming the Saved composer. Starred uses the same footer fade as Contacts.
-            alpha *= 1f - viewPager.getPositionVisibility(positionNewsOrContacts());
-        }
         if (tabletLayout) {
             alpha = 0.0f;
         }

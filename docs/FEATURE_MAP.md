@@ -20,6 +20,12 @@
 | Chat export | ChatActivity, ChatExport, ExportService, ExportDefaults, ChatArchive | Validate dates, MediaStore pending publication, SAF cleanup, foreground cancellation, notifications, current account and permission checks. |
 | Settings discovery | ProfileActivity.SearchAdapter, ThemeActivity, PrivacySettingsActivity | Verify unique result IDs and destination fields with scripts/verify-ygram-ui.ps1. Check nested actions and large text. |
 | Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity, ThemeActivity | Test taps, swipes, Back and the composer after changing the slider. Check circular Profile separately with Settings and Calls. Keep the bar visible. Saved and Starred use TabFragmentDelegate with the native footer fade and scrollable list padding. |
+| Sticker transfer | StickersAlert, ui/ygram/wa, AndroidManifest | Adapted XGram WebP, storage and provider code. Check the WhatsApp read permission, target package, bounded pack index, cancellation and file validation. |
+| Cutout | PhotoViewer, Cutout | Telegram's existing ML Kit subject model. Local threshold preview and separate PNG. Preserve protected content gates and pencil tap. |
+| GIF sticker | ChatActivity, WebmEncoder, GifSticker, UserConfig | VP9 conversion, upload to self, create or append to an account-owned set and confirm send separately. Clear pack references at logout. |
+| Photo deletion | ChatActivity, PhotoTimer, UserConfig, MainTabsActivity | Explicit owner-only timer keyed by account, dialog and message. On resume restore timers for that account. Request deletion using Telegram's normal message controller. |
+| Removed Users | ChatEditActivity, ChatUsersActivity, UnbanSelection | TYPE_BANNED maps to kicked peers. Keep TYPE_KICKED permission exceptions separate. Recheck rights and stop on failure. |
+| Filters and categories | DialogsActivity, FilterTabsView, CategoryStrip, ThemeActivity, ProfileActivity, ExportFilter | Optional folder tags, Saved sidebar gesture and Settings search. Export criteria run before attachment work. |
 | Saved reader | SavedMessagesTab, SavedHistory, MessagesController, ChatMessageCell | Bind only the current self dialog. Check cache and server paging, changes and observer cleanup. The pencil and posts present the original ChatActivity outside the pager. |
 | Account transition | MainTabsActivity, AccountReveal, ThemeRevealView | Profile menu and swipes preserve section only. Check window coverage, cancellation, secure-window fallback and removal of the temporary image. |
 | Layout restarts | SettingsActivity, ThemeActivity, SlideChooseView, RestartPrompt | Manual restart in Settings overflow. Only confirmation commits Glass, Separate Profile or left shortcut changes. Preserve other sliders' live callbacks. |
@@ -33,6 +39,12 @@
 | Credentials and ABI | gradle/ygram.gradle, TMessagesProj/build.gradle, BuildVars, regular app Firebase placeholder | Reject partial inputs, inspect APK ABI and check token delivery privately |
 | Push privacy | BuildVars, GcmPushListenerService, PushListenerController | Logging defaults off. Keep tokens, decryption keys and payloads out of diagnostics even when enabled. |
 | Build and QA | scripts, gradlew.bat, .github/workflows/validation.yml | Wrapper checksum, unit tests, signed ARM64 APK and digest |
+
+## Sticker transfer source and boundaries
+
+The four XgramWa files in ui/ygram/wa are adapted from [XGram at bfa5941195](https://github.com/fahadalijaved/XGram/tree/bfa5941195fb956d616e69ae20e9d8e51c9df7a9/app/src/main/java/com/fahadali/xgram/wastickers), retaining the GPL notices. PackExport uses Telegram's FileLoader, RLottieNative and AnimatedFileDrawable. The provider exposes a bounded, device-wide index of explicitly exported sticker packs to apps holding the WhatsApp sticker read permission. The target chooser controls the launch intent. Pack files remain available after account changes so WhatsApp can read them. No chats or contact lists are exported through this provider.
+
+See the [WhatsApp Android sticker contract](https://github.com/WhatsApp/stickers/blob/main/Android/README.md) and [Telegram video sticker specifications](https://core.telegram.org/api/stickers). A GIF sticker pack can be shared. Sending a sticker in the chat requires separate confirmation.
 
 Keep the upstream protocol version fields separate from the YGram display version. Official-only passkeys and Firebase phone number verification are disabled per upstream's fork guidance. Standard Telegram login and FCM require owner testing. Standalone, Huawei and HockeyApp distributions remain outside the supported YGram target.
 

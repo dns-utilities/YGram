@@ -13,11 +13,27 @@
 | 1F · 0.1.0-alpha.9.1 | Profile swipe dispatch, persistent shortcut bar and Starred empty state |
 | 1F · 0.1.0-alpha.9.2 | Starred bottom-bar backdrop and last-row clearance |
 | 1G · 0.1.0-alpha.10 | Saved reader, account reveal and confirmed restarts |
+| 1G · 0.1.0-alpha.10.1 | Media tools, filtered export, chat categories, folder tags and bulk unban |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 10
+## Active batch · Alpha 10.1
+
+Pre-Activity work on feat/alpha10-tools. Code bcd1eb5a2 and 1e8aa378e. The owner reported Alpha 10 looked good initially. Keep the unconfirmed T38–T40 checks open. Activity and bot bulk actions remain separate.
+
+| ID | OnePlus acceptance checks |
+| --- | --- |
+| T41 | Open regular, animated and video packs via a sticker and via the sticker picker. Check target selection with one or both WhatsApp variants, name, publisher, progress, cancel and acceptance of split parts. |
+| T42 | Remove background from an ordinary downloaded photo, then from a local photo by holding the editor pencil. Change tolerance. Check the PNG transparency and the unchanged original. Check missing model and protected media. |
+| T43 | In a disposable test group and channel, try Delete after on your own sent photo. Check cancellation, 10 and 30 second requests, delayed restart, permission loss and account isolation. Verify from another client. Never assume confidentiality. |
+| T44 | Try a downloaded GIF you own. Confirm pack creation once, cancel sending, add another GIF and confirm both land in the same pack. Check duration, sound, size, permission failures and account switching. |
+| T45 | Toggle Folder tags. Check hit areas, unread badges, editing, bottom tabs, RTL, large text and stock swiping with tags off. |
+| T46 | Export selected IDs and usernames with text or caption filters. Compare HTML, JSON and media contents. Test blank and invalid inputs. |
+| T47 | In a disposable admin test group check both routes to Removed Users, manual selection, Select all, deselect, cancel, permissions and partial failure. Check no invites are sent. |
+| T48 | Check Saved Chats and Posts, Starred Chats, category filters and source navigation. Test Saved sidebar swipe on/off with its button intact. Verify News on eligible accounts, default fallback otherwise, and compare with T32–T33a. |
+
+## Alpha 10
 
 - [x] T33a owner confirmed the Starred backdrop fix on Alpha 9.2. The matching issue on Saved is tracked as T38. Retain the populated, reverse-drag and separate Profile regression cases below.
 - [ ] T38 · Choose Saved as the left shortcut. Tap and swipe in from Chats. Check the shadow, last post clearance, empty state, scrolling and Back. The pencil opens the normal self chat with the composer. A post opens its original. Check return, a draft, a new save, an edit and a deletion.
@@ -201,6 +217,10 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 
 - [ ] Record the OnePlus report above, reproduce failures and link each fix to a test ID and commit.
 - [ ] Repeat failed tests and T02–T04 after fixes. Return to T01 during optimization. Complete pending engineering checks.
+
+### Assistant feasibility · backlog only
+
+- [ ] Assess a user-invoked assistant for settings help and summaries of up to 100 messages in an explicitly chosen chat. Explore local inference and user-provided provider keys separately. A cloud API would transmit the selected context off device. Require owner approval for provider, costs, credential storage, consent, retention and review against Telegram terms before enabling any integration. Keep protected and expiring content out. No impersonation, hidden automation or unattended account actions. No keys, provider SDKs or chat indexing in Alpha 10.1.
 
 ### Activity
 

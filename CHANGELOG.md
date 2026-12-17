@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-alpha.10.1 · Unreleased
+
+- Send a compatible sticker set to WhatsApp or WhatsApp Business from its pack menu. Choose the name and publisher before conversion.
+- Remove a photo background on device, adjust the edge threshold and save a transparent PNG. Hold the editor pencil for a local photo or use the menu on an eligible received photo.
+- Convert up to three seconds of a downloaded GIF to a video sticker. Confirm adding it to a shareable account pack and choose whether to send it.
+- Request deletion of your own group or channel photo after a delay. The timer starts when confirmed. Deletion may run late or fail. Copies can remain.
+- Tap folder tags to filter chats. Change the Saved sidebar swipe independently. Choose News where available, Saved or Starred for the left shortcut.
+- Browse Saved and Starred by chat, keep Saved Posts available, and filter Starred by category.
+- Filter exports by sender, text or caption. Select several removed users and confirm unbanning them together.
+
 ## 0.1.0-alpha.10 · Unreleased
 
 - Read Saved Messages as a feed with the same bottom bar and shadow as Starred. Tap a post to open it in the chat, or use the pencil to write a new message.

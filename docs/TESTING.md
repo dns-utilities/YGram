@@ -1,5 +1,16 @@
 # Test and verification gates
 
+## Alpha 10.1 pre-Activity checks
+
+Use [T41–T48 in the tracker](ROADMAP.md#active-batch--alpha-101) as the acceptance checklist. Keep Telegram and WhatsApp account actions on a disposable fixture with owner approval. Avoid using real member lists for destructive testing.
+
+- Compare an export with no filters against a known test fixture. Then use two usernames or numeric IDs separated by commas. Combine them with a case-insensitive substring and try a wildcard such as `release*ready`. Check both message bodies and captions. A question mark covers one UTF-16 unit. An empty sender token must fail closed. Verify excluded attachments are absent. These are local filters over the existing date and topic range. They do not reduce the number of history pages fetched.
+- Use 3, 30 and 31 compatible stickers. Check subpack counts, tray icon, transparent edges and cancellation. Verify denied provider reads from an unrelated app. Test missing WhatsApp, Business alone and both installed. Inspect TGS and WebM motion on the target.
+- For GIFs, test a clip over 3 seconds, a short clip, a missing file, a revoked pack and cancellation. Verify that rejecting the last send dialog leaves the created sticker in the pack without sending a message.
+- For a photo timer check cancellation before the deadline and restart before and after the deadline. Relaunch into the originating account. Check revocation from a second client. A local disappearance is insufficient proof of deletion. Keep the original private chat view-once behavior unchanged.
+- Exercise large Removed Users lists and deselect individual rows after Select all. Check cancellation before confirmation, cancellation during execution and permission loss. Requests already accepted by Telegram cannot be undone by cancelling the rest.
+- Compare repeated screen opens, memory after closing and dropped frames with Alpha 10. Test device orientation, TalkBack, reduced motion and large text.
+
 ## Alpha 10 readers, account reveal and restart
 
 1. **T38** Compare Saved with the same account in Telegram's ordinary Saved Messages chat. Check long text, links, photos, forwarded items and different dates. Scroll past the first page, rotate, then return from a post. The reader should have no keyboard, reply gesture or send control. Use the floating pencil to open the full chat and try a disposable draft. Test offline retry, an empty account and deletion. Compare the bar and last row with Starred in glass and flat modes.

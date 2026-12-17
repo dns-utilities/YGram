@@ -70,6 +70,23 @@ if ($stars -notmatch 'class Tab extends StarredMessagesActivity implements MainT
     $stars -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
     throw 'Check the Starred list backdrop, native footer fade and last-row clearance.'
 }
+$export = Get-Content -Raw "$ui/ygram/ChatExport.java"
+$manifest = Get-Content -Raw "$root/AndroidManifest.xml"
+$chat = Get-Content -Raw "$ui/ChatActivity.java"
+$users = Get-Content -Raw "$ui/ChatUsersActivity.java"
+if (!$saved.Contains('setSavedDialog(chats.get(index).dialogId)') -or
+    !$stars.Contains('seen.add(ref.dialog)') -or !$stars.Contains('CategoryStrip') -or
+    !$tabs.Contains('getMessagesController().newsFeedAllowed()') -or
+    !$chat.Contains('YGramOption.SAVED_SWIPE.enabled()') -or
+    !$chat.Contains('message.canDeleteMessage(false, currentChat)') -or
+    !$users.Contains('type == TYPE_BANNED && !isCommunity && ChatObject.canBlockUsers(currentChat)')) {
+    throw 'Check native saved dialogs, categories, server News eligibility, gesture and moderation guards.'
+}
+if ($manifest -notmatch '(?s)<provider android:name="org\.telegram\.ui\.ygram\.wa\.XgramWaStickerProvider"[^>]+android:readPermission="com.whatsapp.sticker.READ"' -or
+    $export.IndexOf('if (!filter.accepts(') -lt 0 -or
+    $export.IndexOf('if (!filter.accepts(') -gt $export.IndexOf('file = attachment(')) {
+    throw 'Check WhatsApp provider access and filtering before media downloads.'
+}
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }
 $ids = @{}

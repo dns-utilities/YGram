@@ -13130,7 +13130,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 profileActivity.getMessagesController().setSavedViewAs(false);
                 Bundle args = new Bundle();
                 args.putLong("user_id", profileActivity.getUserConfig().getClientUserId());
-                profileActivity.presentFragment(new ChatActivity(args), true);
+                profileActivity.presentFragment(new ChatActivity(args), !(profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab));
             });
             o.addGap();
             o.add(R.drawable.msg_home, getString(R.string.AddShortcut), false, true, () -> {

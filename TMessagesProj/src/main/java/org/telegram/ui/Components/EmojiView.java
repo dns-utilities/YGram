@@ -465,6 +465,8 @@ public class EmojiView extends FrameLayout implements
 
         }
 
+        default boolean canConvertGif() { return false; }
+        default void sendGifSticker(TLRPC.Document gif) {}
         default void onGifSelected(View view, Object gif, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
 
         }
@@ -704,6 +706,10 @@ public class EmojiView extends FrameLayout implements
             }
             delegate.onShowStickerSet(null, set, false);
         }
+
+        @Override
+        public boolean canConvertGif() { return delegate != null && delegate.canConvertGif(); }
+        @Override public void sendGifSticker(TLRPC.Document gif) { delegate.sendGifSticker(gif); }
 
         @Override
         public void sendGif(Object gif, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {

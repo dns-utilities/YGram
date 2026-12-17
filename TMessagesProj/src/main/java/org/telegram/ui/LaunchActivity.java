@@ -6800,6 +6800,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         return rightActionBarLayout;
     }
 
+    public org.telegram.ui.ygram.wa.PackExport pendingStickerTransfer;
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (SharedConfig.passcodeHash.length() != 0 && SharedConfig.lastPauseTime != 0) {
@@ -6827,6 +6829,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == org.telegram.ui.ygram.wa.PackExport.REQUEST) {
+            org.telegram.ui.ygram.wa.PackExport transfer = pendingStickerTransfer;
+            pendingStickerTransfer = null;
+            if (transfer != null) transfer.returned(resultCode);
+            return;
+        }
         if (GramWalletStorageAuth.onActivityResult(this, requestCode, resultCode)) return;
         if (requestCode == SCREEN_CAPTURE_REQUEST_CODE) {
             if (resultCode == Activity.RESULT_OK) {

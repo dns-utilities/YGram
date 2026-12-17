@@ -8192,6 +8192,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     info.entities = photoEntry.entities;
                     info.masks = photoEntry.stickers;
                     info.ttl = photoEntry.ttl;
+                    info.copyPhotoTimer(photoEntry);
                     info.videoEditedInfo = videoEditedInfo;
                     info.canDeleteAfter = true;
                     photos.add(info);
@@ -17019,6 +17020,18 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             @Override
+            public boolean canConvertGif() {
+                return org.telegram.messenger.ygram.YGramOption.available() && parentFragment != null
+                        && !parentFragment.isSecretChat() && !isInScheduleMode()
+                        && (parentFragment.getCurrentChat() == null || ChatObject.canSendStickers(parentFragment.getCurrentChat()));
+            }
+
+            @Override public void sendGifSticker(TLRPC.Document gif) {
+                if (canConvertGif()) org.telegram.ui.ygram.GifSticker.start(parentFragment, gif,
+                        sticker -> ChatActivityEnterView.this.onStickerSelected(sticker,null,null,null,true,true,0,0));
+            }
+
+            @Override
             public void onGifSelected(View view, Object gif, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
                 onGifSelected(view, gif, query, parent, notify, scheduleDate, scheduleRepeatPeriod, null, false);
             }
@@ -17080,6 +17093,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     info.entities = entry.entities;
                                     info.masks = entry.stickers;
                                     info.ttl = entry.ttl;
+                                    info.copyPhotoTimer(entry);
                                     info.videoEditedInfo = entry.editedInfo;
                                     info.canDeleteAfter = entry.canDeleteAfter;
                                     info.updateStickersOrder = SendMessagesHelper.checkUpdateStickersOrder(entry.caption);

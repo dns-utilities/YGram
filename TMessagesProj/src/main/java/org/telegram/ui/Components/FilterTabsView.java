@@ -183,6 +183,7 @@ public class FilterTabsView extends FrameLayout {
     private static final float TAB_COUNTER_HEIGHT = 17.333f;
 
     public void refreshTagStyle() {
+        if (blurredBackgroundDrawable != null) setBackground(useFolderTags() ? null : blurredBackgroundDrawable);
         for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
         invalidate();
     }
@@ -1313,7 +1314,8 @@ public class FilterTabsView extends FrameLayout {
     BlurredBackgroundDrawable blurredBackgroundDrawable;
 
     public void setBlurredBackground(BlurredBackgroundDrawable drawable) {
-        setBackground(blurredBackgroundDrawable = drawable);
+        blurredBackgroundDrawable = drawable;
+        setBackground(useFolderTags() ? null : drawable);
     }
 
     public void scrollToTab(Tab tab, int position) {

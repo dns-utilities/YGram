@@ -1,7 +1,6 @@
 package org.telegram.ui.ygram;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.widget.Toast;
 import org.telegram.messenger.*;
 import org.telegram.messenger.video.WebmEncoder;
@@ -12,14 +11,15 @@ import java.io.File;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Telegram allocates the pack ID. Remember it only in the account that created it. */
+/** One-shot conversion from the GIF keyboard. The chat composer owns sending. */
 public final class GifSticker implements NotificationCenter.NotificationCenterDelegate {
-    public interface Send { void send(TLRPC.Document doc, TLRPC.TL_messages_stickerSet set); }
+    public interface Send { void send(TLRPC.Document doc); }
     private final ChatActivity chat;
     private final Activity a;
     private final int account;
     private final long user;
-    private final MessageObject gif;
+    private final TLRPC.Document gif;
+    private final long dialog;
     private final Send send;
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private AlertDialog progress;
@@ -27,34 +27,36 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
     private int request;
     private final Runnable timeout = () -> finish(true);
 
-    private GifSticker(ChatActivity chat, MessageObject gif, Send send) {
+    private GifSticker(ChatActivity chat, TLRPC.Document gif, Send send) {
         this.chat = chat;
         this.gif = gif;
+        dialog = chat.getDialogId();
         this.send = send;
         account = chat.getCurrentAccount();
         user = chat.getUserConfig().getClientUserId();
         a = chat.getParentActivity();
     }
 
-    public static void start(ChatActivity chat, MessageObject gif, Send send) {
+    public static void start(ChatActivity chat, TLRPC.Document gif, Send send) {
         GifSticker job = new GifSticker(chat,gif,send);
         if (!job.valid()) return;
         chat.showDialog(new AlertDialog.Builder(job.a,chat.getResourceProvider())
                 .setTitle(job.a.getString(R.string.YGramGifSticker)).setMessage(job.a.getString(R.string.YGramGifConfirm))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel),null)
-                .setPositiveButton(LocaleController.getString(R.string.Next),(d,w) -> job.encode()).create());
+                .setPositiveButton(LocaleController.getString(R.string.Send),(d,w) -> job.encode()).create());
     }
 
     private boolean valid() {
         return !cancelled.get() && a != null && !a.isDestroyed() && chat.getParentActivity() == a && !chat.isPaused()
-                && !gif.deleted && gif.getDialogId() == chat.getDialogId() && UserConfig.selectedAccount == account
-                && user == chat.getUserConfig().getClientUserId() && MessageTools.canKeep(gif.messageOwner);
+                && gif != null && dialog == chat.getDialogId() && UserConfig.selectedAccount == account
+                && user == chat.getUserConfig().getClientUserId() && (chat.getCurrentChat() == null || ChatObject.canSendStickers(chat.getCurrentChat()));
     }
 
     private void encode() {
         if (!valid()) return;
-        File source = FileLoader.getInstance(account).getPathToMessage(gif.messageOwner);
-        if (!source.isFile()) { Toast.makeText(a,R.string.YGramGifDownload,Toast.LENGTH_SHORT).show(); return; }
+        FileLoader loader = FileLoader.getInstance(account);
+        if (!loader.getPathToAttach(gif).isFile() && !loader.getPathToAttach(gif,true).isFile())
+            loader.loadFile(gif,"gif",FileLoader.PRIORITY_NORMAL,0);
         out = new File(a.getCacheDir(),UUID.randomUUID()+".webm");
         progress = new AlertDialog.Builder(a, chat.getResourceProvider()).setTitle(a.getString(R.string.YGramGifSticker))
                 .setMessage(LocaleController.getString(R.string.Loading))
@@ -63,8 +65,12 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
         AndroidUtilities.runOnUIThread(timeout,120000);
         new Thread(() -> {
             boolean ok = false;
-            try { ok = WebmEncoder.encodeGifSticker(source,out,account,cancelled); }
-            catch (RuntimeException | OutOfMemoryError ignored) {}
+            try {
+                File source = loader.getPathToAttach(gif), cache = loader.getPathToAttach(gif,true);
+                for (int i=0; i<160 && !cancelled.get() && !source.isFile() && !cache.isFile(); i++) Thread.sleep(250);
+                if (!cancelled.get() && (source.isFile() || cache.isFile()))
+                    ok = WebmEncoder.encodeGifSticker(source.isFile() ? source : cache,out,account,cancelled);
+            } catch (InterruptedException | RuntimeException | OutOfMemoryError ignored) {}
             boolean encoded = ok;
             AndroidUtilities.runOnUIThread(() -> {
                 if (!valid() || !encoded) { finish(true); out.delete(); return; }
@@ -88,53 +94,16 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
         attr.stickerset = new TLRPC.TL_inputStickerSetEmpty();
         req.media.attributes.add(attr);
         request = chat.getConnectionsManager().sendRequest(req,(res,error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (valid() && res instanceof TLRPC.TL_messageMediaDocument) add(((TLRPC.TL_messageMediaDocument)res).document);
+            if (valid() && res instanceof TLRPC.TL_messageMediaDocument) deliver(((TLRPC.TL_messageMediaDocument)res).document);
             else finish(true);
         }));
     }
 
-    private void add(TLRPC.Document doc) {
-        SharedPreferences prefs = chat.getUserConfig().getToolPreferences();
-        long packId = prefs.getLong("gif_pack",0);
-        TLRPC.TL_inputStickerSetItem item = MediaDataController.getInputStickerSetItem(doc,"🙂");
-        TLObject req;
-        if (packId == 0) {
-            TLRPC.TL_stickers_createStickerSet create = new TLRPC.TL_stickers_createStickerSet();
-            create.user_id = new TLRPC.TL_inputUserSelf();
-            create.title = a.getString(R.string.YGramGifPack);
-            create.short_name = "ygif_" + UUID.randomUUID().toString().replace("-","");
-            create.stickers.add(item);
-            req = create;
-        } else {
-            TLRPC.TL_stickers_addStickerToSet add = new TLRPC.TL_stickers_addStickerToSet();
-            TLRPC.TL_inputStickerSetID pack = new TLRPC.TL_inputStickerSetID();
-            pack.id = packId;
-            pack.access_hash = prefs.getLong("gif_hash",0);
-            add.stickerset = pack;
-            add.sticker = item;
-            req = add;
-        }
-        request = chat.getConnectionsManager().sendRequest(req,(res,error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (!valid() || !(res instanceof TLRPC.TL_messages_stickerSet)) {
-                if (valid() && error != null && "STICKERSET_INVALID".equals(error.text))
-                    prefs.edit().remove("gif_pack").remove("gif_hash").apply();
-                finish(true);
-                return;
-            }
-            TLRPC.TL_messages_stickerSet pack = (TLRPC.TL_messages_stickerSet)res;
-            prefs.edit().putLong("gif_pack",pack.set.id).putLong("gif_hash",pack.set.access_hash).apply();
-            MediaDataController.getInstance(account).putStickerSet(pack);
-            if (packId == 0) MediaDataController.getInstance(account).toggleStickerSet(null,pack,2,null,false,false);
-            request = 0;
-            finish(false);
-            chat.showDialog(new AlertDialog.Builder(a,chat.getResourceProvider()).setTitle(pack.set.title)
-                    .setMessage(a.getString(R.string.YGramGifSend))
-                    .setNegativeButton(LocaleController.getString(R.string.Cancel),null)
-                    .setPositiveButton(LocaleController.getString(R.string.Send),(d,w) -> {
-                        if (account == UserConfig.selectedAccount && user == chat.getUserConfig().getClientUserId()
-                                && gif.getDialogId() == chat.getDialogId() && !chat.isPaused()) send.send(doc,pack);
-                    }).create());
-        }));
+    private void deliver(TLRPC.Document sticker) {
+        boolean ready = valid() && sticker != null;
+        request = 0;
+        finish(!ready);
+        if (ready) send.send(sticker);
     }
 
     private void finish(boolean error) {

@@ -1,17 +1,11 @@
 package org.telegram.ui.ygram;
 
 import android.app.Activity;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.Toast;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.*;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.Cells.CheckBoxCell;
-import org.telegram.ui.Components.RecyclerListView;
 import java.util.*;
 
 public final class UnbanSelection {
@@ -20,7 +14,6 @@ public final class UnbanSelection {
     private final long chat, owner;
     private final Runnable refresh;
     private final LinkedHashMap<Long,String> names = new LinkedHashMap<>();
-    private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
     private AlertDialog progress;
     private boolean cancelled;
     private int offset;
@@ -49,7 +42,7 @@ public final class UnbanSelection {
         host.showDialog(progress);
     }
 
-    public void load() {
+    private void load() {
         if (!valid()) return;
         if (offset == 0) progress();
         TLRPC.TL_channels_getParticipants req = new TLRPC.TL_channels_getParticipants();
@@ -84,49 +77,25 @@ public final class UnbanSelection {
     }
 
     private void choose() {
-        ArrayList<Long> ids = new ArrayList<>(names.keySet());
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        CheckBoxCell all = new CheckBoxCell(activity, 4, 21, host.getResourceProvider());
-        all.setText(activity.getString(R.string.YGramUnbanAll), "" + ids.size(), false, true);
-        box.addView(all,-1,-2);
-        RecyclerListView list = new RecyclerListView(activity);
-        list.setLayoutManager(new LinearLayoutManager(activity));
-        box.addView(list,-1,Math.min(AndroidUtilities.dp(360), AndroidUtilities.displaySize.y / 2));
-        list.setAdapter(new RecyclerListView.SelectionAdapter() {
-            @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return true; }
-            @Override public int getItemCount() { return ids.size(); }
-            @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
-                return new RecyclerListView.Holder(new CheckBoxCell(activity, 4, 21, host.getResourceProvider()));
-            }
-            @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int index) {
-                long id = ids.get(index);
-                ((CheckBoxCell) holder.itemView).setText(names.get(id), "", selected.contains(id), true);
-            }
-        });
-        all.setOnClickListener(v -> {
-            if (selected.size() == ids.size()) selected.clear(); else selected.addAll(ids);
-            all.setChecked(selected.size() == ids.size(), true);
-            list.getAdapter().notifyDataSetChanged();
-        });
-        list.setOnItemClickListener((v,i) -> {
-            long id = ids.get(i);
-            if (!selected.add(id)) selected.remove(id);
-            ((CheckBoxCell)v).setChecked(selected.contains(id),true);
-            all.setChecked(selected.size() == ids.size(), true);
-        });
+        if (allLoaded != null && valid()) allLoaded.run(new ArrayList<>(names.keySet()));
+    }
+
+    private Utilities.Callback<ArrayList<Long>> allLoaded;
+
+    public void selectAll(Utilities.Callback<ArrayList<Long>> callback) {
+        allLoaded = callback;
+        load();
+    }
+
+    public void confirm(java.util.Collection<Long> selection) {
+        if (!valid() || selection.isEmpty()) return;
+        ArrayList<Long> ids = new ArrayList<>(selection);
         host.showDialog(new AlertDialog.Builder(activity,host.getResourceProvider())
-                .setTitle(LocaleController.getString(R.string.ChannelBlacklist)).setView(box)
+                .setTitle(activity.getString(R.string.YGramUnban))
+                .setMessage(activity.getString(R.string.YGramUnbanInfo,ids.size()))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(activity.getString(R.string.YGramUnban), (d,w) -> {
-                    if (!valid() || selected.isEmpty()) return;
-                    host.showDialog(new AlertDialog.Builder(activity,host.getResourceProvider())
-                            .setTitle(activity.getString(R.string.YGramUnban))
-                            .setMessage(activity.getString(R.string.YGramUnbanInfo,selected.size()))
-                            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                            .setPositiveButton(activity.getString(R.string.YGramUnban), (confirm,button) -> {
-                                if (valid()) { progress(); apply(new ArrayList<>(selected),0); }
-                            }).create());
+                .setPositiveButton(activity.getString(R.string.YGramUnban), (confirm,button) -> {
+                    if (valid()) { progress(); apply(ids,0); }
                 }).create());
     }
 

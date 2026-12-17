@@ -14181,6 +14181,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         cropItem.setVisibility(View.GONE);
         tuneItem.setVisibility(View.GONE);
         tuneItem.setTag(null);
+        captionEdit.photoTimerClick = topCaptionEdit.photoTimerClick = null;
         captionEdit.setTimerVisible(false, false);
         captionEdit.setShowMoveButtonVisible(false, false);
         topCaptionEdit.setTimerVisible(false, false);
@@ -14605,6 +14606,26 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             } else if (allowTimeItem && entry instanceof MediaController.SearchImage) {
                 allowTimeItem = ((MediaController.SearchImage) entry).type == 0;
             }
+            boolean groupPhoto = org.telegram.messenger.ygram.YGramOption.available() && !isDocumentsPicker
+                    && parentChatActivity != null && parentChatActivity.getCurrentChat() != null
+                    && !parentChatActivity.isInScheduleMode() && !parentChatActivity.isEditingMessageMedia()
+                    && placeProvider != null && placeProvider.getEditingMessageObject() == null
+                    && entry instanceof MediaController.PhotoEntry && !((MediaController.PhotoEntry) entry).isVideo;
+            captionEdit.photoTimerClick = topCaptionEdit.photoTimerClick = groupPhoto ? () -> {
+                final ChatActivity target = parentChatActivity;
+                org.telegram.ui.ygram.PhotoTimer.pick(target, seconds -> {
+                    if (target != parentChatActivity || currentIndex < 0 || currentIndex >= imagesArrLocals.size()
+                            || imagesArrLocals.get(currentIndex) != entry || placeProvider == null) return;
+                    MediaController.PhotoEntry photo = (MediaController.PhotoEntry) entry;
+                    photo.ygramDeleteDialog = target.getDialogId();
+                    photo.ygramDeleteAccount = target.getCurrentAccount();
+                    photo.ygramDeleteSeconds = seconds;
+                    if (seconds > 0 && !placeProvider.isPhotoChecked(currentIndex)) setPhotoChecked();
+                    captionEdit.setTimer(seconds);
+                    topCaptionEdit.setTimer(seconds);
+                });
+            } : null;
+            allowTimeItem |= groupPhoto;
             captionEdit.setTimerVisible(allowTimeItem, true);
             topCaptionEdit.setTimerVisible(allowTimeItem, true);
         }
@@ -15288,6 +15309,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             updateCaptionTextForCurrentPhoto(object);
             PorterDuffColorFilter filter = new PorterDuffColorFilter(getThemedColor(Theme.key_chat_editMediaButton), PorterDuff.Mode.MULTIPLY);
             captionEdit.setIsVideo(isVideo);
+            if (captionEdit.photoTimerClick != null && object instanceof MediaController.PhotoEntry) {
+                MediaController.PhotoEntry photo = (MediaController.PhotoEntry) object;
+                ttl = photo.ygramDeleteAccount == currentAccount && photo.ygramDeleteDialog == parentChatActivity.getDialogId()
+                        ? photo.ygramDeleteSeconds : 0;
+            }
             captionEdit.setTimer(ttl);
             topCaptionEdit.setIsVideo(isVideo);
             topCaptionEdit.setTimer(ttl);

@@ -41,6 +41,7 @@ public class CaptionPhotoViewer extends CaptionContainerView {
     private final ImageView addPhotoButton;
 
     private boolean timerVisible;
+    public Runnable photoTimerClick;
     private final ImageView timerButton;
     private final PeriodDrawable timerDrawable;
     private ItemOptions timerPopup;
@@ -150,6 +151,10 @@ public class CaptionPhotoViewer extends CaptionContainerView {
         });
 
         timerButton.setOnClickListener(e -> {
+            if (photoTimerClick != null) {
+                photoTimerClick.run();
+                return;
+            }
             if (timerPopup != null && timerPopup.isShown()) {
                 timerPopup.dismiss();
                 timerPopup = null;

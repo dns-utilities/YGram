@@ -113,6 +113,32 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
     private LinearLayoutManager layoutManager;
     private SearchAdapter searchListViewAdapter;
     private ActionBarMenuItem searchItem;
+    private ActionBarMenuItem removalSelect, removalAll, removalConfirm;
+    private boolean selectingRemoved;
+    private final java.util.LinkedHashSet<Long> removedSelection = new java.util.LinkedHashSet<>();
+
+    private void updateRemovedSelection(boolean active) {
+        selectingRemoved = active;
+        if (!active) removedSelection.clear();
+        simpleActionBar.setTitle(active ? getParentActivity().getString(R.string.YGramUnban) + " (" + removedSelection.size() + ")"
+                : getString(R.string.ChannelBlacklist));
+        removalSelect.setVisibility(active ? View.GONE : View.VISIBLE);
+        searchItem.setVisibility(active ? View.GONE : View.VISIBLE);
+        removalAll.setVisibility(active ? View.VISIBLE : View.GONE);
+        removalConfirm.setVisibility(active && !removedSelection.isEmpty() ? View.VISIBLE : View.GONE);
+        listViewAdapter.notifyDataSetChanged();
+    }
+
+    private boolean toggleRemoved(int position) {
+        if (removalSelect == null || listView.getAdapter() != listViewAdapter || !ChatObject.canBlockUsers(currentChat)) return false;
+        TLObject item = listViewAdapter.getItem(position);
+        if (!(item instanceof TLRPC.TL_channelParticipantBanned)) return false;
+        long id = MessageObject.getPeerId(((TLRPC.ChannelParticipant) item).peer);
+        if (id == 0) return false;
+        if (!removedSelection.add(id)) removedSelection.remove(id);
+        updateRemovedSelection(true);
+        return true;
+    }
     private SimpleActionBarDoneButton doneItem;
     private UndoView undoView;
 
@@ -673,12 +699,30 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
+                    if (selectingRemoved) {
+                        updateRemovedSelection(false);
+                        return;
+                    }
                     if (checkDiscard(true)) {
                         finishFragment();
                     }
-                } else if (id == 701 && type == TYPE_BANNED && !isCommunity) {
-                    new org.telegram.ui.ygram.UnbanSelection(ChatUsersActivity.this, chatId,
-                            () -> loadChatParticipants(0, 200)).load();
+                } else if (id == 701 && removalSelect != null) {
+                    updateRemovedSelection(true);
+                } else if ((id == 702 || id == 703) && selectingRemoved) {
+                    org.telegram.ui.ygram.UnbanSelection selection = new org.telegram.ui.ygram.UnbanSelection(ChatUsersActivity.this, chatId, () -> {
+                        updateRemovedSelection(false);
+                        loadChatParticipants(0, 200);
+                    });
+                    if (id == 702) {
+                        selection.selectAll(ids -> {
+                            if (!selectingRemoved) return;
+                            removedSelection.clear();
+                            removedSelection.addAll(ids);
+                            updateRemovedSelection(true);
+                        });
+                    } else {
+                        selection.confirm(removedSelection);
+                    }
                 } else if (id == done_button) {
                     processDone();
                 }
@@ -689,7 +733,13 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             SimpleActionBarMenu menu = simpleActionBar.createMenu();
             if (type == TYPE_BANNED && !isCommunity && ChatObject.canBlockUsers(currentChat)
                     && org.telegram.messenger.ygram.YGramOption.available()) {
-                menu.addItem(701, R.drawable.msg_select).setContentDescription(context.getString(R.string.YGramUnban));
+                removalSelect = menu.addItem(701, R.drawable.msg_select);
+                removalSelect.setContentDescription(context.getString(R.string.YGramUnban));
+                removalAll = menu.addItem(702, context.getString(R.string.YGramUnbanAll));
+                removalAll.setVisibility(View.GONE);
+                removalConfirm = menu.addItem(703, R.drawable.ic_ab_done);
+                removalConfirm.setContentDescription(context.getString(R.string.YGramUnban));
+                removalConfirm.setVisibility(View.GONE);
             }
             searchItem = menu.addItem(search_button, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 @Override
@@ -840,6 +890,10 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         frameLayout.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         listView.setOnItemClickListener((view, position, x, y) -> {
+            if (selectingRemoved) {
+                toggleRemoved(position);
+                return;
+            }
             boolean listAdapter = listView.getAdapter() == listViewAdapter;
             if (position == signMessagesRow) {
                 signatures = !signatures;
@@ -1423,6 +1477,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
         listView.setOnItemLongClickListener((view, position) -> {
             if (getParentActivity() != null && listView.getAdapter() == listViewAdapter) {
+                if (toggleRemoved(position)) return true;
                 return createMenuForParticipant(listViewAdapter.getItem(position), false, view);
             }
             return false;
@@ -2091,6 +2146,10 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
     @Override
     public boolean onBackPressed(boolean invoked) {
+        if (selectingRemoved) {
+            if (invoked) updateRemovedSelection(false);
+            return false;
+        }
         return checkDiscard(invoked);
     }
 
@@ -3541,6 +3600,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                             userCell.setData(object, null, status, position != lastRow - 1);
                         }
                     }
+                    if (removalSelect != null) userCell.setRemovalSelection(selectingRemoved && banned, removedSelection.contains(peerId));
                     break;
                 case 1:
                     TextInfoPrivacyCell privacyCell = (TextInfoPrivacyCell) holder.itemView;

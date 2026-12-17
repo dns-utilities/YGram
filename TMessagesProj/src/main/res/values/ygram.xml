@@ -107,7 +107,7 @@
     <string name="YGramFolderTags">Folder tags</string>
     <string name="YGramFolderTagsInfo">Tap rounded tags to change folders. Swipe across the chat list to switch bottom tabs.</string>
     <string name="YGramSavedSwipe">Saved Messages sidebar swipe</string>
-    <string name="YGramSavedSwipeInfo">Swipe to open the side panel in Saved Messages. The panel button stays available.</string>
+    <string name="YGramSavedSwipeInfo">Swipe to open the Saved Messages chat list. Turn this off to use the three-dot menu instead.</string>
     <string name="YGramNews">News</string>
     <string name="YGramPosts">Posts</string>
     <string name="YGramByChat">Chats</string>
@@ -134,7 +134,7 @@
     <string name="YGramCutError">Could not isolate the subject. Try another photo or check that the on-device model is available.</string>
     <string name="YGramCutDone">Saved to Pictures/YGram</string>
     <string name="YGramGifSticker">Send as sticker</string>
-    <string name="YGramGifConfirm">Convert up to the first 3 seconds and add it to your shareable Telegram sticker pack? Only use GIFs you can share. You can confirm sending afterwards.</string>
+    <string name="YGramGifConfirm">Convert up to the first 3 seconds of this GIF and send it as a video sticker?</string>
     <string name="YGramGifPack">My GIF stickers</string>
     <string name="YGramGifSend">Sticker added. Send it to this chat?</string>
     <string name="YGramGifError">Could not create this sticker. Check the download, pack limit and connection.</string>
@@ -145,4 +145,7 @@
     <string name="YGramTimerCancel">Cancel deletion timer</string>
     <string name="YGramTimerStarted">Deletion timer started</string>
     <string name="YGramTimerFailed">Could not request deletion. Check the photo and permissions.</string>
+    <string name="YGramExportBlocked">Export is unavailable for protected chats. For other private chats, enable Private chat tools in Chat Settings.</string>
+    <string name="YGramTimerBefore">After sending, YGram will request deletion for everyone after %1$d seconds. This may run late or fail when offline, closed or missing permission. People can keep copies. This is not view-once media. Send as a regular photo.</string>
+    <string name="YGramStarPageEmpty">No matching starred messages on this page.</string>
 </resources>

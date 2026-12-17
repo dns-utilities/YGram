@@ -1250,7 +1250,7 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
-    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706, YGRAM_GIF = 707;
+    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706;
     private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
     private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
@@ -3838,6 +3838,10 @@ public class ChatActivity extends BaseFragment implements
                             finishFragment();
                         }
                     }
+                } else if (id == 707 && chatMode == MODE_SAVED) {
+                    Bundle all = new Bundle();
+                    all.putLong("user_id", getUserConfig().getClientUserId());
+                    presentFragment(new ChatActivity(all));
                 } else if (id == view_as_topics) {
                     if (getUserConfig().getClientUserId() == dialog_id) {
                         getMessagesController().setSavedViewAs(true);
@@ -4117,6 +4121,11 @@ public class ChatActivity extends BaseFragment implements
                     if (org.telegram.ui.ygram.ChatExport.allowed(ChatActivity.this)) {
                         chatExport = new org.telegram.ui.ygram.ChatExport(ChatActivity.this, isTopic ? (int) getTopicId() : 0);
                         chatExport.show(YGRAM_EXPORT_DESTINATION);
+                    } else {
+                        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                                .setTitle(getParentActivity().getString(R.string.YGramExportChat))
+                                .setMessage(getParentActivity().getString(R.string.YGramExportBlocked))
+                                .setPositiveButton(LocaleController.getString(R.string.OK), null).create());
                     }
                 } else if (id == copy_business_link) {
                     AndroidUtilities.addToClipboard(businessLink.link);
@@ -4373,7 +4382,14 @@ public class ChatActivity extends BaseFragment implements
         otherIcon.setIconTranslate(-dp(6), dp(6.66f));
 
         if (chatMode == MODE_SAVED && isSavedMessagesSidebar()) {
-            createTopicsPanelItem(menu);
+            if (YGramOption.available() && !YGramOption.SAVED_SWIPE.enabled()) {
+                ActionBarMenuItem more = menu.addItem(chat_menu_options, otherIcon);
+                more.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+                more.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.SavedViewAsChats));
+                more.lazilyAddSubItem(707, R.drawable.msg_discussion, LocaleController.getString(R.string.SavedViewAsMessages));
+            } else {
+                createTopicsPanelItem(menu);
+            }
         }
         if (((chatMode == 0 && (threadMessageId == 0 || isTopic)) || chatMode == MODE_SUGGESTIONS) && !UserObject.isReplyUser(currentUser) && !isReport()) {
             TLRPC.UserFull userFull = null;
@@ -4386,9 +4402,6 @@ public class ChatActivity extends BaseFragment implements
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
-                    if (chatMode == MODE_DEFAULT && YGramOption.available()) {
-                        headerItem.setSubItemShown(YGRAM_EXPORT, org.telegram.ui.ygram.ChatExport.allowed(ChatActivity.this));
-                    }
                     updateScrimSourceBitmap();
                 }
 
@@ -4576,7 +4589,6 @@ public class ChatActivity extends BaseFragment implements
             }
             if (chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
                 headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
-                headerItem.setSubItemShown(YGRAM_EXPORT, org.telegram.ui.ygram.ChatExport.allowed(this));
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
@@ -5183,9 +5195,7 @@ public class ChatActivity extends BaseFragment implements
                 if (e != null) {
                     wasManualScroll = true;
                 }
-                if (isTopicsSidebarEnabled() && slidingView == null
-                        && (!isSavedMessagesSidebar() || !org.telegram.messenger.ygram.YGramOption.available()
-                        || org.telegram.messenger.ygram.YGramOption.SAVED_SWIPE.enabled()) && processTopicsPanelSwipe(e)) {
+                if (isTopicsSidebarEnabled() && slidingView == null && processTopicsPanelSwipe(e)) {
                     return;
                 }
                 if (e != null && e.getAction() == MotionEvent.ACTION_DOWN && !startedTrackingSlidingView && !maybeStartTrackingSlidingView && slidingView == null && !inPreviewMode) {
@@ -10211,7 +10221,8 @@ public class ChatActivity extends BaseFragment implements
     /** The topics in a panel from the right (TopicsSidePanel), apart from the tabs: a forum's choice, always in direct messages, bot forums and saved messages. */
     private boolean isTopicsSidebarEnabled() {
         if (isSavedMessagesSidebar()) {
-            return getMessagesController().getSavedMessagesController().hasDialogs();
+            return (!YGramOption.available() || YGramOption.SAVED_SWIPE.enabled())
+                    && getMessagesController().getSavedMessagesController().hasDialogs();
         }
         if (topicsTabs == null || !topicsTabs.hasTopics()) return false;
         // the server's flag picks the sidebar, and then the tabs are off
@@ -13382,6 +13393,7 @@ public class ChatActivity extends BaseFragment implements
                                     info.entities = photoEntry.entities;
                                     info.masks = photoEntry.stickers;
                                     info.ttl = photoEntry.ttl;
+                                    info.copyPhotoTimer(photoEntry);
                                     info.videoEditedInfo = photoEntry.editedInfo;
                                     info.canDeleteAfter = photoEntry.canDeleteAfter;
                                     info.updateStickersOrder = SendMessagesHelper.checkUpdateStickersOrder(photoEntry.caption);
@@ -21122,6 +21134,7 @@ public class ChatActivity extends BaseFragment implements
                 info.entities = entry.entities;
                 info.masks = entry.stickers;
                 info.ttl = entry.ttl;
+                info.copyPhotoTimer(entry);
                 info.videoEditedInfo = entry.editedInfo;
                 info.canDeleteAfter = entry.canDeleteAfter;
                 info.highQuality = entry.isHighQuality();
@@ -32653,7 +32666,6 @@ public class ChatActivity extends BaseFragment implements
                     final int option = options.get(i);
                     switch (option) {
                         case YGRAM_TIMER:
-                        case YGRAM_GIF:
                         case YGRAM_STAR:
                         case YGRAM_SAVE:
                         case YGRAM_COPY_PHOTO:
@@ -35115,14 +35127,6 @@ public class ChatActivity extends BaseFragment implements
             }
             case YGRAM_TIMER:
                 if (timerAllowed(selectedObject)) org.telegram.ui.ygram.PhotoTimer.choose(this, selectedObject);
-                break;
-            case YGRAM_GIF:
-                if (canUseLocalAction(selectedObject) && selectedObject.isGif() && chatActivityEnterView != null) {
-                    org.telegram.ui.ygram.GifSticker.start(this, selectedObject, (doc, pack) -> {
-                        if (chatActivityEnterView != null && !isPaused() && (currentChat == null || ChatObject.canSendStickers(currentChat)))
-                            chatActivityEnterView.onStickerSelected(doc, null, pack, null, true, true, 0, 0);
-                    });
-                }
                 break;
             case YGRAM_STAR:
                 if (YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
@@ -48007,12 +48011,6 @@ public class ChatActivity extends BaseFragment implements
             icons.add(R.drawable.msg_delete);
         }
         if (getContext() != null && canUseLocalAction(message)) {
-            if (message.isGif() && chatMode == MODE_DEFAULT && chatActivityEnterView != null
-                    && (currentChat == null || ChatObject.canSendStickers(currentChat))) {
-                items.add(getContext().getString(R.string.YGramGifSticker));
-                options.add(YGRAM_GIF);
-                icons.add(R.drawable.msg_sticker);
-            }
             int forward = options.indexOf(OPTION_FORWARD);
             if (YGramOption.MENU_SAVE.enabled() && forward >= 0 && dialog_id != getUserConfig().getClientUserId()) {
                 items.add(forward + 1, getContext().getString(R.string.YGramSaveMessage));

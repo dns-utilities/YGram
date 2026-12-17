@@ -953,7 +953,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (position == positionNewsOrContacts()) {
             // Clicks and drags both resolve the actual page here. Do not create News behind a shortcut.
             if (leftShortcut == 1) {
-                return new org.telegram.ui.ygram.SavedMessagesTab();
+                return new org.telegram.ui.ygram.SavedMessagesTab() {
+                    @Override public boolean finishFragment(boolean animated) { return returnFromShortcut(); }
+                };
             }
             if (leftShortcut == 2) {
                 return new org.telegram.ui.ygram.StarredMessagesActivity.Tab() {
@@ -1063,7 +1065,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
         final BaseFragment fragment = getCurrentVisibleFragment();
-        if (leftShortcut != 0 && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
+        if (leftShortcut == 2 && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
             return forward;
         }
         if (fragment instanceof TabFragmentDelegate) {

@@ -61,7 +61,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
 
     private int type;
 
-    private SharedMediaLayout.SharedMediaPreloader sharedMediaPreloader;
+    protected SharedMediaLayout.SharedMediaPreloader sharedMediaPreloader;
     private TLRPC.ChatFull currentChatInfo;
     private TLRPC.UserFull currentUserInfo;
     private long dialogId;
@@ -88,7 +88,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
 
     private Runnable applyBulletin;
 
-    SharedMediaLayout sharedMediaLayout;
+    protected SharedMediaLayout sharedMediaLayout;
     private int initialTab;
 
     public MediaActivity(Bundle args, SharedMediaLayout.SharedMediaPreloader sharedMediaPreloader) {
@@ -419,7 +419,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
             return;
         }
         // the tabs pill right under the glass header, the same overscan as the lists of other simple screens
-        final int bottomTabsHeight = storiesTabsView != null ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        final int bottomTabsHeight = storiesTabsView != null || this instanceof org.telegram.ui.ygram.SavedMessagesTab ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
         sharedMediaLayout.setPagesInsets(
             SharedMediaLayout.getPagesTabsTop(mSystemInsets.top + ActionBar.getCurrentActionBarHeight()),
             BaseFragmentSimpleGlass.getOverscan(mSystemInsets.top),
@@ -436,7 +436,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
         }
         if (navigationBarFadeView != null) {
             navigationBarFadeView.getLayoutParams().height = mSystemInsets.bottom + bottomTabsHeight;
-            navigationBarFadeView.setVisibility(mSystemInsets.bottom >= dp(40) || bottomTabsHeight > 0 ? View.VISIBLE : View.GONE);
+            navigationBarFadeView.setVisibility(!(this instanceof org.telegram.ui.ygram.SavedMessagesTab) && (mSystemInsets.bottom >= dp(40) || bottomTabsHeight > 0) ? View.VISIBLE : View.GONE);
             navigationBarFadeView.requestLayout();
         }
         checkStoriesBottom();

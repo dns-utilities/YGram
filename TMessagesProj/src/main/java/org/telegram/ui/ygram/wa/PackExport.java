@@ -26,7 +26,7 @@ public final class PackExport {
     private final int account;
     private final long owner;
     private final TLRPC.TL_messages_stickerSet set;
-    private final String target;
+    private String target;
     private volatile boolean cancelled;
     private AlertDialog progress;
 
@@ -52,9 +52,12 @@ public final class PackExport {
                 names.add(pkg.endsWith("w4b") ? "WhatsApp Business" : "WhatsApp");
             } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
         }
-        if (packages.isEmpty()) Toast.makeText(a, R.string.YGramWANone, Toast.LENGTH_LONG).show();
-        else new AlertDialog.Builder(a).setTitle(a.getString(R.string.YGramWA))
-                .setItems(names.toArray(new String[0]), (d, i) -> new PackExport(a, slot, set, packages.get(i)).ask()).show();
+        if (packages.isEmpty()) {
+            Toast.makeText(a, R.string.YGramWANone, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!(a instanceof org.telegram.ui.LaunchActivity) || a.isDestroyed()) return;
+        new PackExport(a, slot, set, packages.get(0)).ask(packages, names);
     }
 
     private EditTextBoldCursor field(LinearLayout box, int hint, String text) {
@@ -63,25 +66,40 @@ public final class PackExport {
         input.setTextSize(17);
         input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         input.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray));
-        input.setHint(activity.getString(hint));
+        input.setHintText(activity.getString(hint));
+        input.setContentDescription(activity.getString(hint));
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(110)});
         input.setText(text);
         box.addView(input, -1, AndroidUtilities.dp(50));
         return input;
     }
 
-    private void ask() {
+    private void ask(List<String> packages, List<String> names) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = AndroidUtilities.dp(24);
         box.setPadding(pad,0,pad,0);
+        ArrayList<org.telegram.ui.Cells.RadioCell> radios = new ArrayList<>();
+        for (int i = 0; i < packages.size(); i++) {
+            org.telegram.ui.Cells.RadioCell row = new org.telegram.ui.Cells.RadioCell(activity, true, 0);
+            int index = i;
+            row.setText(names.get(i), target.equals(packages.get(i)), false);
+            row.setOnClickListener(v -> {
+                target = packages.get(index);
+                for (org.telegram.ui.Cells.RadioCell cell : radios) cell.setChecked(cell == v, true);
+            });
+            box.addView(row, -1, -2);
+            radios.add(row);
+        }
         EditTextBoldCursor name = field(box, R.string.YGramWAPack, set.set.title);
         EditTextBoldCursor publisher = field(box, R.string.YGramWAPublisher, "YGram");
-        new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA)).setView(box)
+        AlertDialog form = new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA)).setView(box)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(LocaleController.getString(R.string.Next), (d,w) -> {
+                .setPositiveButton(LocaleController.getString(R.string.Next), null).show();
+        form.getButton(-1).setOnClickListener(v -> {
                     String n = name.getText().toString().trim(), p = publisher.getText().toString().trim();
-                    if (n.isEmpty() || p.isEmpty()) { ask(); return; }
+                    if (n.isEmpty() || p.isEmpty()) { (n.isEmpty() ? name : publisher).requestFocus(); return; }
+                    form.dismiss();
                     if (!busy.compareAndSet(false, true)) {
                         Toast.makeText(activity, R.string.YGramWABusy, Toast.LENGTH_SHORT).show();
                         return;
@@ -92,7 +110,7 @@ public final class PackExport {
                     progress.setOnCancelListener(dialog -> cancelled = true);
                     progress.show();
                     new Thread(() -> run(n, p), "YGram sticker export").start();
-                }).show();
+                });
     }
 
     private boolean active() {
@@ -224,22 +242,52 @@ public final class PackExport {
         if (!activity.isDestroyed()) progress.dismiss();
         if (!active()) return;
         if (packs == null || packs.isEmpty()) Toast.makeText(activity,R.string.YGramWAError,Toast.LENGTH_LONG).show();
-        else if (packs.size() == 1) open(packs.get(0));
         else {
-            String[] labels = new String[packs.size()];
-            for (int i = 0; i < labels.length; i++) labels[i] = packs.get(i).name;
-            new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWAParts))
-                    .setItems(labels, (d,i) -> open(packs.get(i))).show();
+            pending = packs;
+            open(packs.get(0));
         }
+    }
+
+    private List<Pack> pending;
+    private int position;
+    public static final int REQUEST = 18731;
+
+    public void returned(int result) {
+        if (!active() || pending == null) return;
+        if (result == Activity.RESULT_OK) {
+            next();
+            return;
+        }
+        // Some clients return CANCELLED for a pack that was previously installed.
+        Pack pack = pending.get(position);
+        new Thread(() -> {
+            android.net.Uri uri = new android.net.Uri.Builder().scheme("content")
+                    .authority(target + ".provider.sticker_whitelist_check").appendPath("is_whitelisted")
+                    .appendQueryParameter("authority", authority(activity))
+                    .appendQueryParameter("identifier", pack.identifier).build();
+            try (android.database.Cursor cursor = activity.getContentResolver().query(uri,null,null,null,null)) {
+                if (cursor != null && cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow("result")) == 1) {
+                    AndroidUtilities.runOnUIThread(this::next);
+                }
+            } catch (RuntimeException ignored) { /* unknown means stop on cancellation */ }
+        }, "YGram sticker status").start();
+    }
+
+    private void next() {
+        if (!active() || ++position >= pending.size()) return;
+        AndroidUtilities.runOnUIThread(() -> open(pending.get(position)),350);
     }
 
     private void open(Pack pack) {
         if (!active()) return;
         try {
-            activity.startActivity(new Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").setPackage(target)
+            org.telegram.ui.LaunchActivity host = (org.telegram.ui.LaunchActivity) activity;
+            host.pendingStickerTransfer = this;
+            host.startActivityForResult(new Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").setPackage(target)
                     .putExtra("sticker_pack_authority", authority(activity)).putExtra("sticker_pack_id", pack.identifier)
-                    .putExtra("sticker_pack_name", pack.name));
+                    .putExtra("sticker_pack_name", pack.name), REQUEST);
         } catch (RuntimeException e) {
+            ((org.telegram.ui.LaunchActivity)activity).pendingStickerTransfer = null;
             Toast.makeText(activity, R.string.YGramWANone, Toast.LENGTH_LONG).show();
         }
     }

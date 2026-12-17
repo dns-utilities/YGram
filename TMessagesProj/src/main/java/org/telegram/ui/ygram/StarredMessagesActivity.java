@@ -69,7 +69,8 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
         private void applyListInsets() {
             // Keep the page full-height. Only the last row needs clearance for the floating tabs.
-            BaseFragmentSimpleGlass.setListViewParams(listView, mSystemInsets.top, mSystemInsets.bottom,
+            tabs.setTranslationY(mSystemInsets.top + ActionBar.getCurrentActionBarHeight());
+            BaseFragmentSimpleGlass.setListViewParams(listView, mSystemInsets.top + AndroidUtilities.dp(48), mSystemInsets.bottom,
                     ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
         }
 
@@ -88,8 +89,49 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private final Map<StarRef, MessageObject> previews = new LinkedHashMap<>();
     private final ArrayList<Integer> requests = new ArrayList<>();
     private String filter;
-    private long sourceDialog;
-    private boolean grouped = true;
+    private int mediaTab;
+    protected org.telegram.ui.Components.ScrollSlidingTextTabStrip tabs;
+
+    @Override public View createView(Context context) {
+        View root = super.createView(context);
+        tabs = new org.telegram.ui.Components.ScrollSlidingTextTabStrip(context, getResourceProvider());
+        tabs.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText,
+                Theme.key_profile_tabText, Theme.key_profile_tabSelector);
+        tabs.setUseMinimalWidth(true);
+        tabs.setInitialTabId(mediaTab);
+        tabs.setDelegate(new org.telegram.ui.Components.ScrollSlidingTextTabStrip.ScrollSlidingTabStripDelegate() {
+            @Override public void onPageSelected(int id, boolean forward) {
+                mediaTab = id;
+                listView.adapter.update(false);
+                listView.scrollToPosition(0);
+            }
+            @Override public void onPageScrolled(float progress) {}
+        });
+        int[] labels = {R.string.SavedDialogsTab, R.string.SharedMediaTab2, R.string.SharedFilesTab2, R.string.SharedLinksTab2};
+        for (int i = 0; i < labels.length; i++) tabs.addTextTab(i, org.telegram.messenger.LocaleController.getString(labels[i]));
+        tabs.finishAddingTabs();
+        tabs.setOpen(false);
+        ((FrameLayout) root).addView(tabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44,
+                android.view.Gravity.TOP, 12, 0, 12, 0));
+        if (simpleActionBar == null) listView.setPadding(0, AndroidUtilities.dp(48), 0, 0);
+        View menu = simpleActionBar != null ? simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other)
+                : actionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
+        menu.setContentDescription(label(R.string.YGramStarCategory));
+        menu.setOnClickListener(v -> choose(null));
+        return root;
+    }
+
+    private boolean matchesTab(MessageObject message) {
+        if (mediaTab == 0) return true;
+        if (message == null) return false;
+        if (mediaTab == 1) return message.isPhoto() || message.isVideo();
+        if (mediaTab == 2) return message.getDocument() != null && !message.isVideo() && !message.isSticker();
+        if (message.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage) return true;
+        for (TLRPC.MessageEntity entity : message.messageOwner.entities) {
+            if (entity instanceof TLRPC.TL_messageEntityUrl || entity instanceof TLRPC.TL_messageEntityTextUrl) return true;
+        }
+        return false;
+    }
     private int offset, generation, pending;
     private boolean more, active, indexLoaded;
     private long owner;
@@ -216,15 +258,13 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         indexLoaded = true;
         categories.clear();
         for (StarRef ref : refs) {
-            if ((sourceDialog == 0 || ref.dialog == sourceDialog) && !ref.category.isEmpty()) categories.add(ref.category);
+            if (!ref.category.isEmpty()) categories.add(ref.category);
         }
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
         ArrayList<StarRef> matching = new ArrayList<>();
-        java.util.HashSet<Long> seen = new java.util.HashSet<>();
         for (StarRef ref : refs) {
-            if (sourceDialog != 0 && ref.dialog != sourceDialog) continue;
             if (filter != null && !filter.equalsIgnoreCase(ref.category)) continue;
-            if (!grouped || seen.add(ref.dialog)) matching.add(ref);
+            matching.add(ref);
         }
         if (offset >= matching.size()) offset = 0;
         more = matching.size() > offset + PAGE;
@@ -320,20 +360,6 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     }
 
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        CategoryStrip strip = new CategoryStrip(getParentActivity());
-        if (sourceDialog == 0) {
-            strip.add(label(R.string.YGramByChat), grouped, () -> {
-                if (!valid()) return;
-                grouped = true;
-                filter = null;
-                offset = 0;
-                reload();
-            });
-        }
-        addFilter(strip, null);
-        addFilter(strip, "");
-        for (String name : categories) addFilter(strip, name);
-        items.add(UItem.asCustom(strip, 48));
         if (page.isEmpty()) {
             if (indexLoaded) {
                 String title = label(filter == null ? R.string.YGramNothingStarred : R.string.YGramEmptyCategory);
@@ -342,17 +368,20 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             }
             return;
         }
-        items.add(UItem.asShadow(label(R.string.YGramStarInfo)));
+        if (filter != null) items.add(UItem.asButton(FILTER, category(filter)));
+        int shown = 0;
         if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
         for (int i = 0; i < page.size(); i++) {
-            if (i == 0 && page.get(i).pinned != 0) items.add(UItem.asHeader(label(R.string.PinnedMessages)));
-            if (i > 0 && page.get(i - 1).pinned != 0 && page.get(i).pinned == 0) {
+            MessageObject message = previews.get(page.get(i));
+            if (!matchesTab(message)) continue;
+            if (shown++ == 0 && page.get(i).pinned != 0) items.add(UItem.asHeader(label(R.string.PinnedMessages)));
+            if (i > 0 && page.get(i - 1).pinned != 0 && page.get(i).pinned == 0 && shown > 1) {
                 items.add(UItem.asHeader(label(R.string.YGramOtherStars)));
             }
-            MessageObject message = previews.get(page.get(i));
             if (message != null) items.add(UItem.asSearchMessage(i + 1, message));
             else items.add(UItem.asButton(i + 1, label(pending > 0 ? R.string.Loading : R.string.YGramStarUnavailable)));
         }
+        if (shown == 0) items.add(UItem.asCenterShadow(label(pending > 0 ? R.string.Loading : R.string.YGramStarPageEmpty)));
         if (more) items.add(UItem.asButton(NEXT, label(R.string.YGramStarNext)));
         if (pending == 0 && previews.size() < page.size()) items.add(UItem.asButton(RETRY, label(R.string.YGramStarRetry)));
     }
@@ -366,13 +395,6 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             listView.scrollToPosition(0);
         } else if (item.id > 0 && item.id <= page.size()) {
             StarRef ref = page.get(item.id - 1);
-            if (grouped) {
-                StarredMessagesActivity source = new StarredMessagesActivity();
-                source.sourceDialog = ref.dialog;
-                source.grouped = false;
-                presentFragment(source);
-                return;
-            }
             if (!previews.containsKey(ref) || getMessagesController().isPeerNoForwards(ref.dialog)) {
                 if (pending == 0) actions(ref);
                 return;
@@ -398,17 +420,6 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
                     else if (index == 1) choose(ref);
                     else change(ref, null);
                 }).create());
-    }
-
-    private void addFilter(CategoryStrip strip, String name) {
-        strip.add(category(name), !grouped && (name == null ? filter == null : name.equalsIgnoreCase(filter)), () -> {
-            grouped = false;
-            if (!valid()) return;
-            filter = name;
-            offset = 0;
-            reload();
-            listView.scrollToPosition(0);
-        });
     }
 
     private void choose(StarRef ref) {

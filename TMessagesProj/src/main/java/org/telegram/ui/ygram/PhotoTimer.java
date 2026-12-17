@@ -45,6 +45,39 @@ public final class PhotoTimer {
                         }).create())).create());
     }
 
+    public static void pick(ChatActivity chat, Utilities.Callback<Integer> picked) {
+        android.app.Activity a = chat.getParentActivity();
+        if (a == null || a.isFinishing()) return;
+        int[] seconds = {0, 10, 30, 60, 300};
+        CharSequence[] labels = new CharSequence[seconds.length];
+        labels[0] = LocaleController.getString(R.string.TimerPeriodPhotoKeep);
+        for (int i = 1; i < labels.length; i++) labels[i] = LocaleController.formatTTLString(seconds[i]);
+        new AlertDialog.Builder(a, chat.getResourceProvider()).setTitle(a.getString(R.string.YGramDeleteTimer))
+                .setItems(labels, (d, i) -> {
+                    if (i == 0) {
+                        picked.run(0);
+                        return;
+                    }
+                    new AlertDialog.Builder(a, chat.getResourceProvider())
+                            .setTitle(a.getString(R.string.YGramDeleteTimer))
+                            .setMessage(a.getString(R.string.YGramTimerBefore, seconds[i]))
+                            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                            .setPositiveButton(LocaleController.getString(R.string.OK), (dialog, w) -> picked.run(seconds[i])).show();
+                }).show();
+    }
+
+    // Only a server acknowledgement gives us an ID that can be revoked.
+    public static void sent(int account, TLRPC.Message message) {
+        if (message.params == null || message.id <= 0 || message.dialog_id >= 0 || !message.out) return;
+        String value = message.params.remove("yg_delete_after");
+        if (value == null || !value.matches("10|30|60|300")) return;
+        UserConfig config = UserConfig.getInstance(account);
+        String key = "photo:" + config.getClientUserId() + ":" + message.dialog_id + ":" + message.id;
+        long time = System.currentTimeMillis() + Integer.parseInt(value) * 1000L;
+        config.getToolPreferences().edit().putLong(key, time).apply();
+        schedule(account, key, time);
+    }
+
     public static void restore(int account) {
         UserConfig config = UserConfig.getInstance(account);
         for (Map.Entry<String,?> entry : config.getToolPreferences().getAll().entrySet()) {

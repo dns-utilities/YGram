@@ -518,6 +518,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         public boolean isPainted;
         public boolean isCropped;
         public int ttl;
+        public int ygramDeleteSeconds;
+        public long ygramDeleteDialog;
+        public int ygramDeleteAccount;
         public long effectId;
         @Nullable
         public Boolean highQuality;
@@ -563,6 +566,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             isPainted = false;
             isCropped = false;
             ttl = 0;
+            ygramDeleteSeconds = 0;
             mediaEntities = null;
             editedInfo = null;
             entities = null;
@@ -594,6 +598,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             isCropped = state.isCropped;
             livePhotoVideoOffset = state.livePhotoVideoOffset;
             ttl = state.ttl;
+            ygramDeleteSeconds = state.ygramDeleteSeconds;
+            ygramDeleteDialog = state.ygramDeleteDialog;
+            ygramDeleteAccount = state.ygramDeleteAccount;
 
             cropState = state.cropState;
             coverPath = state.coverPath;

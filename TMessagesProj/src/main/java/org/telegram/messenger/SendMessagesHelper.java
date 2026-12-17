@@ -630,6 +630,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     });
 
     public static class SendingMediaInfo {
+        private int deleteSeconds;
+        private long deleteDialog;
+        private int deleteAccount;
+
+        public void copyPhotoTimer(MediaController.MediaEditState entry) {
+            deleteSeconds = entry.ygramDeleteSeconds;
+            deleteDialog = entry.ygramDeleteDialog;
+            deleteAccount = entry.ygramDeleteAccount;
+        }
         public Uri uri;
         public String imagePath;
         public String path;
@@ -7980,6 +7989,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             newMsgObj.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
                             newMsgObj.errorAllowedPriceStars = 0;
                             newMsgObj.errorNewPriceStars = 0;
+                            org.telegram.ui.ygram.PhotoTimer.sent(currentAccount, newMsgObj);
                             getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, grouped_id, existFlags, currentSchedule);
                             getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, grouped_id, existFlags, currentSchedule);
                             getMessagesStorage().getStorageQueue().postRunnable(() -> {
@@ -8528,6 +8538,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     });
                                 });
                             } else {
+                                org.telegram.ui.ygram.PhotoTimer.sent(currentAccount, newMsgObj);
                                 getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                 getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
@@ -8550,7 +8561,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
                                     AndroidUtilities.runOnUIThread(() -> {
                                         getMediaDataController().increasePeerRaiting(newMsgObj.dialog_id);
-                                        getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
+                                        org.telegram.ui.ygram.PhotoTimer.sent(currentAccount, newMsgObj);
+                                getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2, oldId, newMsgObj.id, newMsgObj, newMsgObj.dialog_id, 0L, existFlags, scheduled);
                                         processSentMessage(oldId);
                                         removeFromSendingMessages(oldId, scheduled);
@@ -11737,6 +11749,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     if (editingMessageObject != null || pollToAddOptionMessageObject != null) {
                                         accountInstance.getSendMessagesHelper().editMessage(editingMessageObject, pollToAddOptionMessageObject, photoFinal, null, null, null, null, params, false, info.hasMediaSpoilers, parentFinal);
                                     } else {
+                                        if (info.deleteSeconds > 0 && dialogId < 0 && scheduleDate == 0 && info.ttl == 0
+                                                && info.deleteDialog == dialogId && info.deleteAccount == accountInstance.getCurrentAccount()) {
+                                            params.put("yg_delete_after", String.valueOf(info.deleteSeconds));
+                                        }
                                         SendMessageParams sendMessageParams = SendMessageParams.of(photoFinal, null, dialogId, replyToMsg, replyToTopMsg, info.caption, info.entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, info.ttl, parentFinal, updateStikcersOrder, info.hasMediaSpoilers);
                                         sendMessageParams.replyToStoryItem = storyItem;
                                         sendMessageParams.replyQuote = quote;

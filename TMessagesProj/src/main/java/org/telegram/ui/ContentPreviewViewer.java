@@ -174,6 +174,9 @@ public class ContentPreviewViewer {
         default void sendSticker(TLRPC.Document sticker, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         }
 
+        default boolean canConvertGif() { return false; }
+        default void sendGifSticker(TLRPC.Document gif) {}
+
         default void sendGif(Object gif, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         }
 
@@ -1030,6 +1033,12 @@ public class ContentPreviewViewer {
                 ArrayList<Integer> icons = new ArrayList<>();
 
                 if (delegate.needSend(currentContentType) && !delegate.isInScheduleMode()) {
+                    TLRPC.Document source = currentDocument != null ? currentDocument : inlineResult == null ? null : inlineResult.document;
+                    if (source != null && delegate.canConvertGif()) {
+                        items.add(parentActivity.getString(R.string.YGramGifSticker));
+                        icons.add(R.drawable.msg_sticker);
+                        actions.add(82);
+                    }
                     items.add(LocaleController.getString(R.string.SendGifPreview));
                     icons.add(R.drawable.msg_send);
                     actions.add(0);
@@ -1082,6 +1091,9 @@ public class ContentPreviewViewer {
                     int which = (int) v.getTag();
                     if (actions.get(which) == 0) {
                         delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
+                    } else if (actions.get(which) == 82) {
+                        TLRPC.Document source = currentDocument != null ? currentDocument : inlineResult == null ? null : inlineResult.document;
+                        if (source != null && delegate.canConvertGif()) delegate.sendGifSticker(source);
                     } else if (actions.get(which) == 4) {
                         delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, false, 0, 0);
                     } else if (actions.get(which) == 1) {

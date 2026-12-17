@@ -153,7 +153,7 @@ public final class PackExport {
             staging = newStagingDir(activity, id);
             ArrayList<Pack> packs = new ArrayList<>();
             ArrayList<File> dirs = new ArrayList<>();
-            int parts = sequence.count;
+            int total = set.documents.size(), parts = sequence.count;
             for (int i = 0; i < parts; i++) {
                 int from = sequence.start(i), to = sequence.start(i + 1);
                 boolean animated = false;

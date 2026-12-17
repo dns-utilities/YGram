@@ -48,7 +48,12 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Per-chat export with Telegram Android's native history and file loaders.
  * Flow inspired by Fahad Ali Javed's XGram and Telegram Desktop. */
 public final class ChatExport {
-    private static final AtomicBoolean busy = new AtomicBoolean();
+    static final AtomicReference<ChatExport> active = new AtomicReference<>();
+    final String token = java.util.UUID.randomUUID().toString();
+    private Uri destination;
+    private boolean custom;
+    private volatile String status;
+    private ExportService service;
     private static final int[] LIMITS = {8, 32, 100, 500};
     private final WeakReference<ChatActivity> screen;
     private final int account;
@@ -70,7 +75,7 @@ public final class ChatExport {
     private boolean choosing;
 
     public static boolean allowed(ChatActivity chat) {
-        return YGramOption.available() && chat.getCurrentEncryptedChat() == null
+        return YGramOption.available() && MessageTools.localTools(chat) && chat.getCurrentEncryptedChat() == null
                 && !DialogObject.isEncryptedDialog(chat.getDialogId()) && chat.getDialogId() != UserObject.VERIFY
                 && chat.getDialogId() != 0 && !chat.isPeerNoForwards()
                 && !chat.getMessagesController().isPeerNoForwards(chat.getDialogId());
@@ -86,6 +91,9 @@ public final class ChatExport {
         peer = controller.getInputPeer(dialog);
         topic = topicId;
         onlyTopic = topic > 0;
+        long[] range = org.telegram.messenger.ygram.ExportDefaults.week(Calendar.getInstance());
+        start = range[0];
+        end = range[1];
         TLRPC.Chat group = chat.getCurrentChat();
         boolean channel = ChatObject.isChannel(group);
         type = dialog == owner ? "saved_messages" : dialog > 0 ? "personal_chat" :
@@ -110,7 +118,8 @@ public final class ChatExport {
     private void date(LinearLayout list, boolean from) {
         TextSettingsCell row = new TextSettingsCell(list.getContext());
         String label = app.getString(from ? R.string.YGramFrom : R.string.YGramUntil);
-        row.setTextAndValue(label, app.getString(R.string.YGramAnyDate), true);
+        row.setTextAndValue(label, DateFormat.getDateInstance().format(new java.util.Date(
+                from ? start * 1000L : end * 1000L - 1)), true);
         row.setOnClickListener(v -> {
             Calendar day = Calendar.getInstance();
             long current = from ? start : end;
@@ -134,6 +143,10 @@ public final class ChatExport {
     public void show(int requestCode) {
         ChatActivity chat = screen.get();
         if (chat == null || !allowed(chat) || chat.getParentActivity() == null) return;
+        if (active.get() != null) {
+            ExportService.showProgress(chat.getParentActivity());
+            return;
+        }
         Context context = chat.getParentActivity();
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -147,6 +160,8 @@ public final class ChatExport {
         option(list, R.string.YGramAudio, audio, on -> audio = on);
         option(list, R.string.YGramFiles, files, on -> files = on);
         option(list, R.string.YGramFetch, fetch, on -> fetch = on);
+        custom = android.os.Build.VERSION.SDK_INT < 29;
+        if (!custom) option(list, R.string.YGramCustomPath, false, on -> custom = on);
         TextView hint = new TextView(context);
         int pad = AndroidUtilities.dp(20);
         hint.setTextColor(Theme.getColor(Theme.key_dialogTextGray, chat.getResourceProvider()));
@@ -165,8 +180,13 @@ public final class ChatExport {
                         BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramInvalidDates)).show();
                         return;
                     }
+                    if (!custom) {
+                        choosing = true;
+                        destination(null);
+                        return;
+                    }
                     Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("application/zip").putExtra(Intent.EXTRA_TITLE, "YGram-chat-" + System.currentTimeMillis() + ".zip");
+                            .setType("application/zip").putExtra(Intent.EXTRA_TITLE, fileName());
                     try {
                         choosing = true;
                         chat.startActivityForResult(create, requestCode);
@@ -177,27 +197,77 @@ public final class ChatExport {
                 }).create());
     }
 
+    private String fileName() {
+        return org.telegram.messenger.ygram.ExportDefaults.name(title, Calendar.getInstance());
+    }
+
     public void destination(Uri uri) {
         ChatActivity chat = screen.get();
-        if (!choosing || chat == null || uri == null || !"content".equals(uri.getScheme())
-                || (ApplicationLoader.getApplicationId() + ".provider").equals(uri.getAuthority())) return;
+        if (!choosing || chat == null) return;
         choosing = false;
-        if (!allowed(chat) || cancelled || chat.getParentActivity() == null || !busy.compareAndSet(false, true)) {
+        if (custom && (uri == null || !"content".equals(uri.getScheme())
+                || (ApplicationLoader.getApplicationId() + ".provider").equals(uri.getAuthority()))) return;
+        destination = uri;
+        if (!allowed(chat) || cancelled || chat.getParentActivity() == null || !active.compareAndSet(null, this)) {
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(this::deletePartial);
             BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramUnavailable)).show();
             return;
         }
-        progress = new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider())
-                .setTitle(app.getString(R.string.YGramExportChat))
-                .setMessage(app.getString(R.string.YGramPreparing))
-                .setNegativeButton(app.getString(R.string.Cancel), (d, i) -> cancel()).create();
-        if (chat.showDialog(progress, d -> { if (!finished) cancel(); }) == null) {
-            progress = null;
-            busy.set(false);
+        status = app.getString(R.string.YGramPreparing);
+        Intent startService = new Intent(app, ExportService.class).putExtra("token", token);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) app.startForegroundService(startService);
+            else app.startService(startService);
+        } catch (RuntimeException denied) {
+            failedStart();
             return;
         }
-        progress.setCanceledOnTouchOutside(false);
-        worker = new Thread(() -> run(uri), "YGramChatExport");
+        progress = new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider())
+                .setTitle(app.getString(R.string.YGramExportChat)).setMessage(status)
+                .setPositiveButton(app.getString(R.string.YGramExportBackground), null)
+                .setNegativeButton(app.getString(R.string.Cancel), (d, i) -> cancel()).create();
+        if (chat.showDialog(progress, d -> progress = null) == null) progress = null;
+    }
+
+    void failedStart() {
+        active.compareAndSet(this, null);
+        finished = true;
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(this::deletePartial);
+        if (progress != null) progress.dismiss();
+        ChatActivity chat = screen.get();
+        if (chat != null && !chat.isPaused()) BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramFailed)).show();
+    }
+
+    void begin(ExportService owner) {
+        if (worker != null || finished) return;
+        service = owner;
+        worker = new Thread(this::run, "YGramChatExport");
         worker.start();
+    }
+
+    String status() { return status; }
+
+    private void deletePartial() {
+        if (destination == null) return;
+        try {
+            if (custom && android.provider.DocumentsContract.isDocumentUri(app, destination)
+                    && android.provider.DocumentsContract.deleteDocument(app.getContentResolver(), destination)) return;
+        } catch (Exception ignored) {}
+        try {
+            app.getContentResolver().delete(destination, null, null);
+        } catch (Exception ignored) {}
+    }
+
+    @android.annotation.TargetApi(29)
+    private Uri createDownload() throws IOException {
+        android.content.ContentValues values = new android.content.ContentValues();
+        values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName());
+        values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/zip");
+        values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/YGram");
+        values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri file = app.getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        if (file == null) throw new IOException();
+        return file;
     }
 
     public void cancel() {
@@ -214,13 +284,15 @@ public final class ChatExport {
     }
 
     private void update() {
-        String value = app.getString(R.string.YGramProgress, written, attachments, skipped);
+        status = app.getString(R.string.YGramProgress, written, attachments, skipped);
         AndroidUtilities.runOnUIThread(() -> {
-            if (!finished && progress != null && progress.isShowing()) progress.setMessage(value);
+            if (finished) return;
+            if (progress != null && progress.isShowing()) progress.setMessage(status);
+            if (service != null) service.update(this);
         });
     }
 
-    private void run(Uri uri) {
+    private void run() {
         File dir = new File(app.getCacheDir(), "ygram-export-" + java.util.UUID.randomUUID());
         File archive = new File(dir, "chat.zip");
         boolean success = false;
@@ -234,8 +306,10 @@ public final class ChatExport {
                 writer.finish();
             }
             check();
+            update();
+            if (!custom) destination = createDownload();
             try (InputStream input = new FileInputStream(archive);
-                 OutputStream out = app.getContentResolver().openOutputStream(uri, "wt")) {
+                 OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
                 if (out == null) throw new IOException();
                 byte[] bytes = new byte[65536];
                 int n;
@@ -243,6 +317,12 @@ public final class ChatExport {
                     check();
                     out.write(bytes, 0, n);
                 }
+            }
+            check();
+            if (!custom && android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues published = new android.content.ContentValues();
+                published.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                if (app.getContentResolver().update(destination, published, null, null) != 1) throw new IOException();
             }
             success = true;
         } catch (Exception ignored) {
@@ -255,20 +335,16 @@ public final class ChatExport {
             new File(dir, "messages.html").delete();
             new File(dir, "result.json").delete();
             dir.delete();
-            if (!success) {
-                try {
-                    if (android.provider.DocumentsContract.isDocumentUri(app, uri)) {
-                        android.provider.DocumentsContract.deleteDocument(app.getContentResolver(), uri);
-                    }
-                } catch (Exception ignored) {}
-            }
+            if (!success) deletePartial();
             boolean complete = success;
-            busy.set(false);
             AndroidUtilities.runOnUIThread(() -> {
+                active.compareAndSet(this, null);
+                if (service != null) service.complete(this, complete, cancelled);
+                service = null;
                 if (progress != null && progress.isShowing()) progress.dismiss();
                 progress = null;
                 ChatActivity chat = screen.get();
-                if (chat == null || chat.getParentActivity() == null || cancelled || account != UserConfig.selectedAccount) return;
+                if (chat == null || chat.isPaused() || chat.getParentActivity() == null || cancelled || account != UserConfig.selectedAccount) return;
                 chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider())
                         .setTitle(app.getString(complete ? R.string.YGramFinished : R.string.YGramFailed))
                         .setMessage(app.getString(R.string.YGramProgress, written, attachments, skipped))
@@ -299,6 +375,7 @@ public final class ChatExport {
         AtomicReference<TLRPC.messages_Messages> page = new AtomicReference<>();
         CountDownLatch ready = new CountDownLatch(1);
         ConnectionsManager network = ConnectionsManager.getInstance(account);
+        network.resumeNetworkMaybe();
         int token = network.sendRequest(request, (response, error) -> {
             if (error == null && response instanceof TLRPC.messages_Messages) {
                 page.set((TLRPC.messages_Messages) response);

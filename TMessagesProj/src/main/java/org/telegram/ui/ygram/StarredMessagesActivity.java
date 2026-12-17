@@ -1,0 +1,317 @@
+package org.telegram.ui.ygram;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.text.InputFilter;
+import android.view.View;
+import android.widget.FrameLayout;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.ygram.StarRef;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ChatActivity;
+import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalFragment;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeSet;
+
+/** Only the visible page is resolved. Fetching originals never marks a dialog read. */
+public final class StarredMessagesActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
+    private static final int PAGE = 20, FILTER = -10, NEXT = -11, BACK = -12, RETRY = -13;
+    private final ArrayList<StarRef> page = new ArrayList<>();
+    private final TreeSet<String> categories = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<StarRef, MessageObject> previews = new LinkedHashMap<>();
+    private final ArrayList<Integer> requests = new ArrayList<>();
+    private String filter;
+    private int offset, generation, pending;
+    private boolean more, active;
+    private long owner;
+
+    private String label(int id) {
+        return ApplicationLoader.applicationContext.getString(id);
+    }
+
+    @Override protected CharSequence getTitle() {
+        return label(R.string.YGramStars);
+    }
+
+    @Override public boolean onFragmentCreate() {
+        if (!super.onFragmentCreate()) return false;
+        owner = getUserConfig().getClientUserId();
+        getNotificationCenter().addObserver(this, NotificationCenter.messagesDeleted);
+        getNotificationCenter().addObserver(this, NotificationCenter.replaceMessagesObjects);
+        return true;
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        active = true;
+        reload();
+    }
+
+    private void cancelRequests() {
+        generation++;
+        for (int token : requests) getConnectionsManager().cancelRequest(token, true);
+        requests.clear();
+        pending = 0;
+    }
+
+    @Override public void onPause() {
+        active = false;
+        cancelRequests();
+        super.onPause();
+    }
+
+    @Override public void onFragmentDestroy() {
+        active = false;
+        cancelRequests();
+        getNotificationCenter().removeObserver(this, NotificationCenter.messagesDeleted);
+        getNotificationCenter().removeObserver(this, NotificationCenter.replaceMessagesObjects);
+        super.onFragmentDestroy();
+    }
+
+    @Override public void didReceivedNotification(int id, int account, Object... args) {
+        if (!valid() || account != currentAccount || page.isEmpty()) return;
+        if (id == NotificationCenter.messagesDeleted && args[0] instanceof ArrayList) {
+            for (StarRef ref : page) {
+                if (((ArrayList<?>) args[0]).contains(ref.message)) {
+                    reload();
+                    return;
+                }
+            }
+        } else if (id == NotificationCenter.replaceMessagesObjects && args[0] instanceof Long) {
+            for (StarRef ref : page) {
+                if (ref.dialog == (Long) args[0]) {
+                    reload();
+                    return;
+                }
+            }
+        }
+    }
+
+    private boolean valid() {
+        return active && owner != 0 && currentAccount == UserConfig.selectedAccount
+                && getUserConfig().getClientUserId() == owner && listView != null;
+    }
+
+    private void reload() {
+        if (!valid()) return;
+        cancelRequests();
+        page.clear();
+        previews.clear();
+        categories.clear();
+        ArrayList<StarRef> refs = Stars.list(getUserConfig(), owner);
+        for (StarRef ref : refs) if (!ref.category.isEmpty()) categories.add(ref.category);
+        if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
+        ArrayList<StarRef> matching = new ArrayList<>();
+        for (StarRef ref : refs) {
+            if (filter == null || filter.equalsIgnoreCase(ref.category)) matching.add(ref);
+        }
+        if (offset >= matching.size()) offset = 0;
+        more = matching.size() > offset + PAGE;
+        page.addAll(matching.subList(offset, Math.min(matching.size(), offset + PAGE)));
+        ArrayList<Long> missing = new ArrayList<>();
+        for (StarRef ref : page) {
+            if (ref.dialog < 0 && getMessagesController().getChat(-ref.dialog) == null
+                    && !missing.contains(-ref.dialog)) missing.add(-ref.dialog);
+        }
+        if (missing.isEmpty()) {
+            resolvePage();
+            return;
+        }
+        pending = 1;
+        listView.adapter.update(false);
+        int version = generation;
+        org.telegram.messenger.MessagesStorage storage = getMessagesStorage();
+        storage.getStorageQueue().postRunnable(() -> {
+            ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+            for (long id : missing) {
+                TLRPC.Chat chat = storage.getChat(id);
+                if (chat != null) chats.add(chat);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (!valid() || version != generation) return;
+                getMessagesController().putChats(chats, true);
+                resolvePage();
+            });
+        });
+    }
+
+    private void resolvePage() {
+        Map<Long, ArrayList<StarRef>> groups = new LinkedHashMap<>();
+        for (StarRef ref : page) {
+            if (getMessagesController().isPeerNoForwards(ref.dialog)) continue;
+            TLRPC.Chat chat = ref.dialog < 0 ? getMessagesController().getChat(-ref.dialog) : null;
+            if (ref.dialog < 0 && chat == null) continue;
+            long channel = ChatObject.isChannel(chat) ? -ref.dialog : 0;
+            groups.computeIfAbsent(channel, key -> new ArrayList<>()).add(ref);
+        }
+        pending = groups.size();
+        listView.adapter.update(false);
+        for (Map.Entry<Long, ArrayList<StarRef>> group : groups.entrySet()) {
+            fetch(group.getKey(), group.getValue(), generation);
+        }
+    }
+
+    private void fetch(long channel, ArrayList<StarRef> refs, int version) {
+        TLObject request;
+        if (channel != 0) {
+            TLRPC.TL_channels_getMessages req = new TLRPC.TL_channels_getMessages();
+            req.channel = getMessagesController().getInputChannel(channel);
+            for (StarRef ref : refs) req.id.add(ref.message);
+            request = req;
+        } else {
+            TLRPC.TL_messages_getMessages req = new TLRPC.TL_messages_getMessages();
+            for (StarRef ref : refs) req.id.add(ref.message);
+            request = req;
+        }
+        int token = getConnectionsManager().sendRequest(request, (result, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (!valid() || version != generation) return;
+            if (error == null && result instanceof TLRPC.messages_Messages) {
+                TLRPC.messages_Messages data = (TLRPC.messages_Messages) result;
+                getMessagesController().putUsers(data.users, false);
+                getMessagesController().putChats(data.chats, false);
+                for (TLRPC.Message message : data.messages) {
+                    if (!MessageTools.canKeep(message)) continue;
+                    long dialog = MessageObject.getDialogId(message);
+                    if (getMessagesController().isPeerNoForwards(dialog)) continue;
+                    for (StarRef ref : refs) {
+                        if (ref.dialog != dialog || ref.message != message.id) continue;
+                        MessageObject object = new MessageObject(currentAccount, message, false, false);
+                        if (!object.isHiddenSensitive() && !object.hasMediaSpoilers() && !object.isPaidSuggestedPostProtected()) {
+                            previews.put(ref, object);
+                        }
+                    }
+                }
+            }
+            if (--pending == 0) {
+                requests.clear();
+                listView.adapter.update(false);
+            }
+        }));
+        requests.add(token);
+        getConnectionsManager().bindRequestToGuid(token, classGuid);
+    }
+
+    private String category(String name) {
+        return name == null ? label(R.string.YGramStarAll) : name.isEmpty() ? label(R.string.YGramStarLoose) : name;
+    }
+
+    @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asButton(FILTER, R.drawable.msg_fave, label(R.string.YGramStarCategory), category(filter)));
+        items.add(UItem.asShadow(label(page.isEmpty() ? R.string.YGramStarEmpty : R.string.YGramStarInfo)));
+        if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
+        for (int i = 0; i < page.size(); i++) {
+            MessageObject message = previews.get(page.get(i));
+            if (message != null) items.add(UItem.asSearchMessage(i + 1, message));
+            else items.add(UItem.asButton(i + 1, label(pending > 0 ? R.string.Loading : R.string.YGramStarUnavailable)));
+        }
+        if (more) items.add(UItem.asButton(NEXT, label(R.string.YGramStarNext)));
+        if (pending == 0 && previews.size() < page.size()) items.add(UItem.asButton(RETRY, label(R.string.YGramStarRetry)));
+    }
+
+    @Override protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (!valid()) return;
+        if (item.id == FILTER) choose(null);
+        else if (item.id == NEXT || item.id == BACK || item.id == RETRY) {
+            if (item.id != RETRY) offset = Math.max(0, offset + (item.id == NEXT ? PAGE : -PAGE));
+            reload();
+            listView.scrollToPosition(0);
+        } else if (item.id > 0 && item.id <= page.size()) {
+            StarRef ref = page.get(item.id - 1);
+            if (!previews.containsKey(ref) || getMessagesController().isPeerNoForwards(ref.dialog)) {
+                if (pending == 0) actions(ref);
+                return;
+            }
+            Bundle args = new Bundle();
+            args.putLong(ref.dialog > 0 ? "user_id" : "chat_id", Math.abs(ref.dialog));
+            args.putInt("message_id", ref.message);
+            if (getMessagesController().checkCanOpenChat(args, this)) presentFragment(new ChatActivity(args));
+        }
+    }
+
+    @Override protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (!valid() || item.id <= 0 || item.id > page.size()) return false;
+        actions(page.get(item.id - 1));
+        return true;
+    }
+
+    private void actions(StarRef ref) {
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setTitle(category(ref.category))
+                .setItems(new String[]{ label(R.string.YGramStarMove), label(R.string.YGramUnstar) }, (d, index) -> {
+                    if (index == 0) choose(ref);
+                    else change(ref, null);
+                }).create());
+    }
+
+    private void choose(StarRef ref) {
+        ArrayList<String> names = new ArrayList<>();
+        if (ref == null) names.add(null);
+        names.add("");
+        names.addAll(categories);
+        ArrayList<String> labels = new ArrayList<>();
+        for (String name : names) labels.add(category(name));
+        if (ref != null) labels.add(label(R.string.YGramStarNew));
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                .setTitle(label(ref == null ? R.string.YGramStarCategory : R.string.YGramStarMove))
+                .setItems(labels.toArray(new String[0]), (d, index) -> {
+                    if (!valid()) return;
+                    if (ref == null) {
+                        filter = names.get(index);
+                        offset = 0;
+                        reload();
+                        listView.scrollToPosition(0);
+                    } else if (index == names.size()) newCategory(ref);
+                    else change(ref, names.get(index));
+                }).create());
+    }
+
+    private void newCategory(StarRef ref) {
+        Context context = getParentActivity();
+        EditTextBoldCursor edit = new EditTextBoldCursor(context);
+        edit.setSingleLine(true);
+        edit.setTextSize(18);
+        edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(36)});
+        edit.setHintText(label(R.string.YGramStarHint));
+        edit.setHintColor(Theme.getColor(Theme.key_dialogTextGray));
+        edit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        FrameLayout box = new FrameLayout(context);
+        box.addView(edit, LayoutHelper.createFrame(-1, 48, android.view.Gravity.CENTER, 22, 0, 22, 8));
+        showDialog(new AlertDialog.Builder(context, getResourceProvider()).setTitle(label(R.string.YGramStarNew))
+                .setView(box).setNegativeButton(label(R.string.Cancel), null)
+                .setPositiveButton(label(R.string.Done), (d, i) -> {
+                    String name = edit.getText().toString().trim();
+                    if (!name.isEmpty()) change(ref, name);
+                }).create());
+        edit.requestFocus();
+        AndroidUtilities.showKeyboard(edit);
+    }
+
+    private void change(StarRef ref, String category) {
+        if (!valid()) return;
+        String key = StarRef.key(owner, ref.dialog, ref.message);
+        SharedPreferences prefs = getUserConfig().getPreferences();
+        if (!ref.value().equals(prefs.getString(key, null))) return;
+        SharedPreferences.Editor editor = prefs.edit();
+        if (category == null) editor.remove(key);
+        else editor.putString(key, new StarRef(ref.dialog, ref.message, ref.added, category).value());
+        editor.apply();
+        reload();
+    }
+}

@@ -26,6 +26,7 @@ public final class ChatOptionsSheet {
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
         row(list, theme, R.string.YGramSaveMessage, YGramOption.MENU_SAVE, true);
+        row(list, theme, R.string.YGramStar, YGramOption.MENU_STAR, true);
         row(list, theme, R.string.YGramSelectText, YGramOption.MENU_SELECT, true);
         row(list, theme, R.string.YGramCopyPhoto, YGramOption.MENU_COPY_PHOTO, false);
         return new BottomSheet.Builder(context, false, theme).setTitle(context.getString(R.string.YGramMessageMenu))

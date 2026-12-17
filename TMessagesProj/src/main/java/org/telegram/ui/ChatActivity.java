@@ -1250,7 +1250,7 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
-    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703;
+    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705;
     private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
     private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
@@ -32653,6 +32653,7 @@ public class ChatActivity extends BaseFragment implements
                 for (int i = 0; i < options.size(); ++i) {
                     final int option = options.get(i);
                     switch (option) {
+                        case YGRAM_STAR:
                         case YGRAM_SAVE:
                         case YGRAM_COPY_PHOTO:
                         case YGRAM_SELECT_TEXT:
@@ -35103,6 +35104,11 @@ public class ChatActivity extends BaseFragment implements
                 createDeleteMessagesAlert(selectedObject, selectedObjectGroup, true);
                 break;
             }
+            case YGRAM_STAR:
+                if (YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
+                    org.telegram.ui.ygram.Stars.toggle(this, selectedObject);
+                }
+                break;
             case YGRAM_SAVE:
                 if (YGramOption.MENU_SAVE.enabled() && canUseLocalAction(selectedObject)) saveLocalSelection();
                 break;
@@ -47968,6 +47974,15 @@ public class ChatActivity extends BaseFragment implements
                 items.add(forward + 1, getContext().getString(R.string.YGramSaveMessage));
                 options.add(forward + 1, YGRAM_SAVE);
                 icons.add(forward + 1, R.drawable.msg_saved);
+            }
+            if (YGramOption.MENU_STAR.enabled() && chatMode == MODE_DEFAULT && forward >= 0
+                    && !message.hasMediaSpoilers() && !message.isHiddenSensitive()) {
+                boolean starred = org.telegram.ui.ygram.Stars.contains(message);
+                int index = options.indexOf(YGRAM_SAVE);
+                int insert = (index < 0 ? forward : index) + 1;
+                items.add(insert, getContext().getString(starred ? R.string.YGramUnstar : R.string.YGramStar));
+                options.add(insert, YGRAM_STAR);
+                icons.add(insert, starred ? R.drawable.msg_unfave : R.drawable.msg_fave);
             }
             int copy = options.indexOf(OPTION_COPY);
             if (copy >= 0 && YGramOption.MENU_SELECT.enabled() && !TextUtils.isEmpty(message.messageOwner.message)) {

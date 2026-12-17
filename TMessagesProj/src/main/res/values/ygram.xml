@@ -62,5 +62,5 @@
     <string name="YGramStarPrev">Newer stars</string>
     <string name="YGramStarRetry">Refresh messages</string>
     <string name="YGramStarHint">Category name</string>
-    <string name="YGramStarOpen">Open original</string>
+    <!-- Star labels above use Android resources directly. -->
 </resources>

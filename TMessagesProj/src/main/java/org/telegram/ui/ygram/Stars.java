@@ -21,14 +21,14 @@ public final class Stars {
     }
 
     public static boolean contains(MessageObject message) {
-        return UserConfig.getInstance(message.currentAccount).getPreferences().contains(key(message));
+        return UserConfig.getInstance(message.currentAccount).getStarPreferences().contains(key(message));
     }
 
     public static void toggle(ChatActivity chat, MessageObject message) {
         if (chat.getCurrentAccount() != UserConfig.selectedAccount || chat.getContext() == null ||
                 chat.getUserConfig().getClientUserId() == 0 || message.currentAccount != chat.getCurrentAccount()) return;
         boolean remove = contains(message);
-        SharedPreferences.Editor edit = chat.getUserConfig().getPreferences().edit();
+        SharedPreferences.Editor edit = chat.getUserConfig().getStarPreferences().edit();
         if (remove) edit.remove(key(message));
         else edit.putString(key(message), new StarRef(message.getDialogId(), message.getId(),
                 System.currentTimeMillis(), "").value());
@@ -39,7 +39,7 @@ public final class Stars {
 
     static ArrayList<StarRef> list(UserConfig config, long owner) {
         ArrayList<StarRef> result = new ArrayList<>();
-        for (Map.Entry<String, ?> entry : config.getPreferences().getAll().entrySet()) {
+        for (Map.Entry<String, ?> entry : config.getStarPreferences().getAll().entrySet()) {
             StarRef ref = StarRef.parse(owner, entry.getKey(), entry.getValue());
             if (ref != null) result.add(ref);
         }

@@ -459,7 +459,13 @@ public class UserConfig extends BaseController {
         }
     }
 
+    // Loaded only on first use. A large local star list must not slow down account startup or saves.
+    public SharedPreferences getStarPreferences() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("ygram_stars_" + currentAccount, Context.MODE_PRIVATE);
+    }
+
     public void clearConfig() {
+        getStarPreferences().edit().clear().apply();
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;

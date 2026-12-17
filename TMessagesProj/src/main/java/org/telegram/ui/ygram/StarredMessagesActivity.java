@@ -116,7 +116,17 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
         page.clear();
         previews.clear();
         categories.clear();
-        ArrayList<StarRef> refs = Stars.list(getUserConfig(), owner);
+        int load = generation;
+        UserConfig config = getUserConfig();
+        org.telegram.messenger.Utilities.searchQueue.postRunnable(() -> {
+            ArrayList<StarRef> refs = Stars.list(config, owner);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (valid() && load == generation) display(refs);
+            });
+        });
+    }
+
+    private void display(ArrayList<StarRef> refs) {
         for (StarRef ref : refs) if (!ref.category.isEmpty()) categories.add(ref.category);
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
         ArrayList<StarRef> matching = new ArrayList<>();
@@ -200,10 +210,8 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
                     }
                 }
             }
-            if (--pending == 0) {
-                requests.clear();
-                listView.adapter.update(false);
-            }
+            if (--pending == 0) requests.clear();
+            if (pending == 0 || previews.size() == refs.size()) listView.adapter.update(false);
         }));
         requests.add(token);
         getConnectionsManager().bindRequestToGuid(token, classGuid);
@@ -306,7 +314,7 @@ public final class StarredMessagesActivity extends UniversalFragment implements 
     private void change(StarRef ref, String category) {
         if (!valid()) return;
         String key = StarRef.key(owner, ref.dialog, ref.message);
-        SharedPreferences prefs = getUserConfig().getPreferences();
+        SharedPreferences prefs = getUserConfig().getStarPreferences();
         if (!ref.value().equals(prefs.getString(key, null))) return;
         SharedPreferences.Editor editor = prefs.edit();
         if (category == null) editor.remove(key);

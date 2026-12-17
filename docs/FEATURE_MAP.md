@@ -12,14 +12,14 @@
 | Flat appearance | ThemeActivity, YGramOption, LiteMode, AlertDialog, ItemOptions and PhotoViewer | Prefer native static sources. Preserve stored power preferences, accessibility and media redactions. |
 | Account startup | ApplicationLoader | Warm contacts and downloads for the selected login and activated accounts. Keep authentication and push initialization intact. |
 | Starred Messages | ChatActivity, DialogsActivity, Stars, StarRef, StarredMessagesActivity, UserConfig | Account-local references, live paged Telegram previews, logout clearing, cancellation and independent Saved Messages. |
-| Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Keep the listener on Profile only. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
+| Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Route swipes in the dedicated Profile tab. Test first launch and dismissal of the long-press menu. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
 | Profile IDs | ProfileActivity, ProfileIds | Use signed Bot API IDs and a native detail row. Keep Add Members separate. |
 | Draft and playback | ChatActivityEnterView, LaunchActivity, MediaController | Review and explicit send, paid and scheduled flows, background voice pause with music, casting and PiP exceptions. |
 | Appearance and progress | ChatMessageCell, DialogsActivity, ChatOptionsSheet, ThemeActivity | Check sticker recycling, timestamps on hover, progress labels, header layout and persistence. |
 | Message shortcuts | ChatActivity, MessageTools, ChatOptionsSheet | Preserve Telegram action eligibility. Forward only within the same account. Use provider URIs for photos. |
 | Chat export | ChatActivity, ChatExport, ExportService, ExportDefaults, ChatArchive | Validate dates, MediaStore pending publication, SAF cleanup, foreground cancellation, notifications, current account and permission checks. |
 | Settings discovery | ProfileActivity.SearchAdapter, ThemeActivity, PrivacySettingsActivity | Verify unique result IDs and destination fields with scripts/verify-ygram-ui.ps1. Check nested actions and large text. |
-| Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity, ThemeActivity | Test taps, swipes, Back and the composer after changing the slider. Check circular Profile separately with Settings and Calls. |
+| Navigation options | MainTabsLayout, GlassTabView, MainTabsActivity, ThemeActivity | Test taps, swipes, Back and the composer after changing the slider. Check circular Profile separately with Settings and Calls. Keep the bar visible and reserve space in the two embedded shortcut pages. |
 | Flat theme | ThemeActivity, GlassEngine, BlurredBackgroundDrawable, StrokeDrawable, QrGlass, QrShareView, RimPainter | Confirm restart, opaque folder strip and tab bar, QR controls, power saving and unchanged spoiler protection. |
 | Sticker fade | ChatMessageCell, StickerTimer | Check the monotonic deadline on rebind, recycling, touch, hover and send completion. |
 | Pins and previews | StarRef, Stars, StarredMessagesActivity | Five per owner across categories. Keep page-scoped previews in memory only, remove stale rows and check access on refresh. |

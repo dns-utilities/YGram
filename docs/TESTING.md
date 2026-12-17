@@ -1,5 +1,13 @@
 # Test and verification gates
 
+## Alpha 9.1 Profile and shortcuts
+
+On the OnePlus debug build, check only YGram lifecycle and gesture flags. With Chats in front on Alpha 9, the Profile view was enabled, attached and focused but had no touch listener. Multiple accounts were active, source and selection matched and the pager was idle. Telegram's ItemOptions can replace and clear the listener when a menu is dismissed. These observations do not establish which operation removed the listener on the initial launch.
+
+The fix dispatches inside the dedicated Profile tab, keeping normal taps and long presses on the superclass path. No touch listener is installed on Chats or the shared pager. The two shortcut pages reserve the bottom bar height when bound. Standalone destinations retain their original layout.
+
+A temporary JVM simulation extracted the production gesture method, Profile tab dispatch and AccountSwitch rules from each revision. Synthetic view, event, account and animation stand-ins isolated a missing listener. The first swipe failed on e37c4fa10 and passed on 8ce4284f0. The new version also passed simulated menu cleanup, both directions, tap, long hold, horizontal motion, cancellation, short drag, single-account and unavailable host checks and 100 repeated drags. This does not exercise Android event routing or render animations. Use the [OnePlus checks](ROADMAP.md#active-batch--alpha-91) for acceptance.
+
 ## Alpha 9 regression gates
 
 Use the [OnePlus order](ROADMAP.md#oneplus-test-order-for-alpha-9). Keep the device signed in. Start with the left shortcut, verify tap and swipe produce the same screen, then repeat with separate Profile off. Save and discard a harmless draft in Saved Messages. Open and close Starred repeatedly. Check that the composer, account identity and current section remain correct on cancellation and Back.

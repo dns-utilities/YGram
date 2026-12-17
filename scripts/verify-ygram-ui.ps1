@@ -22,6 +22,22 @@ if ($tabs -notmatch 'veil.setBounds\(0, 0, root.getWidth\(\), root.getHeight\(\)
     $settings -notmatch 'YGramGlass\).*"glassRow".*THEME_TYPE_THEMES_BROWSER') {
     throw 'Check account transition bounds, detached Profile and the Themes destination.'
 }
+# Telegram's ItemOptions takes and clears the view listener on long press. Profile needs
+# its own dispatch while still delegating unclaimed events to the original tab.
+$glassTab = Get-Content -Raw "$ui/Components/glass/GlassTabView.java"
+$swipe = Get-Content -Raw "$ui/ygram/ProfileAccountSwipe.java"
+$pager = Get-Content -Raw "$ui/ViewPagerActivity.java"
+$stars = Get-Content -Raw "$ui/ygram/StarredMessagesActivity.java"
+if ($glassTab -notmatch '(?s)class ProfileTab extends GlassTabView.+?dispatchTouchEvent\(.+?swipe\.onProfileTouch\(this, event\).+?super\.dispatchTouchEvent\(event\)' -or
+    !$glassTab.Contains('new ProfileTab(context,') -or $swipe.Contains('tab.setOnTouchListener(') -or
+    !$tabs.Contains('R.string.MainTabsProfile, accountSwipe)')) {
+    throw 'Profile swipe must remain attached on first launch and after the account menu closes.'
+}
+if ($tabs.Contains('shortcutBarFactor') -or !$tabs.Contains('getPageBottomInset(int position)') -or
+    !$pager.Contains('pageParams.bottomMargin = getPageBottomInset(position)') -or
+    !$stars.Contains('R.string.YGramNothingStarred') -or !$stars.Contains('R.string.YGramEmptyCategory')) {
+    throw 'Keep the tab bar above both shortcuts and show an explicit empty Starred state.'
+}
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }
 $ids = @{}

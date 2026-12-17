@@ -10,11 +10,26 @@
 | 1D · 0.1.0-alpha.7 | Startup, flat appearance and Starred Messages. Installed on OnePlus 12. |
 | 1E · 0.1.0-alpha.8 | Navigation, profile, photo, settings search and background export refinements. |
 | 1F · 0.1.0-alpha.9 | Navigation and swipe fixes, flat themes, startup, Starred pinning, sticker fade and privacy review. |
+| 1F · 0.1.0-alpha.9.1 | Profile swipe dispatch, persistent shortcut bar and Starred empty state |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 9
+## Active batch · Alpha 9.1
+
+Fix revision 8ce4284f0. Build and installation pending. The 80 JVM tests and UI wiring checks passed. See the [gesture verification notes](TESTING.md#alpha-91-profile-and-shortcuts).
+
+| Test | Alpha 9 report | Alpha 9.1 device check |
+| --- | --- | --- |
+| T32 · First Profile swipe | Failed on first boot. A foreground check found the listener missing while multiple accounts, selected account and lifecycle checks passed. | Launch with two accounts. Before tapping or holding Profile, swipe up and then down. Long-press, dismiss without switching and swipe again. Repeat after dismissal from Recents. Try standard and detached Profile. |
+| T04 · Account isolation | Retest with permanent bar | Switch from Starred and Saved. Confirm the same section opens for the correct account, including draft and unread state. Check taps, partial reversals and Back. |
+| T33a · Left shortcut | Bottom bar disappeared on shortcuts | Verify the bar throughout tap, drag, cancellation and arrival on Starred and Saved. Check last row, composer and keyboard. Switch between tabs directly and repeat with the default layout. |
+| T29 · Empty Starred | Empty list looked broken | On an account with no stars expect “Nothing starred” and a hint. Try a category without matches and check the return path to All. An inaccessible original must retain its separate unavailable state. |
+| T26 · Launch | Owner observed about one second improvement but launch still feels slow | Continue separate cold-frame and usable-Chats timing in optimization. T01 remains parked. |
+
+Carry the remaining Alpha 9 checks forward. No device acceptance is implied by source or JVM checks.
+
+## Alpha 9
 
 **Built and verified.** Source ef79b7a0b and 9e35de386. Offline ARM64 debug assembly passed. The signer matches Alpha 8. Verified all 21 changed Android inputs, branding, ABI, packaged code and resources, unchanged native libraries and export components. APK SHA-256 `cac8cf88765590b0582641e95d40bd3a18776b43ac9d00499c27b3e5b458a6c8`. Installed in place on the OnePlus 12 on 17 December 2026 at 18:40 IST. Android reported 0.1.0-alpha.9, the original installation date was unchanged and the installed APK matched the verified SHA-256. First launch left to the owner. Device acceptance pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
 

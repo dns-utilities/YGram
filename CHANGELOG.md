@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.9.1 · Unreleased
+
+- Profile handles account swipes directly so opening or dismissing its account menu cannot remove the swipe handler.
+- Keep the bottom bar visible when tapping or swiping to Starred and Saved. Reserve space for the final row and the message composer.
+- Show “Nothing starred” once the local index is empty. An empty category offers guidance for returning to all stars.
+
 ## 0.1.0-alpha.9 · Unreleased
 
 - Choose Default, Saved or Starred on the Bottom bar slider in Chat Settings. After restarting, tapping and swiping use the same page. The shortcut opens full-screen and Back returns to Chats.

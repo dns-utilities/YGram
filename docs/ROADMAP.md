@@ -22,6 +22,8 @@
 
 Pre-Activity work on feat/alpha10-tools. Code bcd1eb5a2 and 1e8aa378e. The owner reported Alpha 10 looked good initially. Keep the unconfirmed T38–T40 checks open. Activity and bot bulk actions remain separate.
 
+The offline ARM64 AfatDebug assembly passed in 8m 23s after fixing a resource import collision. 92 JVM tests passed. UI checks covered 25 search results and four icon mappings. A separate WebP container check passed on four local resources. Verified all 31 changed build inputs, branding, provider declaration, ABI, unchanged native libraries and Alpha 10 signing continuity. Installed in place on the OnePlus 12, December 18 at 00:31 IST. Version 0.1.0-alpha.10.1 and SHA-256 `2d69473d88ddd16b36879a3361852022ed6d67e0e5419cfa964fcf458641cab2` matched. Left unopened by request. Device tests pending.
+
 | ID | OnePlus acceptance checks |
 | --- | --- |
 | T41 | Open regular, animated and video packs via a sticker and via the sticker picker. Check target selection with one or both WhatsApp variants, name, publisher, progress, cancel and acceptance of split parts. |

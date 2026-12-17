@@ -12,11 +12,24 @@
 | 1F · 0.1.0-alpha.9 | Navigation and swipe fixes, flat themes, startup, Starred pinning, sticker fade and privacy review. |
 | 1F · 0.1.0-alpha.9.1 | Profile swipe dispatch, persistent shortcut bar and Starred empty state |
 | 1F · 0.1.0-alpha.9.2 | Starred bottom-bar backdrop and last-row clearance |
+| 1G · 0.1.0-alpha.10 | Saved reader, account reveal and confirmed restarts |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 9.2
+## Active batch · Alpha 10
+
+- [x] T33a owner confirmed the Starred backdrop fix on Alpha 9.2. The matching issue on Saved is tracked as T38. Retain the populated, reverse-drag and separate Profile regression cases below.
+- [ ] T38 · Choose Saved as the left shortcut. Tap and swipe in from Chats. Check the shadow, last post clearance, empty state, scrolling and Back. The pencil opens the normal self chat with the composer. A post opens its original. Check return, a draft, a new save, an edit and a deletion.
+- [ ] T39 · On first launch, swipe Profile up and down, then use the long-press picker. Check that the transition starts at Profile, reaches the full window including the bar and keeps the current section. Check different account histories, disabled animations, lock and backgrounding.
+- [ ] T40 · Settings ⋮ → Restart YGram. Cancel and confirm. Repeat for Glass, Separate Profile and Left shortcut, including dragging past the middle choice, Back, interrupted gestures and accessibility adjustments.
+- [ ] Repeat T32, T33a and T29 on the same device. Compare frame pacing and retained memory with Alpha 9.2. Carry all remaining open and skipped checks forward.
+
+Code 6632b1278, tests 432571304. Offline ARM64 AfatDebug assembly passed in 6m 38s. Package, ABI, Alpha 9.2 signing continuity, both native libraries, DEX, resources, branding and all 11 changed inputs verified. Local APK SHA-256 `79c85ee48542c3fbefee8afa020455954a47f1794e775d7ffdaf47c4b703097c`. ADB showed no device on December 17. Installation is pending.
+
+All 85 JVM tests passed. UI checks passed for the two reader routes, account transition, restart prompts, 23 search destinations and four icon mappings. Physical acceptance pending.
+
+## Alpha 9.2
 
 T33a follow-up, fix 6f7426b6a. The owner reported a glitch and missing shadow under the Starred bottom bar in 9.1. The shortcut now uses the same full-height list backdrop and footer fade as Contacts. Only the Saved composer page retains its separate bottom margin. The standalone Starred screen, Profile gesture and account switching logic are unchanged.
 

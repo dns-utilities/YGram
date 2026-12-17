@@ -1,5 +1,11 @@
 # Test and verification gates
 
+## Alpha 10 readers, account reveal and restart
+
+1. **T38** Compare Saved with the same account in Telegram's ordinary Saved Messages chat. Check long text, links, photos, forwarded items and different dates. Scroll past the first page, rotate, then return from a post. The reader should have no keyboard, reply gesture or send control. Use the floating pencil to open the full chat and try a disposable draft. Test offline retry, an empty account and deletion. Compare the bar and last row with Starred in glass and flat modes.
+2. **T39** Check both Profile swipe directions and the account picker on Chats, Saved and Settings. Confirm section continuity, a circular transition across the bottom bar, and the correct account after the reveal. Check immediate switching with animations off or a secure window. Background mid-transition and verify no retained overlay. Repeat 20 switches and compare frame times and settled memory with 9.2.
+3. **T40** Test the manual Settings overflow action. Try Cancel, outside tap and confirmation. Repeat with Glass, Separate Profile and the shortcut slider. Drag through multiple stops, cancel a drag and try TalkBack. Expect one prompt per completed change, none for the current value. Confirm a single task with the chosen layout and accounts intact. Verify unrelated settings remain immediate.
+
 ## Alpha 9.2 Starred backdrop
 
 Alpha 9.1 applied the Saved composer margin to Starred as well, reduced the footer fade to zero at the shortcut and provided no page source to the tab renderer. Check that the embedded Starred page fills the entire pager, the list scrolls beneath the tabs, and the final row can rest above them. Test standard and separate Profile with glass enabled, then flat mode. Compare with Contacts on the same system navigation setting. The standalone screen from the Chats menu should be unchanged.

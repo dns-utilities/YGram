@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.10 · Unreleased
+
+- Read Saved Messages as a feed with the same bottom bar and shadow as Starred. Tap a post to open it in the chat, or use the pencil to write a new message.
+- Switching accounts from Profile now reveals the new account in a circle, like Telegram’s day/night animation.
+- Restart YGram from the Settings menu. Changes to Glass, Separate Profile and the left shortcut now ask before applying and restarting.
+
 ## 0.1.0-alpha.9.2 · Unreleased
 
 - Restore the native shadow behind the Starred bottom bar. The list now fills the screen beneath the tabs, with enough room to scroll the last message above them.

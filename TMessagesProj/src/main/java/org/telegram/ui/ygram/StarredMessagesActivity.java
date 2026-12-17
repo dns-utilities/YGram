@@ -313,7 +313,11 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     }
 
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asButton(FILTER, R.drawable.msg_fave, label(R.string.YGramStarCategory), category(filter)));
+        CategoryStrip strip = new CategoryStrip(getParentActivity());
+        addFilter(strip, null);
+        addFilter(strip, "");
+        for (String name : categories) addFilter(strip, name);
+        items.add(UItem.asCustom(strip, 48));
         if (page.isEmpty()) {
             if (indexLoaded) {
                 String title = label(filter == null ? R.string.YGramNothingStarred : R.string.YGramEmptyCategory);
@@ -371,6 +375,16 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
                     else if (index == 1) choose(ref);
                     else change(ref, null);
                 }).create());
+    }
+
+    private void addFilter(CategoryStrip strip, String name) {
+        strip.add(category(name), name == null ? filter == null : name.equalsIgnoreCase(filter), () -> {
+            if (!valid()) return;
+            filter = name;
+            offset = 0;
+            reload();
+            listView.scrollToPosition(0);
+        });
     }
 
     private void choose(StarRef ref) {

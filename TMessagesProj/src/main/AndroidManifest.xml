@@ -85,6 +85,8 @@
     <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject"/>
 
     <queries>
+        <package android:name="com.whatsapp"/>
+        <package android:name="com.whatsapp.w4b"/>
         <package android:name="com.google.android.apps.maps"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
@@ -646,6 +648,9 @@
 
         <receiver android:name=".ShortcutResultReceiver" android:exported="false"/>
 
+        <provider android:name="org.telegram.ui.ygram.wa.XgramWaStickerProvider"
+            android:authorities="${applicationId}.wastickers"
+            android:exported="true" android:readPermission="com.whatsapp.sticker.READ"/>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

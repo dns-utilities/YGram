@@ -182,6 +182,9 @@ public class FilterTabsView extends FrameLayout {
     private static final float TAB_INTERNAL_PADDING = 12.5f;
     private static final float TAB_COUNTER_HEIGHT = 17.333f;
 
+    protected boolean useFolderTags() { return false; }
+    private final Paint tagBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     public class TabView extends View {
 
         public ValueAnimator changeAnimator;
@@ -301,6 +304,12 @@ public class FilterTabsView extends FrameLayout {
         @SuppressLint("DrawAllocation")
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
+            if (useFolderTags()) {
+                tagBackground.setColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
+                tagBackground.setAlpha(28);
+                float y = getHeight() / 2f;
+                canvas.drawRoundRect(dp(2), y - dp(14), getWidth() - dp(2), y + dp(14), dp(14), dp(14), tagBackground);
+            }
             boolean reorderEnabled = true;
             boolean showRemove = !currentTab.isDefault && reorderEnabled;
             if (reorderEnabled && editingAnimationProgress != 0) {
@@ -1648,7 +1657,7 @@ public class FilterTabsView extends FrameLayout {
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
             selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
-            selectorDrawable.setAlpha(31);
+            selectorDrawable.setAlpha(useFolderTags() ? 54 : 31);
             selectorDrawable.draw(canvas);
             canvas.restore();
         }

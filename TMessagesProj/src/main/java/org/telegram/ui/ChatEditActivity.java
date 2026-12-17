@@ -1311,6 +1311,21 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
 
             if (!isChannel && !currentChat.gigagroup) {
                 infoContainer.addView(blockCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                if (org.telegram.messenger.ygram.YGramOption.available() && ChatObject.isChannel(currentChat)
+                        && ChatObject.canBlockUsers(currentChat) && !ChatObject.isCommunity(currentChat)) {
+                    TextCell removed = new TextCell(context);
+                    ThemeBind.selectorBackground(removed, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
+                    removed.setTextAndIcon(getString(R.string.ChannelBlacklist), R.drawable.msg_user_remove, true);
+                    removed.setOnClickListener(v -> {
+                        Bundle args = new Bundle();
+                        args.putLong("chat_id", chatId);
+                        args.putInt("type", ChatUsersActivity.TYPE_BANNED);
+                        ChatUsersActivity screen = new ChatUsersActivity(args);
+                        screen.setInfo(info);
+                        presentFragment(screen);
+                    });
+                    infoContainer.addView(removed, LayoutHelper.createLinear(-1,-2));
+                }
             }
             if (!isChannel) {
                 infoContainer.addView(inviteLinksCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));

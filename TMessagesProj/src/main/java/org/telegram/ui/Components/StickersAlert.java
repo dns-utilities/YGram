@@ -1128,6 +1128,9 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
             checkOptions();
             optionsButton.toggleSubMenu();
         });
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            optionsButton.addSubItem(81, R.drawable.msg_share, context.getString(R.string.YGramWA));
+        }
         optionsButton.setDelegate(this::onSubItemClick);
         optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
         optionsButton.setVisibility(inputStickerSet != null ? View.VISIBLE : View.GONE);
@@ -1328,6 +1331,11 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
     }
 
     private void onSubItemClick(int id) {
+        if (id == 81 && stickerSet != null && stickerSet.set != null) {
+            org.telegram.ui.ygram.wa.PackExport.choose(parentActivity != null ? parentActivity :
+                    parentFragment == null ? null : parentFragment.getParentActivity(), currentAccount, stickerSet);
+            return;
+        }
         if (stickerSet == null) {
             return;
         }

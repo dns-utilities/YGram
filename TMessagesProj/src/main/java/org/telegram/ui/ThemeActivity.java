@@ -171,7 +171,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int fadeStickerTimeRow = -1;
     private int pauseVoiceRow = -1;
     private int experimentalHeaderRow = -1, previewHoldRow = -1, privateToolsRow = -1;
-    private int circleRow = -1, leftRow = -1;
+    private int circleRow = -1, leftRow = -1, tagsRow = -1, savedSwipeRow = -1;
     private int glassRow = -1, barHeaderRow = -1, barInfoRow = -1;
     private int menuOptionsRow = -1;
     private int stickerScaleRow = -1;
@@ -699,7 +699,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         mediaSoundSectionRow = -1;
         otherSectionRow = -1;
         experimentalHeaderRow = previewHoldRow = privateToolsRow = -1;
-        circleRow = leftRow = -1;
+        circleRow = leftRow = tagsRow = savedSwipeRow = -1;
         glassRow = barHeaderRow = barInfoRow = -1;
         liteModeRow = -1;
         liteModeInfoRow = -1;
@@ -820,6 +820,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 barHeaderRow = rowCount++;
                 leftRow = rowCount++;
                 circleRow = rowCount++;
+                tagsRow = rowCount++;
+                savedSwipeRow = rowCount++;
                 barInfoRow = rowCount++;
             }
             nightThemeRow = rowCount++;
@@ -1287,6 +1289,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == previewHoldRow || position == privateToolsRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(
                         position == previewHoldRow ? YGramOption.PREVIEW_HOLD : YGramOption.PRIVATE_TOOLS));
+            } else if (position == tagsRow || position == savedSwipeRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(
+                        position == tagsRow ? YGramOption.FOLDER_TAGS : YGramOption.SAVED_SWIPE));
             } else if (position == circleRow) {
                 org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramCircle, R.string.YGramLayoutRestartInfo,
                         () -> SharedConfig.toggleYGramOption(YGramOption.CIRCLE_PROFILE));
@@ -2682,7 +2687,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 case TYPE_BOTTOM_BAR: {
                     org.telegram.ui.Components.SlideChooseView slider = (org.telegram.ui.Components.SlideChooseView) holder.itemView;
                     android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
-                    String[] choices = {mContext.getString(R.string.YGramStandard),
+                    String[] choices = {mContext.getString(getMessagesController().newsFeedAllowed()
+                            ? R.string.YGramNews : R.string.YGramStandard),
                             mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort)};
                     slider.setOptions(prefs.getInt("ygram_left_shortcut", 0), choices);
                     slider.setContentDescription(mContext.getString(R.string.YGramLeft));
@@ -2848,6 +2854,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(preview ? R.string.YGramPreviewHold : R.string.YGramPrivateTools),
                                 textCheckCell.getContext().getString(preview ? R.string.YGramPreviewHoldInfo : R.string.YGramPrivateToolsInfo),
                                 (preview ? YGramOption.PREVIEW_HOLD : YGramOption.PRIVATE_TOOLS).enabled(), true, preview);
+                    } else if (position == tagsRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramFolderTags),
+                                mContext.getString(R.string.YGramFolderTagsInfo), YGramOption.FOLDER_TAGS.enabled(), true, true);
+                    } else if (position == savedSwipeRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramSavedSwipe),
+                                mContext.getString(R.string.YGramSavedSwipeInfo), YGramOption.SAVED_SWIPE.enabled(), true, true);
                     } else if (position == circleRow) {
                         textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramCircle),
                                 textCheckCell.getContext().getString(R.string.YGramCircleInfo), YGramOption.CIRCLE_PROFILE.enabled(), true, false);
@@ -3035,7 +3047,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
             } else if (position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
-                    position == previewHoldRow || position == privateToolsRow || position == circleRow || position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
+                    position == previewHoldRow || position == privateToolsRow || position == tagsRow || position == savedSwipeRow || position == circleRow || position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
                     position == stopChannelJumpRow || position == disableGreetingTapRow ||
                     position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||

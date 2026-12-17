@@ -17,6 +17,8 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SavedMessagesController;
+import org.telegram.ui.Cells.DialogCell;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -41,7 +43,27 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 public final class SavedMessagesTab extends BaseFragment implements MainTabsActivity.TabFragmentDelegate,
         NotificationCenter.NotificationCenterDelegate {
     private static final int PAGE = 30;
+    private boolean byChat = true;
+    private final ArrayList<SavedMessagesController.SavedDialog> chats = new ArrayList<>();
+
+    private SavedMessagesController sources() { return getMessagesController().getSavedMessagesController(); }
+
+    private void refreshChats() {
+        chats.clear();
+        chats.addAll(sources().allDialogs);
+        if (byChat) render();
+    }
+
+    private void switchMode(boolean grouped) {
+        if (!valid() || byChat == grouped) return;
+        byChat = grouped;
+        listView.setAdapter(new FeedAdapter());
+        render();
+        loadMore();
+        onParentScrollToTop();
+    }
     private static final int[] EVENTS = {
+            NotificationCenter.savedMessagesDialogsUpdate,
             NotificationCenter.messagesDidLoad, NotificationCenter.loadingMessagesFailed,
             NotificationCenter.messagesDeleted, NotificationCenter.removeAllMessagesFromDialog,
             NotificationCenter.messageReceivedByServer, NotificationCenter.didReceiveNewMessages,
@@ -75,6 +97,7 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
         disposed = true;
         for (int event : EVENTS) getNotificationCenter().removeObserver(this, event);
         history.clear();
+        chats.clear();
         posts.clear();
         super.onFragmentDestroy();
     }
@@ -95,11 +118,20 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
         listView.setItemAnimator(null);
         listView.setAdapter(new FeedAdapter());
         listView.setOnItemClickListener((view, position) -> {
-            if (position >= 0 && position < posts.size()) openChat(posts.get(position).getId());
+            if (!valid() || isPaused() || position <= 0) return;
+            int index = position - 1;
+            if (byChat && index < chats.size()) {
+                Bundle args = new Bundle();
+                args.putLong("user_id", owner);
+                args.putInt("chatMode", ChatActivity.MODE_SAVED);
+                ChatActivity chat = new ChatActivity(args);
+                chat.setSavedDialog(chats.get(index).dialogId);
+                presentFragment(chat);
+            } else if (!byChat && index < posts.size()) openChat(posts.get(index).getId());
         });
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView view, int dx, int dy) {
-                if (dy >= 0 && !failed && layout.findLastVisibleItemPosition() >= posts.size() - 6) loadMore();
+                if (dy >= 0 && !failed && layout.findLastVisibleItemPosition() >= (byChat ? chats : posts).size() - 5) loadMore();
             }
         });
         content.addView(listView, LayoutHelper.createFrame(-1, -1));
@@ -108,7 +140,7 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
         status.setTextSize(16);
         status.setPadding(dp(16), dp(16), dp(16), dp(16));
         status.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
-        status.setOnClickListener(v -> { if (failed) loadMore(); });
+        status.setOnClickListener(v -> { if (byChat || failed) loadMore(); });
         content.addView(status, LayoutHelper.createFrame(-2, -2, Gravity.CENTER));
         compose = new FragmentFloatingButton(context, getResourceProvider());
         compose.setImageResource(R.drawable.msg_edit);
@@ -151,11 +183,22 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
 
     @Override public void onResume() {
         super.onResume();
+        if (byChat && valid()) {
+            refreshChats();
+            if (chats.isEmpty() || layout.findLastVisibleItemPosition() >= chats.size() - 5) loadMore();
+            return;
+        }
         if (posts.isEmpty() || failed || layout.findLastVisibleItemPosition() >= posts.size() - 6) loadMore();
     }
 
     private void loadMore() {
-        if (!valid() || isPaused() || loading || history.atEnd()) return;
+        if (!valid() || isPaused()) return;
+        if (byChat) {
+            if (!sources().dialogsEndReached && !sources().isLoading()) sources().loadDialogs(false);
+            updateStatus();
+            return;
+        }
+        if (loading || history.atEnd()) return;
         loading = true;
         failed = false;
         updateStatus();
@@ -165,6 +208,13 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
 
     private void updateStatus() {
         if (status == null) return;
+        if (byChat) {
+            status.setVisibility(chats.isEmpty() ? View.VISIBLE : View.GONE);
+            status.setClickable(!sources().dialogsEndReached);
+            status.setText(sources().dialogsEndReached ? status.getContext().getString(R.string.YGramNoSaved)
+                    : LocaleController.getString(sources().isLoading() ? R.string.Loading : R.string.Retry));
+            return;
+        }
         status.setVisibility(posts.isEmpty() || failed ? View.VISIBLE : View.GONE);
         status.setClickable(failed);
         status.setText(failed ? LocaleController.getString(R.string.Retry) : history.atEnd()
@@ -187,7 +237,9 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
     @SuppressWarnings("unchecked")
     @Override public void didReceivedNotification(int id, int account, Object... args) {
         if (account != currentAccount || !valid()) return;
-        if (id == NotificationCenter.messagesDidLoad) {
+        if (id == NotificationCenter.savedMessagesDialogsUpdate) {
+            refreshChats();
+        } else if (id == NotificationCenter.messagesDidLoad) {
             if ((long) args[0] != owner || (int) args[10] != classGuid || (int) args[11] != request || !loading) return;
             List<MessageObject> batch = (List<MessageObject>) args[2];
             int oldest = 0;
@@ -235,10 +287,25 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
 
     private final class FeedAdapter extends RecyclerListView.SelectionAdapter {
         @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return true; }
-        @Override public int getItemCount() { return posts.size(); }
+        @Override public int getItemCount() { return 1 + (byChat ? chats.size() : posts.size()); }
+        @Override public int getItemViewType(int position) { return position == 0 ? 2 : byChat ? 1 : 0; }
 
         @Override public RecyclerView.ViewHolder onCreateViewHolder(android.view.ViewGroup parent, int type) {
             Context context = parent.getContext();
+            if (type == 2) {
+                CategoryStrip strip = new CategoryStrip(context);
+                strip.add(context.getString(R.string.YGramByChat), byChat, () -> switchMode(true));
+                strip.add(context.getString(R.string.YGramPosts), !byChat, () -> switchMode(false));
+                return new RecyclerListView.Holder(strip);
+            }
+            if (type == 1) {
+                DialogCell cell = new DialogCell(null, context, false, true, currentAccount, getResourceProvider()) {
+                    @Override public boolean isForumCell() { return false; }
+                };
+                cell.isSavedDialog = true;
+                cell.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                return new RecyclerListView.Holder(cell);
+            }
             android.widget.LinearLayout row = new android.widget.LinearLayout(context);
             row.setOrientation(android.widget.LinearLayout.VERTICAL);
             row.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
@@ -253,6 +320,16 @@ public final class SavedMessagesTab extends BaseFragment implements MainTabsActi
         }
 
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            if (position == 0) return;
+            position--;
+            if (byChat) {
+                DialogCell cell = (DialogCell) holder.itemView;
+                SavedMessagesController.SavedDialog chat = chats.get(position);
+                cell.setDialog(chat.dialogId, chat.message, chat.getDate(), false, false);
+                cell.isSavedDialogCell = true;
+                cell.useSeparator = position + 1 < chats.size();
+                return;
+            }
             MessageObject post = posts.get(position);
             android.widget.LinearLayout row = (android.widget.LinearLayout) holder.itemView;
             ChatActionCell date = (ChatActionCell) row.getChildAt(0);

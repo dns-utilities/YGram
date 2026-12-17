@@ -676,6 +676,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                     if (checkDiscard(true)) {
                         finishFragment();
                     }
+                } else if (id == 701 && type == TYPE_BANNED && !isCommunity) {
+                    new org.telegram.ui.ygram.UnbanSelection(ChatUsersActivity.this, chatId,
+                            () -> loadChatParticipants(0, 200)).load();
                 } else if (id == done_button) {
                     processDone();
                 }
@@ -684,6 +687,10 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         if (selectType != SELECT_TYPE_MEMBERS || type == TYPE_USERS || type == TYPE_BANNED || type == TYPE_KICKED) {
             searchListViewAdapter = new SearchAdapter(context);
             SimpleActionBarMenu menu = simpleActionBar.createMenu();
+            if (type == TYPE_BANNED && !isCommunity && ChatObject.canBlockUsers(currentChat)
+                    && org.telegram.messenger.ygram.YGramOption.available()) {
+                menu.addItem(701, R.drawable.msg_select).setContentDescription(context.getString(R.string.YGramUnban));
+            }
             searchItem = menu.addItem(search_button, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 @Override
                 public void onSearchExpand() {

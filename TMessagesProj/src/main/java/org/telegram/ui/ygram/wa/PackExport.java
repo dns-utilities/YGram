@@ -1,0 +1,246 @@
+package org.telegram.ui.ygram.wa;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.*;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+import org.telegram.messenger.*;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.AnimatedFileDrawable;
+import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.RLottieNative;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.telegram.ui.ygram.wa.XgramWaStickerStore.*;
+
+/** XGram's pack format, with Telegram Android's own cache and decoders. */
+public final class PackExport {
+    private static final AtomicBoolean busy = new AtomicBoolean();
+    private final Activity activity;
+    private final int account;
+    private final long owner;
+    private final TLRPC.TL_messages_stickerSet set;
+    private final String target;
+    private volatile boolean cancelled;
+    private AlertDialog progress;
+
+    private PackExport(Activity a, int slot, TLRPC.TL_messages_stickerSet set, String target) {
+        activity = a;
+        account = slot;
+        owner = UserConfig.getInstance(slot).getClientUserId();
+        this.set = set;
+        this.target = target;
+    }
+
+    public static void choose(Activity a, int slot, TLRPC.TL_messages_stickerSet set) {
+        if (a == null || a.isFinishing()) return;
+        if (set.documents.size() < 3 || set.documents.size() > 300) {
+            Toast.makeText(a, R.string.YGramWALimit, Toast.LENGTH_LONG).show();
+            return;
+        }
+        ArrayList<String> packages = new ArrayList<>(), names = new ArrayList<>();
+        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                a.getPackageManager().getApplicationInfo(pkg, 0);
+                packages.add(pkg);
+                names.add(pkg.endsWith("w4b") ? "WhatsApp Business" : "WhatsApp");
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+        }
+        if (packages.isEmpty()) Toast.makeText(a, R.string.YGramWANone, Toast.LENGTH_LONG).show();
+        else new AlertDialog.Builder(a).setTitle(a.getString(R.string.YGramWA))
+                .setItems(names.toArray(new String[0]), (d, i) -> new PackExport(a, slot, set, packages.get(i)).ask()).show();
+    }
+
+    private EditTextBoldCursor field(LinearLayout box, int hint, String text) {
+        EditTextBoldCursor input = new EditTextBoldCursor(activity);
+        input.setSingleLine(true);
+        input.setTextSize(17);
+        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        input.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray));
+        input.setHint(activity.getString(hint));
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(110)});
+        input.setText(text);
+        box.addView(input, -1, AndroidUtilities.dp(50));
+        return input;
+    }
+
+    private void ask() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = AndroidUtilities.dp(24);
+        box.setPadding(pad,0,pad,0);
+        EditTextBoldCursor name = field(box, R.string.YGramWAPack, set.set.title);
+        EditTextBoldCursor publisher = field(box, R.string.YGramWAPublisher, "YGram");
+        new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA)).setView(box)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.Next), (d,w) -> {
+                    String n = name.getText().toString().trim(), p = publisher.getText().toString().trim();
+                    if (n.isEmpty() || p.isEmpty()) { ask(); return; }
+                    if (!busy.compareAndSet(false, true)) {
+                        Toast.makeText(activity, R.string.YGramWABusy, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    progress = new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA))
+                            .setMessage(LocaleController.getString(R.string.Loading))
+                            .setNegativeButton(LocaleController.getString(R.string.Cancel), (dialog,i) -> cancelled = true).create();
+                    progress.setOnCancelListener(dialog -> cancelled = true);
+                    progress.show();
+                    new Thread(() -> run(n, p), "YGram sticker export").start();
+                }).show();
+    }
+
+    private boolean active() {
+        return !cancelled && !activity.isDestroyed() && !activity.isFinishing() && UserConfig.selectedAccount == account
+                && owner != 0 && UserConfig.getInstance(account).getClientUserId() == owner;
+    }
+
+    private void check() throws InterruptedException {
+        if (!active()) throw new InterruptedException();
+    }
+
+    private File obtain(TLRPC.Document doc) throws Exception {
+        FileLoader loader = FileLoader.getInstance(account);
+        File file = loader.getPathToAttach(doc);
+        if (!file.isFile()) {
+            AndroidUtilities.runOnUIThread(() -> { if (active()) loader.loadFile(doc, set, FileLoader.PRIORITY_LOW, 0); });
+            for (int i = 0; i < 240 && !file.isFile(); i++) {
+                check();
+                Thread.sleep(250);
+            }
+        }
+        if (!file.isFile() || file.length() > 8 * 1024 * 1024) throw new IOException();
+        return file;
+    }
+
+    private void run(String name, String publisher) {
+        File staging = null;
+        List<Pack> result = null;
+        try {
+            long id = set.set.id;
+            staging = newStagingDir(activity, id);
+            ArrayList<Pack> packs = new ArrayList<>();
+            ArrayList<File> dirs = new ArrayList<>();
+            int total = set.documents.size(), parts = (total + 29) / 30;
+            for (int i = 0; i < parts; i++) {
+                int from = i * total / parts, to = (i+1) * total / parts;
+                boolean animated = false;
+                for (int j = from; j < to; j++) animated |= animated(set.documents.get(j));
+                String key = animated ? animatedIdentifier(id, i) : identifier(id, i);
+                File dir = new File(staging, key);
+                if (!dir.mkdir()) throw new IOException();
+                dirs.add(dir);
+                Sticker[] stickers = new Sticker[to-from];
+                for (int j = from; j < to; j++) {
+                    check();
+                    String status = (j + 1) + " / " + total;
+                    AndroidUtilities.runOnUIThread(() -> { if (active()) progress.setMessage(status); });
+                    TLRPC.Document doc = set.documents.get(j);
+                    File source = obtain(doc);
+                    String filename = "s" + j + ".webp";
+                    byte[] bytes;
+                    File tray = j == from ? new File(dir, TRAY_FILE) : null;
+                    if (animated(doc)) bytes = encode(source, doc, tray);
+                    else {
+                        byte[] raw = readFully(source);
+                        if (tray != null) writeFully(tray, XgramWaStickerImages.toTray(raw));
+                        bytes = XgramWaStickerImages.toSticker(raw);
+                        if (animated) bytes = XgramWaAnimatedWebp.stillToAnimated(bytes, 512, 500);
+                    }
+                    writeFully(new File(dir, filename), bytes);
+                    String emoji = null;
+                    for (TLRPC.DocumentAttribute attr : doc.attributes) {
+                        if (attr instanceof TLRPC.TL_documentAttributeSticker) emoji = attr.alt;
+                    }
+                    stickers[j-from] = new Sticker(filename, new String[]{android.text.TextUtils.isEmpty(emoji) ? "🙂" : emoji});
+                }
+                packs.add(new Pack(key, id, i, parts, parts == 1 ? name : name + " " + (i+1) + "/" + parts,
+                        publisher, TRAY_FILE, 0, 0, stickers, animated));
+            }
+            check();
+            result = commit(activity, id, packs, dirs);
+        } catch (Exception | OutOfMemoryError ignored) {
+            // Never publish partially converted packs.
+        } finally {
+            if (staging != null) deleteRecursively(staging);
+            busy.set(false);
+            List<Pack> ready = result;
+            AndroidUtilities.runOnUIThread(() -> finish(ready));
+        }
+    }
+
+    private static boolean animated(TLRPC.Document doc) {
+        return MessageObject.isAnimatedStickerDocument(doc, true) || MessageObject.isVideoStickerDocument(doc);
+    }
+
+    private byte[] encode(File file, TLRPC.Document doc, File tray) throws Exception {
+        RLottieNative lottie = null;
+        AnimatedFileDrawable video = null;
+        Bitmap image = Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
+        try {
+            if (MessageObject.isVideoStickerDocument(doc)) video = new AnimatedFileDrawable(file,true,0,0,null,null,null,0,account,true,null);
+            else lottie = RLottieNative.createFromFile(file.getAbsolutePath());
+            int duration = Math.min(9900, video != null ? video.getDurationMs() : lottie.getFrameCount()*1000/Math.max(1,lottie.getFps()));
+            if (duration < 16) throw new IOException();
+            Canvas canvas = new Canvas(image);
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            for (int rate : new int[]{15, 10, 6, 3}) {
+                ArrayList<XgramWaAnimatedWebp.Frame> frames = new ArrayList<>();
+                int count = Math.max(2, rate * duration / 1000);
+                for (int i = 0; i < count; i++) {
+                    check();
+                    if (video != null) {
+                        Bitmap b = video.getFrameAtTime((long)i * duration / count, true);
+                        if (b == null) throw new IOException();
+                        image.eraseColor(0);
+                        float s = 512f / Math.max(b.getWidth(), b.getHeight());
+                        float x = b.getWidth()*s/2, y = b.getHeight()*s/2;
+                        canvas.drawBitmap(b, null, new RectF(256-x,256-y,256+x,256+y), paint);
+                        b.recycle();
+                    } else if (lottie.getFrame(i*lottie.getFrameCount()/count, image, true) < 0) throw new IOException();
+                    if (i == 0 && tray != null) writeFully(tray, XgramWaStickerImages.toTray(image));
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    image.compress(Bitmap.CompressFormat.WEBP, 30 + 3*rate, out);
+                    byte[] chunks = XgramWaAnimatedWebp.readStill(out.toByteArray(), out.size()).data;
+                    frames.add(new XgramWaAnimatedWebp.Frame(chunks,0,0,512,512,Math.max(16,duration/count),true,false));
+                    if (XgramWaAnimatedWebp.fileBytes(frames) >= 500*1024) break;
+                    if (i == count-1) return XgramWaAnimatedWebp.build(frames,512,512);
+                }
+            }
+            throw new IOException();
+        } finally {
+            image.recycle();
+            if (video != null) video.recycle();
+            if (lottie != null) lottie.recycle();
+        }
+    }
+
+    private void finish(List<Pack> packs) {
+        if (!activity.isDestroyed()) progress.dismiss();
+        if (!active()) return;
+        if (packs == null || packs.isEmpty()) Toast.makeText(activity,R.string.YGramWAError,Toast.LENGTH_LONG).show();
+        else if (packs.size() == 1) open(packs.get(0));
+        else {
+            String[] labels = new String[packs.size()];
+            for (int i = 0; i < labels.length; i++) labels[i] = packs.get(i).name;
+            new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWAParts))
+                    .setItems(labels, (d,i) -> open(packs.get(i))).show();
+        }
+    }
+
+    private void open(Pack pack) {
+        if (!active()) return;
+        try {
+            activity.startActivity(new Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").setPackage(target)
+                    .putExtra("sticker_pack_authority", authority(activity)).putExtra("sticker_pack_id", pack.identifier)
+                    .putExtra("sticker_pack_name", pack.name));
+        } catch (RuntimeException e) {
+            Toast.makeText(activity, R.string.YGramWANone, Toast.LENGTH_LONG).show();
+        }
+    }
+}

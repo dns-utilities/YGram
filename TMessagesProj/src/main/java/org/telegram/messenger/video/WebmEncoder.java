@@ -57,6 +57,48 @@ public class WebmEncoder {
     );
     public static native void stop(long ptr);
 
+    /** Encode Telegram's downloaded GIF/MP4 as a silent VP9 sticker, keeping its aspect ratio. */
+    public static boolean encodeGifSticker(File source, File output, int account, java.util.concurrent.atomic.AtomicBoolean cancelled) {
+        AnimatedFileDrawable decoder = new AnimatedFileDrawable(source,true,0,0,null,null,null,0,account,true,512,512,null);
+        Bitmap bitmap = Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
+        try {
+            int duration = Math.min(3000,decoder.getDurationMs());
+            if (duration < 80) return false;
+            ByteBuffer buffer = ByteBuffer.allocateDirect(bitmap.getByteCount());
+            Canvas canvas = new Canvas(bitmap);
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            for (int fps : new int[]{24,15}) {
+                long ptr = createEncoder(output.getAbsolutePath(),512,512,fps,fps == 24 ? 480000 : 260000);
+                if (ptr == 0) return false;
+                try {
+                    int frames = Math.max(2,duration * fps / 1000);
+                    for (int i=0; i<frames; i++) {
+                        if (cancelled.get()) return false;
+                        Bitmap frame = decoder.getFrameAtTime(1000L * i / fps,true);
+                        if (frame == null) return false;
+                        float scale = 256f / Math.max(frame.getWidth(),frame.getHeight());
+                        float x = frame.getWidth()*scale, y = frame.getHeight()*scale;
+                        bitmap.eraseColor(0);
+                        canvas.drawBitmap(frame,null,new RectF(256-x,256-y,256+x,256+y),paint);
+                        frame.recycle();
+                        buffer.clear();
+                        bitmap.copyPixelsToBuffer(buffer);
+                        buffer.flip();
+                        if (!writeFrame(ptr,buffer,512,512)) return false;
+                    }
+                } finally {
+                    stop(ptr);
+                }
+                if (output.length() > 0 && output.length() <= 255*1024) return true;
+                output.delete();
+            }
+            return false;
+        } finally {
+            bitmap.recycle();
+            decoder.recycle();
+        }
+    }
+
 
     public static boolean convert(MediaCodecVideoConvertor.ConvertVideoParams params, int triesLeft) {
         final int W = params.resultWidth;

@@ -5390,6 +5390,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         ((LaunchActivity) parentActivity).presentFragment(fragment, false, true);
                         closePhoto(false, false);
                     }
+                } else if (id == 709) {
+                    removePhotoBackground(currentMessageObject);
                 } else if (id == gallery_menu_paint) {
                     openCurrentPhotoInPaintModeForSelect();
                 } else if (id == gallery_menu_delete2) {
@@ -6030,6 +6032,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.hideSubItem(gallery_menu_live_captions);
         allMediaItem = menuItem.addSubItem(gallery_menu_showall, R.drawable.msg_media, getString(R.string.ShowAllMedia));
         allMediaItem.setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(709, R.drawable.msg_header_draw, parentActivity.getString(R.string.YGramCut)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.hideSubItem(709);
         menuItem.addSubItem(gallery_menu_savegif, R.drawable.msg_gif, getString(R.string.SaveToGIFs)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_showinchat, R.drawable.msg_message, getString(R.string.ShowInChat)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_create_sticker, R.drawable.msg_sticker, getString(R.string.CreateSticker)).setColors(0xfffafafa, 0xfffafafa);
@@ -14126,6 +14130,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.hideSubItem(gallery_menu_share);
         menuItem.hideSubItem(gallery_menu_openin);
         menuItem.hideSubItem(gallery_menu_savegif);
+        menuItem.hideSubItem(709);
         menuItem.hideSubItem(gallery_menu_masks2);
         menuItem.hideSubItem(gallery_menu_edit_avatar);
         menuItem.hideSubItem(gallery_menu_set_as_main);
@@ -14739,6 +14744,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     menuItem.hideSubItem(gallery_menu_delete);
                 }
                 menuItem.checkHideMenuItem();
+                if (!noforwards && org.telegram.messenger.ygram.YGramOption.available()
+                        && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(newMessageObject)
+                        && org.telegram.ui.ygram.MessageTools.staticPhoto(newMessageObject)
+                        && !DialogObject.isEncryptedDialog(newMessageObject.getDialogId())) menuItem.showSubItem(709);
+                else menuItem.hideSubItem(709);
                 boolean canPaint = !isLivePhoto && (newMessageObject.getDocument() == null || newMessageObject.canPreviewDocument() || newMessageObject.getMimeType().startsWith("video/")) && !(isEmbedVideo || newMessageObject.messageOwner.ttl != 0 && newMessageObject.messageOwner.ttl < 60 * 60 || noforwards) && canSendMediaToParentChatActivity() && !opennedFromMedia;
                 if (isEmbedVideo) {
                     menuItem.showSubItem(gallery_menu_openin);
@@ -15333,6 +15343,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 galleryButton.setVisibility(allowShare ? View.VISIBLE : View.GONE);
                 galleryGap.setVisibility(allowShare ? View.VISIBLE : View.GONE);
                 menuItem.hideSubItem(gallery_menu_savegif);
+                menuItem.hideSubItem(709);
                 menuItem.checkHideMenuItem();
             }
             groupedPhotosListView.fillList();
@@ -20926,6 +20937,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     }
 
+    private void removePhotoBackground(MessageObject photo) {
+        if (photoActionsAllowed(photo) && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo)
+                && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity))) {
+            org.telegram.ui.ygram.Cutout.show(parentActivity, photo, () -> photoActionsAllowed(photo)
+                    && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo));
+        }
+    }
+
     private boolean photoActionsAllowed(MessageObject photo) {
         return org.telegram.messenger.ygram.YGramOption.available() && isVisible() && allowShare
                 && photo != null && photo == currentMessageObject && parentActivity != null
@@ -20948,12 +20967,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             discardTap = true;
             String copyLabel = parentActivity.getString(R.string.YGramCopyPhoto);
             String editLabel = parentActivity.getString(R.string.YGramEditPhoto);
+            String cut = parentActivity.getString(R.string.YGramCut);
             showAlertDialog(new AlertDialog.Builder(parentActivity, resourcesProvider).setItems(
-                    copy && edit ? new String[]{copyLabel, editLabel} : new String[]{copy ? copyLabel : editLabel},
-                    copy && edit ? new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw}
-                            : new int[]{copy ? R.drawable.msg_copy : R.drawable.msg_header_draw}, (d, which) -> {
+                    copy ? (edit ? new String[]{copyLabel, editLabel, cut} : new String[]{copyLabel, cut}) : new String[]{editLabel},
+                    copy ? (edit ? new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw, R.drawable.msg_header_draw}
+                            : new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw}) : new int[]{R.drawable.msg_header_draw}, (d, which) -> {
                         if (!photoActionsAllowed(photo)) return;
                         if (copy && which == 0) org.telegram.ui.ygram.MessageTools.copyPhoto(source, photo);
+                        else if (copy && which == (edit ? 2 : 1)) removePhotoBackground(photo);
                         else if (edit) openCurrentPhotoInPaintModeForSelect();
                     }));
             return;

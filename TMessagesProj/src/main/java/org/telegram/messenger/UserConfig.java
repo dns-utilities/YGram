@@ -464,7 +464,12 @@ public class UserConfig extends BaseController {
         return ApplicationLoader.applicationContext.getSharedPreferences("ygram_stars_" + currentAccount, Context.MODE_PRIVATE);
     }
 
+    public SharedPreferences getToolPreferences() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("ygram_tools_" + currentAccount, Context.MODE_PRIVATE);
+    }
+
     public void clearConfig() {
+        getToolPreferences().edit().clear().apply();
         getStarPreferences().edit().clear().apply();
         getPreferences().edit().clear().apply();
 

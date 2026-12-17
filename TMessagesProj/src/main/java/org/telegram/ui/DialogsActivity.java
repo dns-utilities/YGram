@@ -1341,6 +1341,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (
                     parentLayout != null &&
                             filterTabsView != null && !filterTabsView.isEditing() &&
+                            !(initialDialogsType == DIALOGS_TYPE_DEFAULT && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled()) &&
                             !searching &&
                             !rightSlidingDialogContainer.hasFragment() &&
                             !parentLayout.checkTransitionAnimation() && !parentLayout.isInPreviewMode() && !parentLayout.isPreviewOpenAnimationInProgress() &&
@@ -3475,6 +3476,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             folderId == 0 && communityId == 0 && TextUtils.isEmpty(searchString)
         ) {
             filterTabsView = new FilterTabsView(context, resourceProvider) {
+                @Override protected boolean useFolderTags() {
+                    return initialDialogsType == DIALOGS_TYPE_DEFAULT && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled();
+                }
                 @Override
                 public boolean onInterceptTouchEvent(MotionEvent ev) {
                     getParent().requestDisallowInterceptTouchEvent(true);
@@ -13531,6 +13535,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return false;
         }
 
+        if (org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled() && filterTabsView != null
+                && filterTabsView.getVisibility() == View.VISIBLE) {
+            return ev == null || ev.getY() > actionBar.getMeasuredHeight() + filterTabsView.getHeight();
+        }
         final boolean isActionBarTouch = ev.getY() < actionBar.getMeasuredHeight();
         if (isActionBarTouch) {
             return true;

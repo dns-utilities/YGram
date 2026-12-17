@@ -11,6 +11,8 @@ YGram is Aashish Bhatia's unofficial Telegram Android client. Prioritize reliabi
 
 ## Preserve Telegram's look and behavior
 
+- When asked to remove an official Telegram feature or gesture, keep its stock path and provide a searchable on/off control in the relevant settings screen. Preserve the upstream default and isolate customization so future updates remain straightforward.
+
 - Integrate approved options into the relevant Telegram settings screen or menu. Keep the existing layout, typography, actions, accessibility, haptics and motion. Reuse Telegram's own glass effects where present. Do not create a separate YGram settings hub or add unrelated options.
 - Preserve stock behavior with optional features off. Scope gestures to their intended control. Before changing shared navigation, gestures or a complex settings flow, flag likely conflicts and propose the smallest alternative for owner review.
 - Use the original Telegram asset canvas, safe area, foreground inset and density variants. Change the glyph and palette in place. Match the surrounding font, baseline, padding and tint. Check the launcher aliases, previews, splash and notification separately.

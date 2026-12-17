@@ -1250,7 +1250,7 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
-    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705;
+    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706, YGRAM_GIF = 707;
     private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
     private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
@@ -5183,7 +5183,9 @@ public class ChatActivity extends BaseFragment implements
                 if (e != null) {
                     wasManualScroll = true;
                 }
-                if (isTopicsSidebarEnabled() && slidingView == null && processTopicsPanelSwipe(e)) {
+                if (isTopicsSidebarEnabled() && slidingView == null
+                        && (!isSavedMessagesSidebar() || !org.telegram.messenger.ygram.YGramOption.available()
+                        || org.telegram.messenger.ygram.YGramOption.SAVED_SWIPE.enabled()) && processTopicsPanelSwipe(e)) {
                     return;
                 }
                 if (e != null && e.getAction() == MotionEvent.ACTION_DOWN && !startedTrackingSlidingView && !maybeStartTrackingSlidingView && slidingView == null && !inPreviewMode) {
@@ -32650,6 +32652,8 @@ public class ChatActivity extends BaseFragment implements
                 for (int i = 0; i < options.size(); ++i) {
                     final int option = options.get(i);
                     switch (option) {
+                        case YGRAM_TIMER:
+                        case YGRAM_GIF:
                         case YGRAM_STAR:
                         case YGRAM_SAVE:
                         case YGRAM_COPY_PHOTO:
@@ -35023,6 +35027,14 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    private boolean timerAllowed(MessageObject message) {
+        return YGramOption.available() && message != null && message.currentAccount == currentAccount
+                && message.getDialogId() == dialog_id && currentChat != null && dialog_id < 0
+                && chatMode == MODE_DEFAULT && message.type == MessageObject.TYPE_PHOTO && message.isOutOwner()
+                && message.getId() > 0 && !message.isSponsored() && !message.isPaidSuggestedPostProtected()
+                && message.canDeleteMessage(false, currentChat);
+    }
+
     private boolean canUseLocalAction(MessageObject message) {
         return YGramOption.available() && message != null && message.messageOwner != null
                 && message.currentAccount == currentAccount && message.getDialogId() == dialog_id
@@ -35101,6 +35113,17 @@ public class ChatActivity extends BaseFragment implements
                 createDeleteMessagesAlert(selectedObject, selectedObjectGroup, true);
                 break;
             }
+            case YGRAM_TIMER:
+                if (timerAllowed(selectedObject)) org.telegram.ui.ygram.PhotoTimer.choose(this, selectedObject);
+                break;
+            case YGRAM_GIF:
+                if (canUseLocalAction(selectedObject) && selectedObject.isGif() && chatActivityEnterView != null) {
+                    org.telegram.ui.ygram.GifSticker.start(this, selectedObject, (doc, pack) -> {
+                        if (chatActivityEnterView != null && !isPaused() && (currentChat == null || ChatObject.canSendStickers(currentChat)))
+                            chatActivityEnterView.onStickerSelected(doc, null, pack, null, true, true, 0, 0);
+                    });
+                }
+                break;
             case YGRAM_STAR:
                 if (YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
                     org.telegram.ui.ygram.Stars.toggle(this, selectedObject);
@@ -47978,7 +48001,18 @@ public class ChatActivity extends BaseFragment implements
             icons.add(sendMoneyIndex, R.drawable.ic_gram);
         }
 
+        if (getContext() != null && timerAllowed(message)) {
+            items.add(getContext().getString(org.telegram.ui.ygram.PhotoTimer.pending(message) ? R.string.YGramTimerCancel : R.string.YGramDeleteTimer));
+            options.add(YGRAM_TIMER);
+            icons.add(R.drawable.msg_delete);
+        }
         if (getContext() != null && canUseLocalAction(message)) {
+            if (message.isGif() && chatMode == MODE_DEFAULT && chatActivityEnterView != null
+                    && (currentChat == null || ChatObject.canSendStickers(currentChat))) {
+                items.add(getContext().getString(R.string.YGramGifSticker));
+                options.add(YGRAM_GIF);
+                icons.add(R.drawable.msg_sticker);
+            }
             int forward = options.indexOf(OPTION_FORWARD);
             if (YGramOption.MENU_SAVE.enabled() && forward >= 0 && dialog_id != getUserConfig().getClientUserId()) {
                 items.add(forward + 1, getContext().getString(R.string.YGramSaveMessage));

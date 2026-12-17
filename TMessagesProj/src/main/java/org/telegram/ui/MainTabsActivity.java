@@ -335,6 +335,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        if (org.telegram.messenger.ygram.YGramOption.available()) org.telegram.ui.ygram.PhotoTimer.restore(currentAccount);
         blur3_updateColors();
         checkContactsTabBadge();
         checkUnreadCount(true);

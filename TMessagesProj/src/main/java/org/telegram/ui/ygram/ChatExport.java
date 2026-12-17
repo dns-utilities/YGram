@@ -73,6 +73,19 @@ public final class ChatExport {
     private volatile Thread worker;
     private AlertDialog progress;
     private boolean choosing;
+    private org.telegram.messenger.ygram.ExportFilter filter;
+
+    private android.widget.EditText input(LinearLayout list, int hint) {
+        android.widget.EditText field = new org.telegram.ui.Components.EditTextBoldCursor(list.getContext());
+        field.setHint(app.getString(hint));
+        field.setTextSize(15);
+        field.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        field.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray));
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
+        field.setMaxLines(3);
+        list.addView(field, LayoutHelper.createLinear(-1, -2, 20, 4, 20, 4));
+        return field;
+    }
 
     public static boolean allowed(ChatActivity chat) {
         return YGramOption.available() && MessageTools.localTools(chat) && chat.getCurrentEncryptedChat() == null
@@ -155,6 +168,8 @@ public final class ChatExport {
         if (topic > 0) option(list, R.string.YGramTopicOnly, true, on -> onlyTopic = on);
         date(list, true);
         date(list, false);
+        android.widget.EditText senders = input(list, R.string.YGramExportSenders);
+        android.widget.EditText contains = input(list, R.string.YGramExportMatch);
         option(list, R.string.YGramPhotos, photos, on -> photos = on);
         option(list, R.string.YGramVideos, videos, on -> videos = on);
         option(list, R.string.YGramAudio, audio, on -> audio = on);
@@ -176,6 +191,12 @@ public final class ChatExport {
                 .setTitle(app.getString(R.string.YGramExportChat)).setView(scroll)
                 .setNegativeButton(app.getString(R.string.Cancel), null)
                 .setPositiveButton(app.getString(R.string.Next), (d, which) -> {
+                    try {
+                        filter = new org.telegram.messenger.ygram.ExportFilter(senders.getText().toString(), contains.getText().toString());
+                    } catch (IllegalArgumentException invalid) {
+                        BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramExportInvalid)).show();
+                        return;
+                    }
                     if (end != 0 && start >= end) {
                         BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramInvalidDates)).show();
                         return;
@@ -397,6 +418,9 @@ public final class ChatExport {
             TLRPC.messages_Messages page = history(offset);
             if (page.messages.isEmpty()) return;
             HashMap<Long, String> names = new HashMap<>();
+            HashMap<Long, String> usernames = new HashMap<>();
+            for (TLRPC.User u : page.users) usernames.put(u.id, u.username);
+            for (TLRPC.Chat c : page.chats) usernames.put(-c.id, c.username);
             for (TLRPC.User u : page.users) names.put(u.id, UserObject.getUserName(u));
             for (TLRPC.Chat c : page.chats) names.put(-c.id, c.title);
             java.util.Collections.sort(page.messages, (a, b) -> Integer.compare(b.id, a.id));
@@ -412,6 +436,7 @@ public final class ChatExport {
                     continue;
                 }
                 long from = m.from_id == null ? (m.out ? owner : dialog) : DialogObject.getPeerDialogId(m.from_id);
+                if (!filter.accepts(from, usernames.get(from), m.message)) continue;
                 String sender = names.get(from);
                 if (TextUtils.isEmpty(sender)) sender = Long.toString(from);
                 if (!TextUtils.isEmpty(m.post_author)) sender += " · " + m.post_author;

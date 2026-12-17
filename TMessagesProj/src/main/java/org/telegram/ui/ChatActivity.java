@@ -12972,6 +12972,46 @@ public class ChatActivity extends BaseFragment implements
         updateSelectedMessageReactions();
     }
 
+    private boolean showQuickForward() {
+        if (!YGramOption.QUICK_FORWARD.enabled() || getParentActivity() == null || getMessagesController().isFrozen()
+                || currentEncryptedChat != null || chatMode != MODE_DEFAULT) return false;
+        ArrayList<MessageObject> batch = new ArrayList<>();
+        // Use the same migrated-chat ordering as didSelectDialogs.
+        for (int part = 1; part >= 0; part--) {
+            for (int i = 0; i < selectedMessagesIds[part].size(); i++) {
+                MessageObject item = selectedMessagesIds[part].valueAt(i);
+                if (item == null || item.getId() <= 0 || !item.canForwardMessage() || item.isInvoice()) return false;
+                batch.add(item);
+            }
+        }
+        if (batch.size() < 2 || batch.size() != canForwardMessagesCount) return false;
+        if (chatActivityEnterView != null) chatActivityEnterView.closeKeyboard();
+        ShareAlert sheet = new ShareAlert(getContext(), this, batch, null, null, false, null, null,
+                false, false, false, null, themeDelegate) {
+            @Override public void dismissInternal() {
+                AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
+                super.dismissInternal();
+                if (fragmentView != null) fragmentView.requestLayout();
+            }
+            @Override protected void onSend(LongSparseArray<TLRPC.Dialog> targets, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
+                if (fragmentView == null || targets.size() == 0) return;
+                clearSelectionMode();
+                if (!showToast) return;
+                createUndoView();
+                if (undoView == null) return;
+                if (targets.size() == 1) {
+                    undoView.showWithAction(targets.valueAt(0).id, UndoView.ACTION_FWD_MESSAGES, count, topic, null, null);
+                } else {
+                    undoView.showWithAction(0, UndoView.ACTION_FWD_MESSAGES, count, targets.size(), null, null);
+                }
+            }
+        };
+        if (showDialog(sheet) == null) return false;
+        AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
+        fragmentView.requestLayout();
+        return true;
+    }
+
     private void openForward(boolean fromActionBar) {
         if (isPeerNoForwards() || hasSelectedNoforwardsMessage()) {
             // We should update text if user changed locale without re-opening chat activity
@@ -13041,6 +13081,7 @@ public class ChatActivity extends BaseFragment implements
         args.putBoolean("onlySelect", true);
         args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
         args.putInt("messagesCount", canForwardMessagesCount);
+        if (showQuickForward()) return;
         args.putInt("hasPoll", hasPoll);
         args.putBoolean("hasInvoice", hasInvoice);
         args.putBoolean("canSelectTopics", true);
@@ -16066,6 +16107,9 @@ public class ChatActivity extends BaseFragment implements
                 if (messagePreviewParams == null) {
                     messagePreviewParams = new MessagePreviewParams(currentEncryptedChat != null, isPeerNoForwards(), ChatObject.isMonoForum(currentChat));
                     messagePreviewParams.attach(forwardingPreviewView);
+                }
+                if (messagePreviewParams.forwardMessages == null && YGramOption.HIDE_FORWARD_NAME.enabled()) {
+                    messagePreviewParams.hideForwardSendersName = true;
                 }
                 messagePreviewParams.updateForward(messageObjectsToForward, dialog_id);
                 if (messagePreviewParams.isEmpty() && editingMessageObject == null) {
@@ -43459,7 +43503,7 @@ public class ChatActivity extends BaseFragment implements
                 alert.setCalcMandatoryInsets(isKeyboardVisible());
                 showDialog(alert);
             } else if (canAddSticker(message) && !MessageObject.isStickerHasSet(message.getDocument())) {
-                createMenu(cell, false, false, x, y, false);
+                createMenu(cell, true, false, x, y, false);
                 return;
             } else if (message.getInputStickerSet() != null) {
                 StickersAlert alert = new StickersAlert(getParentActivity(), ChatActivity.this, message.getInputStickerSet(), null, bottomChannelButtonsLayout.getVisibility() != View.VISIBLE && (currentChat == null || ChatObject.canSendStickers(currentChat)) ? chatActivityEnterView : null, themeDelegate, false);

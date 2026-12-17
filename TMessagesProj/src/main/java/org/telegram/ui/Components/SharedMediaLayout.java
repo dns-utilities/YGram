@@ -3542,16 +3542,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 setVisibleHeight(lastVisibleHeight);
             });
 
-            BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(scrollSlidingTextTabStrip, glassColors);
-            filterTabsViewBackground.setRadius(dp(18));
-            filterTabsViewBackground.setPadding(dp(6.666f));
-            scrollSlidingTextTabStrip.setPadding(0, dp(7), 0, dp(7));
-            scrollSlidingTextTabStrip.setClipToPadding(false);
-            scrollSlidingTextTabStrip.setBackground(null);
-            scrollSlidingTextTabStrip.setBlurredBackground(filterTabsViewBackground);
-            scrollSlidingTextTabStrip.setOpen(false);
-            // the glass of the tabs (inset by its padding) 6dp from the sides of the screen
-            addView(scrollSlidingTextTabStrip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 6 - TABS_GLASS_INSET_DP, 0, 6 - TABS_GLASS_INSET_DP, 0));
+            attachMediaTabs(this, scrollSlidingTextTabStrip, iBlur3FactoryLiquidGlass, glassColors);
             searchTagsList = new SearchTagsList(getContext(), profileActivity, profileActivity.getCurrentAccount(), includeSavedDialogs() ? 0 : dialog_id, resourcesProvider) {
                 @Override
                 protected boolean setFilter(ReactionsLayoutInBubble.VisibleReaction reaction) {
@@ -4187,6 +4178,26 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return color;
     }
 
+    public static void attachMediaTabs(FrameLayout container, ScrollSlidingTextTabStrip tabs,
+            BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colors) {
+        BlurredBackgroundDrawable filterTabsViewBackground = factory.create(tabs, colors);
+        filterTabsViewBackground.setRadius(dp(18));
+        filterTabsViewBackground.setPadding(dp(6.666f));
+        tabs.setPadding(0, dp(7), 0, dp(7));
+        tabs.setClipToPadding(false);
+        tabs.setBackground(null);
+        tabs.setBlurredBackground(filterTabsViewBackground);
+        tabs.setOpen(false);
+        // the glass of the tabs (inset by its padding) 6dp from the sides of the screen
+        container.addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 6 - TABS_GLASS_INSET_DP, 0, 6 - TABS_GLASS_INSET_DP, 0));
+    }
+
+    public static void styleMediaTabs(ScrollSlidingTextTabStrip tabs) {
+        tabs.animationDuration = 320;
+        tabs.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector);
+        tabs.setUseMinimalWidth(true);
+    }
+
     private ScrollSlidingTextTabStripInner createScrollingTextTabStrip(Context context) {
         ScrollSlidingTextTabStripInner scrollSlidingTextTabStrip = new ScrollSlidingTextTabStripInner(context, resourcesProvider) {
             @Override
@@ -4198,9 +4209,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             scrollSlidingTextTabStrip.setInitialTabId(initialTab);
             initialTab = -1;
         }
-        scrollSlidingTextTabStrip.animationDuration = 320;
-        scrollSlidingTextTabStrip.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector);
-        scrollSlidingTextTabStrip.setUseMinimalWidth(true);
+        styleMediaTabs(scrollSlidingTextTabStrip);
         scrollSlidingTextTabStrip.setDelegate(new ScrollSlidingTextTabStrip.ScrollSlidingTabStripDelegate() {
             @Override
             public void onPageSelected(int id, boolean forward) {

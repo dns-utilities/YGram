@@ -8,6 +8,17 @@ public final class StarRef {
     public static final int MAX_PINS = 5;
     public final long pinned;
 
+    /** Input is pinned-first, newest-first. Apply categories before choosing a chat representative. */
+    public static java.util.ArrayList<StarRef> filter(Iterable<StarRef> refs, String category, boolean byChat) {
+        java.util.ArrayList<StarRef> result = new java.util.ArrayList<>();
+        java.util.HashSet<Long> seen = new java.util.HashSet<>();
+        for (StarRef ref : refs) {
+            if (category != null && !category.equalsIgnoreCase(ref.category)) continue;
+            if (!byChat || seen.add(ref.dialog)) result.add(ref);
+        }
+        return result;
+    }
+
     public static String pinsKey(long owner) {
         return "ygram_pins:" + owner;
     }

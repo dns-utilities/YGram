@@ -406,8 +406,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (leftShortcut == 0) {
             tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
         } else {
-            tabs[INDEX_NEWS].setTabAnimation(leftShortcut == 1 ? GlassTabView.TabAnimation.SAVED : GlassTabView.TabAnimation.STARRED);
-            tabs[INDEX_NEWS].setText(context.getString(leftShortcut == 1 ? R.string.YGramSavedShort : R.string.YGramStarShort));
+            tabs[INDEX_NEWS].setTabAnimation(leftShortcut == 1 ? GlassTabView.TabAnimation.SAVED : leftShortcut == 3 ? GlassTabView.TabAnimation.ACTIVITY : GlassTabView.TabAnimation.STARRED);
+            tabs[INDEX_NEWS].setText(context.getString(leftShortcut == 1 ? R.string.YGramSavedShort : leftShortcut == 3 ? R.string.YGramActivity : R.string.YGramStarShort));
         }
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
@@ -957,6 +957,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     @Override public boolean finishFragment(boolean animated) { return returnFromShortcut(); }
                 };
             }
+            if (leftShortcut == 3) {
+                return new org.telegram.ui.ygram.ActivityFeed(true) {
+                    @Override public boolean finishFragment(boolean animated) { return returnFromShortcut(); }
+                };
+            }
             if (leftShortcut == 2) {
                 return new org.telegram.ui.ygram.StarredMessagesActivity.Tab() {
                     @Override public boolean finishFragment(boolean animated) {
@@ -1065,7 +1070,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
         final BaseFragment fragment = getCurrentVisibleFragment();
-        if (leftShortcut == 2 && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
+        if ((leftShortcut == 2 || leftShortcut == 3) && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
             return forward;
         }
         if (fragment instanceof TabFragmentDelegate) {

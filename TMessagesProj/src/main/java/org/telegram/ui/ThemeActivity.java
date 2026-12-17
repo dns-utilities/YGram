@@ -2689,7 +2689,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
                     String[] choices = {mContext.getString(getMessagesController().newsFeedAllowed()
                             ? R.string.YGramNews : R.string.YGramStandard),
-                            mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort)};
+                            mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort),
+                            mContext.getString(R.string.YGramActivity)};
                     slider.setOptions(prefs.getInt("ygram_left_shortcut", 0), choices);
                     slider.setContentDescription(mContext.getString(R.string.YGramLeft));
                     slider.setCallback(new org.telegram.ui.Components.SlideChooseView.Callback() {

@@ -663,6 +663,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         WALLET(R.raw.tab_wallet, R.raw.tab_wallet_reverse),
         SAVED(TabAnimationType.STATIC, R.drawable.outline_saved_24),
         STARRED(TabAnimationType.STATIC, R.drawable.msg_fave),
+        ACTIVITY(TabAnimationType.STATIC, R.drawable.msg_notifications),
         LINK(TabAnimationType.STATIC, R.drawable.tabs_link_24),
         ARTICLE(R.raw.tab_article, R.raw.tab_article_reverse),
         GRAM(R.raw.gram, R.raw.gram_reverse),

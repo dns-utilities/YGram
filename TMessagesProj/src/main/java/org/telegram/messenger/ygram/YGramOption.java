@@ -8,6 +8,8 @@ public enum YGramOption {
     PRIVATE_TOOLS("private_tools", true),
     CIRCLE_PROFILE("circle_profile", false),
     FLAT("flat", false),
+    QUICK_FORWARD("quick_forward", true),
+    HIDE_FORWARD_NAME("hide_forward_name", true),
     MENU_STAR("menu_star", true),
     CONFIRM_VOICE("confirm_voice", true),
     HIDE_STORIES("hide_stories", false),

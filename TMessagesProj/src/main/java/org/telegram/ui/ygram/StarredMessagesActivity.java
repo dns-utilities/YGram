@@ -41,48 +41,21 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /** Only the visible page is resolved. Fetching originals never marks a dialog read. */
-public class StarredMessagesActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
-    /** Only the embedded page shares its scrolling backdrop with the main tabs. */
-    public static class Tab extends StarredMessagesActivity implements MainTabsActivity.TabFragmentDelegate {
-        @Override protected boolean useSimpleActionBar() { return true; }
-        @Override public boolean isSupportEdgeToEdge() { return true; }
-        @Override public boolean drawEdgeNavigationBar() { return false; }
-        @Override protected RecyclerListView getListViewForSimpleGlass() { return listView; }
+public class StarredMessagesActivity extends MediaListFragment implements NotificationCenter.NotificationCenterDelegate {
+    public static class Tab extends StarredMessagesActivity {
+        @Override protected boolean embedded() { return true; }
+    }
 
-        @Override public View createView(Context context) {
-            setHasOwnBackground(true);
-            View root = super.createView(context);
-            listView.setSections();
-            listView.setSectionsDrawBackground(true);
-            return root;
-        }
-
-        @Override protected void onViewCreated(View view) {
-            super.onViewCreated(view);
-            applyListInsets();
-            ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-                mSystemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
-                applyListInsets();
-                return WindowInsetsCompat.CONSUMED;
-            });
-        }
-
-        private void applyListInsets() {
-            // Keep the page full-height. Only the last row needs clearance for the floating tabs.
-            int top = simpleActionBar.getOccupyStatusBar() ? Math.max(mSystemInsets.top, AndroidUtilities.statusBarHeight) : mSystemInsets.top;
-            tabs.setTranslationY(org.telegram.ui.Components.SharedMediaLayout.getPagesTabsTop(
-                    top + ActionBar.getCurrentActionBarHeight()));
-            BaseFragmentSimpleGlass.setListViewParams(listView, top + AndroidUtilities.dp(48), mSystemInsets.bottom,
-                    ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
-        }
-
-        @Override public GlassSourceRenderNode getGlassSource() {
-            return getBaseSimpleGlass().getGlassSource();
-        }
-
-        @Override public GlassSourceRenderNode getFrostedGlassSource() {
-            return getBaseSimpleGlass().getFrostedGlassSource();
-        }
+    @Override protected boolean embedded() { return false; }
+    @Override protected int selectedPage() { return mediaTab; }
+    @Override protected String[] tabLabels() {
+        return new String[]{ label(R.string.SavedDialogsTab), label(R.string.SharedMediaTab2),
+                label(R.string.SharedFilesTab2), label(R.string.SharedLinksTab2) };
+    }
+    @Override protected void selectPage(int id) {
+        mediaTab = id;
+        offset = 0;
+        reload();
     }
 
     private static final int PAGE = 20, FILTER = -10, NEXT = -11, BACK = -12, RETRY = -13;
@@ -94,69 +67,63 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private int mediaTab;
     private String query = "";
     private org.telegram.ui.ActionBar.ActionBarMenuItem categoryMenu;
-    protected org.telegram.ui.Components.ScrollSlidingTextTabStrip tabs;
+    private boolean byChat = true;
+    private final Map<String, org.telegram.ui.ActionBar.ActionBarMenuSubItem> checks = new LinkedHashMap<>();
+    private org.telegram.ui.ActionBar.ActionBarMenuSubItem modeRow;
 
     @Override public View createView(Context context) {
         View root = super.createView(context);
-        tabs = new org.telegram.ui.Components.ScrollSlidingTextTabStrip(context, getResourceProvider());
-        tabs.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText,
-                Theme.key_profile_tabText, Theme.key_profile_tabSelector);
-        tabs.setUseMinimalWidth(true);
-        tabs.setInitialTabId(mediaTab);
-        tabs.setDelegate(new org.telegram.ui.Components.ScrollSlidingTextTabStrip.ScrollSlidingTabStripDelegate() {
-            @Override public void onPageSelected(int id, boolean forward) {
-                mediaTab = id;
-                listView.adapter.update(false);
-                listView.scrollToPosition(0);
-            }
-            @Override public void onPageScrolled(float progress) {}
+        org.telegram.ui.ActionBar.ActionBarMenuItem search = simpleActionBar.createMenu()
+                .addItem(-14, R.drawable.outline_header_search).setIsSearchField(true);
+        search.setSearchFieldHint(label(R.string.YGramStarPageSearch));
+        search.setActionBarMenuItemSearchListener(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+            @Override public void onTextChanged(android.widget.EditText text) { searchPage(text.getText().toString()); }
+            @Override public void onSearchCollapse() { searchPage(""); }
         });
-        int[] labels = {R.string.SavedDialogsTab, R.string.SharedMediaTab2, R.string.SharedFilesTab2, R.string.SharedLinksTab2};
-        for (int i = 0; i < labels.length; i++) tabs.addTextTab(i, org.telegram.messenger.LocaleController.getString(labels[i]));
-        tabs.finishAddingTabs();
-        tabs.animationDuration = 320;
-        tabs.setPadding(0, AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7));
-        tabs.setClipToPadding(false);
-        if (simpleActionBar != null) {
-            org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable glass = getBaseSimpleGlass().factory.create(tabs,
-                    org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.simpleActionBar(getResourceProvider()));
-            glass.setRadius(AndroidUtilities.dp(18));
-            glass.setPadding(AndroidUtilities.dp(6.666f));
-            tabs.setBlurredBackground(glass);
-            tabs.setOpen(true);
-            org.telegram.ui.ActionBar.ActionBarMenuItem search = simpleActionBar.createMenu()
-                    .addItem(-14, R.drawable.outline_header_search).setIsSearchField(true);
-            search.setSearchFieldHint(label(R.string.YGramStarPageSearch));
-            search.setActionBarMenuItemSearchListener(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarMenuItemSearchListener() {
-                @Override public void onTextChanged(android.widget.EditText text) { searchPage(text.getText().toString()); }
-                @Override public void onSearchCollapse() { searchPage(""); }
-            });
-        }
-        ((FrameLayout) root).addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50,
-                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL));
-        if (simpleActionBar == null) listView.setPadding(0, AndroidUtilities.dp(48), 0, 0);
-        categoryMenu = simpleActionBar != null ? simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other)
-                : actionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
+        categoryMenu = simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
         categoryMenu.setContentDescription(label(R.string.YGramStarCategory));
+        categoryMenu.setSubMenuDelegate(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+            @Override public void onShowSubMenu() { syncChecks(); }
+            @Override public void onHideSubMenu() {}
+        });
         updateCategories();
         return root;
     }
 
     private void updateCategories() {
-        if (categoryMenu == null || categoryMenu.isSubMenuShowing()) return;
+        if (categoryMenu == null) return;
+        if (categoryMenu.isSubMenuShowing()) { syncChecks(); return; }
         categoryMenu.removeAllSubItems();
+        checks.clear();
+        modeRow = categoryMenu.addSubItem(1, R.drawable.msg_discussion, label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats));
+        modeRow.setOnClickListener(v -> {
+            categoryMenu.closeSubMenu();
+            byChat = !byChat;
+            offset = 0;
+            reload();
+            listView.scrollToPosition(0);
+        });
+        categoryMenu.addGap(2);
         addCategory(null);
         addCategory("");
         for (String name : categories) addCategory(name);
+        syncChecks();
+    }
+
+    private void syncChecks() {
+        if (modeRow != null) modeRow.setText(label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats));
+        for (Map.Entry<String, org.telegram.ui.ActionBar.ActionBarMenuSubItem> e : checks.entrySet())
+            e.getValue().setChecked(filter == null ? e.getKey() == null : filter.equalsIgnoreCase(e.getKey()));
     }
 
     private void addCategory(String name) {
-        org.telegram.ui.ActionBar.ActionBarMenuSubItem row = categoryMenu.addSubItem(0, 0, category(name), true);
-        row.setChecked(java.util.Objects.equals(name, filter));
+        org.telegram.ui.ActionBar.ActionBarMenuSubItem row = categoryMenu.addSubItem(3 + checks.size(), 0, category(name), true);
+        checks.put(name, row);
         row.setOnClickListener(v -> {
-            categoryMenu.closeSubMenu();
-            if (!valid() || java.util.Objects.equals(name, filter)) return;
+            if (!valid()) return;
             filter = name;
+            syncChecks();
+            categoryMenu.closeSubMenu();
             offset = 0;
             reload();
             listView.scrollToPosition(0);
@@ -190,10 +157,6 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private int offset, generation, pending;
     private boolean more, active, indexLoaded;
     private long owner;
-
-    private String label(int id) {
-        return ApplicationLoader.applicationContext.getString(id);
-    }
 
     @Override protected CharSequence getTitle() {
         return label(R.string.YGramStars);
@@ -317,10 +280,12 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         }
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
         updateCategories();
-        ArrayList<StarRef> matching = new ArrayList<>();
-        for (StarRef ref : refs) {
-            if (filter != null && !filter.equalsIgnoreCase(ref.category)) continue;
-            matching.add(ref);
+        ArrayList<StarRef> matching = StarRef.filter(refs, filter, byChat && mediaTab == 0);
+        if (simpleActionBar != null) {
+            String subtitle = filter != null ? category(filter) : byChat && mediaTab == 0
+                    ? org.telegram.messenger.LocaleController.formatPluralString("SavedDialogsTabCount", matching.size())
+                    : org.telegram.messenger.LocaleController.formatPluralString("Messages", matching.size());
+            simpleActionBar.setSubtitle(subtitle);
         }
         if (offset >= matching.size()) offset = 0;
         more = matching.size() > offset + PAGE;
@@ -424,17 +389,23 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             }
             return;
         }
-        if (filter != null) items.add(UItem.asButton(FILTER, category(filter)));
         int shown = 0;
         if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
         for (int i = 0; i < page.size(); i++) {
             MessageObject message = previews.get(page.get(i));
             if (!matchesTab(message)) continue;
-            if (shown++ == 0 && page.get(i).pinned != 0) items.add(UItem.asHeader(label(R.string.PinnedMessages)));
-            if (i > 0 && page.get(i - 1).pinned != 0 && page.get(i).pinned == 0 && shown > 1) {
-                items.add(UItem.asHeader(label(R.string.YGramOtherStars)));
+            shown++;
+            if (message != null) {
+                int index = i;
+                items.add(UItem.asSearchMessage(i + 1, message).onBind(view -> {
+                    if (!(view instanceof org.telegram.ui.Cells.DialogCell)) return;
+                    org.telegram.ui.Cells.DialogCell cell = (org.telegram.ui.Cells.DialogCell) view;
+                    cell.isSavedDialog = true;
+                    cell.isSavedDialogCell = true;
+                    cell.setDialog(message.getDialogId(), message, message.messageOwner.date, false, false);
+                    cell.useSeparator = index + 1 < page.size();
+                }));
             }
-            if (message != null) items.add(UItem.asSearchMessage(i + 1, message));
             else items.add(UItem.asButton(i + 1, label(pending > 0 ? R.string.Loading : R.string.YGramStarUnavailable)));
         }
         if (shown == 0) items.add(UItem.asCenterShadow(label(pending > 0 ? R.string.Loading : R.string.YGramStarPageEmpty)));
@@ -483,7 +454,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         names.add("");
         names.addAll(categories);
         ArrayList<String> labels = new ArrayList<>();
-        for (String name : names) labels.add(category(name));
+        for (String name : names) labels.add((name.equalsIgnoreCase(ref.category) ? "✓  " : "") + category(name));
         labels.add(label(R.string.YGramStarNew));
         showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
                 .setTitle(label(R.string.YGramStarMove))
@@ -547,7 +518,11 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
             editor.remove(key);
             Stars.removePin(prefs, editor, owner, key);
         }
-        else editor.putString(key, new StarRef(ref.dialog, ref.message, ref.added, category).value());
+        else {
+            editor.putString(key, new StarRef(ref.dialog, ref.message, ref.added, category).value());
+            filter = category;
+            offset = 0;
+        }
         editor.apply();
         reload();
     }

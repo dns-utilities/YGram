@@ -4932,6 +4932,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == inviteToBotRow) {
                 BotInvite.open(ProfileActivity.this, currentAccount, getMessagesController().getUser(userId));
             } else if (position == addToGroupButtonRow) {
+                if (YGramOption.available()) {
+                    TLRPC.User bot = getMessagesController().getUser(userId);
+                    if (bot == null || !bot.bot) return;
+                    showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                            .setTitle(getString(R.string.AddToGroupOrChannel))
+                            .setItems(new String[]{getParentActivity().getString(R.string.YGramBotOne),
+                                    getParentActivity().getString(R.string.YGramBotMany)}, (d, choice) -> {
+                                if (choice == 0) actionBar.getActionBarMenuOnItemClick().onItemClick(invite_to_group);
+                                else presentFragment(new org.telegram.ui.ygram.BotDestinations(bot.id));
+                            }).create());
+                    return;
+                }
                 try {
                     actionBar.getActionBarMenuOnItemClick().onItemClick(invite_to_group);
                 } catch (Exception e) {
@@ -15620,6 +15632,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     YGramOption.available() ? new SearchResult(8416, ApplicationLoader.applicationContext.getString(R.string.YGramMessageMenu), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8417, ApplicationLoader.applicationContext.getString(R.string.YGramStar), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8418, ApplicationLoader.applicationContext.getString(R.string.YGramCopyPhoto), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8461, ApplicationLoader.applicationContext.getString(R.string.YGramQuickForward), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8462, ApplicationLoader.applicationContext.getString(R.string.YGramHideForwardName), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8463, ApplicationLoader.applicationContext.getString(R.string.YGramActivity), "leftRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8419, ApplicationLoader.applicationContext.getString(R.string.YGramSaveMessage), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8420, ApplicationLoader.applicationContext.getString(R.string.YGramSelectText), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8430, ApplicationLoader.applicationContext.getString(R.string.YGramExperimental), "experimentalHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,

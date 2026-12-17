@@ -510,6 +510,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    private ActionBarMenuItem activityBell;
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -3367,6 +3368,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            if (YGramOption.available() && !onlySelect && folderId == 0) {
+                activityBell = menu.addItem(711, R.drawable.msg_notifications);
+                activityBell.setContentDescription(context.getString(R.string.YGramActivity));
+                activityBell.setOnClickListener(v -> {
+                    if (activityBell.getAlpha() < 0.95f || actionBar.isActionModeShowed() || searching) return;
+                    presentFragment(new org.telegram.ui.ygram.ActivityFeed(false));
+                });
+            }
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
             optionsItem.setOnClickListener(v -> {
@@ -14045,6 +14054,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor1 * factor2 * factor3;
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
+        if (activityBell != null) {
+            float visibility = factor * (1f - progressToActionMode);
+            FragmentFloatingButton.setAnimatedVisibility(activityBell, visibility);
+            activityBell.setEnabled(visibility >= 0.95f);
+        }
     }
 
     private void checkUi_itemPasscodeVisibility() {

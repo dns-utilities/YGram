@@ -42,7 +42,7 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
         FrameLayout root = (FrameLayout) super.createView(context);
         simpleActionBar.setBackButtonDrawable(null);
         compose = new FragmentFloatingButton(context, getResourceProvider());
-        compose.setImageResource(R.drawable.filled_fab_compose_32);
+        compose.setImageResource(R.drawable.floating_pencil);
         compose.setContentDescription(context.getString(R.string.YGramComposeSaved));
         compose.setOnClickListener(v -> {
             long owner = getUserConfig().getClientUserId();

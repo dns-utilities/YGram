@@ -28,7 +28,9 @@ public final class ChatOptionsSheet {
         row(list, theme, R.string.YGramSaveMessage, YGramOption.MENU_SAVE, true);
         row(list, theme, R.string.YGramStar, YGramOption.MENU_STAR, true);
         row(list, theme, R.string.YGramSelectText, YGramOption.MENU_SELECT, true);
-        row(list, theme, R.string.YGramCopyPhoto, YGramOption.MENU_COPY_PHOTO, false);
+        row(list, theme, R.string.YGramCopyPhoto, YGramOption.MENU_COPY_PHOTO, true);
+        row(list, theme, R.string.YGramQuickForward, YGramOption.QUICK_FORWARD, true);
+        row(list, theme, R.string.YGramHideForwardName, YGramOption.HIDE_FORWARD_NAME, false);
         return new BottomSheet.Builder(context, false, theme).setTitle(context.getString(R.string.YGramMessageMenu))
                 .setCustomView(list).create();
     }

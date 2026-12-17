@@ -15,6 +15,15 @@ public class YGramOptionTest {
         assertEquals(-1000000000042L, ProfileIds.number(0, 42, true));
     }
 
+    @Test public void flatModeOnlyMasksVisualEffects() {
+        assertEquals(7, YGramOption.visualFlags(7, 3));
+        YGramOption.FLAT.set(true);
+        assertEquals(4, YGramOption.visualFlags(7, 3));
+        assertEquals(0, YGramOption.visualFlags(2, 3));
+        YGramOption.setAvailable(false);
+        assertEquals(7, YGramOption.visualFlags(7, 3));
+    }
+
     @Test public void displayRangesAndDefaults() {
         assertEquals(60, YGramOption.stickerPercent(-1));
         assertEquals(100, YGramOption.stickerPercent(4));

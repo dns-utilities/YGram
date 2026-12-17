@@ -2,6 +2,8 @@ package org.telegram.messenger.ygram;
 
 /** Device preferences. Initialized once by SharedConfig so drawing and scrolling never read preferences. */
 public enum YGramOption {
+    FLAT("flat", false),
+    MENU_STAR("menu_star", true),
     CONFIRM_VOICE("confirm_voice", true),
     HIDE_STORIES("hide_stories", false),
     FADE_STICKER_TIME("fade_sticker_time", true),
@@ -40,6 +42,10 @@ public enum YGramOption {
 
     public boolean enabled() {
         return available && enabled;
+    }
+
+    public static int visualFlags(int flags, int glassMask) {
+        return FLAT.enabled() ? flags & ~glassMask : flags;
     }
 
     public static int stickerPercent(int step) {

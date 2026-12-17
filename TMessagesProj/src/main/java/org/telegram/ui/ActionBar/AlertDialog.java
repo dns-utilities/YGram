@@ -1578,6 +1578,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) {
+            blurredNativeBackground = blurredBackground = blurBehind = false;
+        }
         super.onCreate(savedInstanceState);
         inflateContent(true);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);

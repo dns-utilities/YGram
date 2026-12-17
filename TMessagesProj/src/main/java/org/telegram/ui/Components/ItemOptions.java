@@ -1552,6 +1552,7 @@ public class ItemOptions {
             return this;
         }
 
+        if (org.telegram.messenger.ygram.YGramOption.FLAT.enabled()) blur = blurForMenu = false;
         if ((blur || blurForMenu) && scrimBlur3SourceBitmap == null) {
             scrimBlur3SourceBitmap = new GlassSourceBitmap();
         }

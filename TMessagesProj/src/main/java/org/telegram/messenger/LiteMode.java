@@ -217,7 +217,10 @@ public class LiteMode {
         if (!isBlurSupported()) {
             flag &= ~FLAG_CHAT_BLUR;
         }
-        return (getValue() & preprocessFlag(flag)) > 0;
+        if ((flag & (FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS)) != 0) {
+            flag = org.telegram.messenger.ygram.YGramOption.visualFlags(flag, FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS);
+        }
+        return flag != 0 && (getValue() & preprocessFlag(flag)) > 0;
     }
 
     public static boolean isEnabledSetting(int flag) {

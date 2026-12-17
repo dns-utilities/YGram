@@ -170,6 +170,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int hideStoriesRow = -1;
     private int fadeStickerTimeRow = -1;
     private int pauseVoiceRow = -1;
+    private int glassRow = -1, classicRow = -1;
     private int menuOptionsRow = -1;
     private int stickerScaleRow = -1;
     private int stopVoiceAutoplayRow = -1;
@@ -695,6 +696,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         otherHeaderRow = -1;
         mediaSoundSectionRow = -1;
         otherSectionRow = -1;
+        glassRow = classicRow = -1;
         liteModeRow = -1;
         liteModeInfoRow = -1;
 
@@ -811,6 +813,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
             nightThemeRow = rowCount++;
             browserRow = rowCount++;
+            if (YGramOption.available()) {
+                glassRow = rowCount++;
+                classicRow = rowCount++;
+            }
             liteModeRow = rowCount++;
             stickersRow = rowCount++;
             if (org.telegram.ui.Dictation.DictationAsr.isSupported()) speechRow = rowCount++; // [DICTATION] only with the server's models
@@ -1266,6 +1272,19 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (position == glassRow || position == classicRow) {
+                if (position == glassRow || !YGramOption.FLAT.enabled()) {
+                    SharedConfig.toggleYGramOption(YGramOption.FLAT);
+                    org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+                    if (position == glassRow) ((TextCheckCell) view).setChecked(!YGramOption.FLAT.enabled());
+                    else listAdapter.notifyItemChanged(glassRow);
+                    view.getRootView().invalidate();
+                }
+                if (position == classicRow) {
+                    Theme.ThemeInfo blue = Theme.getTheme("Dark Blue");
+                    if (blue != null) NotificationCenter.getGlobalInstance().postNotificationName(
+                            NotificationCenter.needSetDayNightTheme, blue, false, null, -1);
+                }
             } else if (position == confirmVoiceRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CONFIRM_VOICE));
             } else if (position == hideStoriesRow) {
@@ -2664,6 +2683,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         cell.setTextAndValue(getString("SortBy", R.string.SortBy), value, true);
                     } else if (position == contactsReimportRow) {
                         cell.setText(getString("ImportContacts", R.string.ImportContacts), true);
+                    } else if (position == classicRow) {
+                        cell.setText(cell.getContext().getString(R.string.YGramClassicBlue), true);
                     } else if (position == menuOptionsRow) {
                         cell.setText(cell.getContext().getString(R.string.YGramMessageMenu), true);
                     } else if (position == stickerScaleRow) {
@@ -2768,6 +2789,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         textCheckCell.setTextAndCheck(getString("EnableAnimations", R.string.EnableAnimations), preferences.getBoolean("view_animations", true), true);
+                    } else if (position == glassRow) {
+                        textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramGlass),
+                                !YGramOption.FLAT.enabled(), true);
                     } else if (position == confirmVoiceRow) {
                         textCheckCell.setTextAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmVoice), YGramOption.CONFIRM_VOICE.enabled(), true);
                     } else if (position == hideStoriesRow) {
@@ -2918,7 +2942,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public int getItemViewType(int position) {
-            if (position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
+            if (position == classicRow || position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
                     position == scheduleToRow || position == scheduleUpdateLocationRow ||
                     position == contactsReimportRow || position == contactsSortRow ||
                     position == bluetoothScoRow || position == searchEngineRow) {
@@ -2941,7 +2965,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
             } else if (position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
-                    position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
+                    position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
                     position == stopChannelJumpRow || position == disableGreetingTapRow ||
                     position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||

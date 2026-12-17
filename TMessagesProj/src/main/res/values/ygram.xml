@@ -43,4 +43,24 @@
     <string name="YGramProgress">%1$d messages · %2$d files · %3$d skipped</string>
     <string name="YGramFinished">Chat exported</string>
     <string name="YGramFailed">Export failed. Check storage and connection.</string>
+    <string name="YGramGlass">Glass and blur effects</string>
+    <string name="YGramClassicBlue">Apply Classic Night Blue (flat)</string>
+    <string name="YGramStars">Starred Messages</string>
+    <string name="YGramStar">Star message</string>
+    <string name="YGramUnstar">Remove star</string>
+    <string name="YGramStarred">Message starred on this device</string>
+    <string name="YGramRemoved">Star removed</string>
+    <string name="YGramStarInfo">Stars are private to this device and account. Tap a message to open the original or hold to organize it.</string>
+    <string name="YGramStarEmpty">Long-press a message and choose Star message to find it here.</string>
+    <string name="YGramStarCategory">Category</string>
+    <string name="YGramStarAll">All starred messages</string>
+    <string name="YGramStarLoose">Uncategorized</string>
+    <string name="YGramStarNew">New category</string>
+    <string name="YGramStarMove">Move to category</string>
+    <string name="YGramStarUnavailable">Message unavailable</string>
+    <string name="YGramStarNext">Older stars</string>
+    <string name="YGramStarPrev">Newer stars</string>
+    <string name="YGramStarRetry">Refresh messages</string>
+    <string name="YGramStarHint">Category name</string>
+    <string name="YGramStarOpen">Open original</string>
 </resources>

@@ -15,6 +15,8 @@
 
 ## Active batch · Alpha 8
 
+**Built and verified, awaiting device tests.** Private ARM64 debug build from f0411a24b. Offline `assembleAfatDebug` passed. All 75 JVM tests passed. The UI check found 23 search destinations and four launcher foreground mappings. Verified signer continuity, ABI, branding, resources, export components, native libraries and all 21 changed build inputs. Alpha 7 remains on the OnePlus for testing.
+
 [Feature guide and release history](../CHANGELOG.md) · [Engineering checks](TESTING.md)
 
 | Test | Status | OnePlus retest |

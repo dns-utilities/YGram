@@ -13,6 +13,8 @@
 
 ## Active batch · Alpha 7
 
+**Built, awaiting installation and device acceptance.** Private ARM64 debug build from 315bdc50a passed offline `assembleAfatDebug` and all 72 JVM tests. Verified package, signing continuity with Alpha 6, branding, DEX markers, resources, native libraries and all 16 changed app inputs.
+
 Priority is startup and frame pacing, followed by Starred Messages. Alpha 6 remains the installed comparison build. Record partial feedback without accepting unrelated checks.
 
 | Test | Status | Acceptance |

@@ -24,7 +24,7 @@ T33a follow-up, fix 6f7426b6a. The owner reported a glitch and missing shadow un
 - [ ] Check “Nothing starred” and a populated list. Scroll the last row above the bar, open a source and return. Verify the same after rotation and with glass off.
 - [ ] Check Saved with the keyboard, return to Chats and retry T32. Carry the remaining Alpha 9.1 checks forward.
 
-Build and phone verification pending. All 80 JVM tests passed. The UI check verifies the Starred tab factory, full page height, list padding, both glass sources and the standard footer fade.
+Offline ARM64 debug build passed. The signer matches 9.1. Verified app identity, native libraries, all three source inputs, packaged Starred tab and insets code. SHA-256 `d3b224a0651aba315f3f39e4ab9c71a29edd4a3b4fcde2cd8fc55f0a5af7611f`. The OnePlus was locked and still running 9.1 at verification. Installation and visual acceptance are pending. All 80 JVM tests passed. The UI check verifies the Starred tab factory, full page height, list padding, both glass sources and the standard footer fade.
 
 ## Alpha 9.1
 

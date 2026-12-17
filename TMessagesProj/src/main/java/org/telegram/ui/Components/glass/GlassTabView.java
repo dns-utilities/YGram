@@ -502,6 +502,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         return tab;
     }
 
+    public void useCircularProfile() {
+        setContentDescription(textView.getText());
+        textView.setVisibility(GONE);
+        textView.setText("");
+        backupImageView.setLayoutParams(LayoutHelper.createFrame(32, 32, Gravity.CENTER));
+        backupImageView.setRoundRadius(dp(16));
+    }
+
     public void updateUserAvatar(int currentAccount) {
         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
         AvatarDrawable avatarDrawable = new AvatarDrawable(user);
@@ -634,6 +642,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         SYMBOLS(R.raw.tab_symbols, R.raw.tab_symbols_reverse),
         REPLIES(R.raw.tab_reply, R.raw.tab_reply_reverse),
         WALLET(R.raw.tab_wallet, R.raw.tab_wallet_reverse),
+        SAVED(TabAnimationType.STATIC, R.drawable.outline_saved_24),
+        STARRED(TabAnimationType.STATIC, R.drawable.msg_fave),
         LINK(TabAnimationType.STATIC, R.drawable.tabs_link_24),
         ARTICLE(R.raw.tab_article, R.raw.tab_article_reverse),
         GRAM(R.raw.gram, R.raw.gram_reverse),

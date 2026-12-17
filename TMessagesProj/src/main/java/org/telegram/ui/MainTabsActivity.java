@@ -137,6 +137,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * {@link #prepareDialogsActivity} places Chats before the fragment is created.
      */
     private boolean newsTabShown, callsTabShown;
+    private int leftShortcut;
+    private boolean switchingBySwipe;
     private ProfileAccountSwipe accountSwipe;
     private AccountSwitch.Section switchedSection;
     /** A News change came while the pager moved: it is applied at the scroll's end. */
@@ -170,7 +172,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = getMessagesController().newsFeedAllowed();
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            leftShortcut = MessagesController.getGlobalMainSettings().getInt("ygram_left_shortcut", 0);
+        }
+        newsTabShown = leftShortcut != 0 || getMessagesController().newsFeedAllowed();
         callsTabShown = getMessagesController().callsTabShown();
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
@@ -397,7 +402,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile, accountSwipe);
         accountSwipe.attachTo(tabs[INDEX_PROFILE]);
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
-        tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
+        if (leftShortcut == 0) {
+            tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
+        } else {
+            tabs[INDEX_NEWS].setTabAnimation(leftShortcut == 1 ? GlassTabView.TabAnimation.SAVED : GlassTabView.TabAnimation.STARRED);
+            tabs[INDEX_NEWS].setText(context.getString(leftShortcut == 1 ? R.string.YGramSavedShort : R.string.YGramStarShort));
+        }
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
@@ -416,6 +426,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
+                if (index == INDEX_NEWS && leftShortcut != 0) {
+                    if (leftShortcut == 1) {
+                        Bundle args = new Bundle();
+                        args.putLong("user_id", getUserConfig().getClientUserId());
+                        presentFragment(new ChatActivity(args));
+                    } else {
+                        presentFragment(new org.telegram.ui.ygram.StarredMessagesActivity());
+                    }
+                    return;
+                }
                 final int position = indexToPosition(index); // News moves Chats: the position is the one now
 
                 if (viewPager.getCurrentPosition() == position) {
@@ -451,7 +471,25 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        tabsView.setBackground(tabsViewBackground);
+        if (org.telegram.messenger.ygram.YGramOption.CIRCLE_PROFILE.enabled()) {
+            tabsView.circularProfile = true;
+            tabs[INDEX_PROFILE].useCircularProfile();
+            BlurredBackgroundDrawable circle = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+            circle.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+            circle.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
+            int padding = tabsView.getPaddingLeft();
+            tabsView.setBackground(new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{tabsViewBackground, circle}) {
+                @Override protected void onBoundsChange(android.graphics.Rect bounds) {
+                    int split = bounds.right - bounds.height();
+                    getDrawable(0).setBounds(bounds.left, bounds.top, split + dp(8), bounds.bottom);
+                    getDrawable(1).setBounds(split, bounds.top, bounds.right, bounds.bottom);
+                }
+            });
+            tabsView.setPadding(padding, padding, padding, padding);
+        } else {
+            tabsView.setBackground(tabsViewBackground);
+        }
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
@@ -482,8 +520,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (switchedSection != null) {
             switchedSection = null;
             // Never hide the pager or change its gesture state. Animate only the new content.
-            contentView.setAlpha(0.72f);
-            contentView.animate().alpha(1f).setDuration(150).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+            viewPager.setTranslationY(dp(6));
+            viewPager.animate().translationY(0).setDuration(210).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
         }
         return contentView;
     }
@@ -699,7 +737,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private boolean canSwitchAccount() {
-        return !destroyed && !isPaused() && isLastFragment() && currentAccount == UserConfig.selectedAccount
+        return !destroyed && !switchingBySwipe && !isPaused() && isLastFragment() && currentAccount == UserConfig.selectedAccount
                 && !parentLayout.isTransitionAnimationInProgress() && !viewPager.isTouch()
                 && !viewPager.isManualScrolling()
                 && getParentActivity() instanceof LaunchActivity;
@@ -709,11 +747,39 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (!canSwitchAccount() || !UserConfig.isValidAccount(account) || account == currentAccount) return;
         // Carry only the section. Never reuse a fragment, dialog ID or filter from the previous account.
         AccountSwitch.Section section = AccountSwitch.sectionAt(viewPager.getCurrentPosition(), newsTabShown, callsTabShown);
-        ((LaunchActivity) getParentActivity()).switchToAccount(account, true, unused -> {
-            MainTabsActivity next = new MainTabsActivity();
-            next.switchedSection = section;
-            return next;
+        LaunchActivity activity = (LaunchActivity) getParentActivity();
+        View root = activity.getWindow().getDecorView();
+        android.graphics.drawable.ColorDrawable veil = new android.graphics.drawable.ColorDrawable(getThemedColor(Theme.key_windowBackgroundWhite));
+        veil.setBounds(0, 0, root.getWidth(), Math.max(0, root.getHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS)));
+        veil.setAlpha(0);
+        root.getOverlay().add(veil);
+        switchingBySwipe = true;
+        android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(0, 255);
+        fade.setDuration(90);
+        fade.addUpdateListener(a -> veil.setAlpha((int) a.getAnimatedValue()));
+        fade.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                switchingBySwipe = false;
+                if (!canSwitchAccount() || !UserConfig.isValidAccount(account)) {
+                    root.getOverlay().remove(veil);
+                    return;
+                }
+                activity.switchToAccount(account, true, unused -> {
+                    MainTabsActivity next = new MainTabsActivity();
+                    next.switchedSection = section;
+                    return next;
+                });
+                android.animation.ObjectAnimator reveal = android.animation.ObjectAnimator.ofInt(veil, "alpha", 255, 0);
+                reveal.setDuration(190);
+                reveal.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(android.animation.Animator animation) {
+                        root.getOverlay().remove(veil);
+                    }
+                });
+                reveal.start();
+            }
         });
+        fade.start();
     }
 
     public boolean openAccountSelector(View button) {
@@ -1120,7 +1186,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** News or Contacts, Calls or Settings: the tabs and their pages follow the news_feed app config and the user's Calls tab setting. */
     private void checkOptionalTabs() {
-        final boolean news = getMessagesController().newsFeedAllowed();
+        final boolean news = leftShortcut != 0 || getMessagesController().newsFeedAllowed();
         final boolean calls = getMessagesController().callsTabShown();
         final boolean newsChanged = news != newsTabShown, callsChanged = calls != callsTabShown;
         if (!newsChanged && !callsChanged) {
@@ -1205,6 +1271,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public boolean onFragmentCreate() {
+        destroyed = false;
         observersGroup = NotificationCenter.getInstance(currentAccount)
             .createObserversGroup(this)
             .add(NotificationCenter.fileLoaded)
@@ -1350,11 +1417,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean accountSwitchHintShown;
 
     private void showAccountChangeHint() {
-        if (accountSwitchHintShown) return;
+        boolean teachSwipe = org.telegram.messenger.ygram.YGramOption.available()
+                && UserConfig.getActivatedAccountsCount() > 1
+                && !MessagesController.getGlobalMainSettings().getBoolean("ygram_swipe_hint_seen", false);
+        if (accountSwitchHintShown && !teachSwipe) return;
 
-        if (accountSwitchHint == null && HintsController.Hint.AccountSwitchHint.show()) {
+        if (teachSwipe || accountSwitchHint == null && HintsController.Hint.AccountSwitchHint.show()) {
             AndroidUtilities.runOnUIThread(() -> {
-                if (getContext() == null || tabs == null) return;
+                if (getContext() == null || tabs == null || destroyed || isPaused() || !isLastFragment()) return;
+                if (teachSwipe && MessagesController.getGlobalMainSettings().getBoolean("ygram_swipe_hint_seen", false)) return;
 
                 final View v = tabs[INDEX_PROFILE];
                 final float translate = (contentView.getWidth() - ((tabsView.getX() + v.getX()) + v.getWidth()) + v.getWidth() / 2f) / AndroidUtilities.density;
@@ -1369,11 +1440,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         : getString(R.string.SwitchAccountHint));
                 accountSwitchHint.setJoint(1, -translate + 7.33f);
                 contentView.addView(accountSwitchHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
-                accountSwitchHint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(accountSwitchHint));
+                HintView2 hint = accountSwitchHint;
+                hint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(hint));
                 accountSwitchHint.setDuration(8000);
                 accountSwitchHint.show();
 
-                HintsController.Hint.AccountSwitchHint.increment();
+                if (multipleAccounts) MessagesController.getGlobalMainSettings().edit().putBoolean("ygram_swipe_hint_seen", true).apply();
+                else HintsController.Hint.AccountSwitchHint.increment();
             }, 1500);
         }
 

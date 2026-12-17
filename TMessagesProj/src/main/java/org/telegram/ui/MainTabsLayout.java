@@ -143,6 +143,15 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             }
         }
 
+        if (circularProfile && getChildCount() > 1) {
+            int last = getChildCount() - 1;
+            float rest = 0;
+            for (int i = 0; i < last; i++) rest += tabsTextWidthWithMargin[i];
+            float reserved = tabHeight + dp(4);
+            float factor = rest > 0 ? Math.min(1f, (maxTotalWidthForTabs - reserved) / rest) : 1f;
+            for (int i = 0; i < last; i++) tabsTextWidthWithMargin[i] *= Math.max(0, factor);
+            tabsTextWidthWithMargin[last] = reserved;
+        }
         int l = 0;
         for (int a = 0, N = getChildCount(); a < N; a++) {
             if (!isViewVisible(getChildAt(a))) {
@@ -179,6 +188,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private int[] tabsWeight;
     private int[] tabsWidth;
 
+    boolean circularProfile;
     private int[] tabsLeftPos;
 
 

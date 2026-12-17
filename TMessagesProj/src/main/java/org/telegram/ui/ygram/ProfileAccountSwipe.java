@@ -66,8 +66,10 @@ public final class ProfileAccountSwipe extends BackupImageView implements View.O
     }
 
     public void attachTo(View tab) {
-        if (!org.telegram.messenger.ygram.YGramOption.available() || orderedAccounts().size() < 2) return;
+        // Account data may arrive after the first tab layout. Resolve eligibility on ACTION_DOWN.
+        if (!org.telegram.messenger.ygram.YGramOption.available()) return;
         tab.setOnTouchListener(this);
+        getImageReceiver().setCrossfadeAlpha((byte) 0);
         ViewCompat.addAccessibilityAction(tab, getContext().getString(R.string.YGramNextAccount),
                 (view, args) -> switchFromAccessibility(-1));
         ViewCompat.addAccessibilityAction(tab, getContext().getString(R.string.YGramPreviousAccount),

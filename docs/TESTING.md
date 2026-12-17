@@ -1,5 +1,15 @@
 # Test and verification gates
 
+## Alpha 7 performance and stars
+
+Run `./scripts/measure-oneplus.ps1` with one authorized OnePlus 12. It reads timing and memory counters without resetting the app, inspecting conversations or taking screenshots. The recent launcher history may cross version boundaries. Collect five fresh cold starts for each build and compare medians. First frame and readiness for input are separate measurements.
+
+On Alpha 6 the five most recent cold starts measured 1376, 1428, 1446, 1512 and 1948 ms. During regular use one sample reported 362 janky frames out of 13,494 and a 57 ms 99th percentile. Later in the same session there were 649 out of 21,326 with a 53 ms 99th percentile. Native heap PSS dropped from 355,540 to 271,824 KiB while activity count rose from one to two. These different workloads cannot establish a leak or attribute frame delays to glass.
+
+For T27 hold theme, refresh rate, power saver, content and thermal conditions constant. Take a baseline on Chats, scroll the same distance, open and close the same chat and Settings ten times, return to Chats and wait one minute. Sample before and after each loop. Use changes in janky and total frame counts within the same stats window. Compare the same process and activity count for memory. Repeat with glass off, then on again. Investigate persistent growth in matched idle samples with an allocation profiler on synthetic data before attributing a leak.
+
+For T29–31 the device stores account-scoped message references, timestamps and category names. Live previews require Telegram connectivity. Empty categories disappear when their last message moves. An unavailable preview may mean deleted, inaccessible or offline. Refresh before removing the reference. Removing a star leaves the original untouched.
+
 ## Phase 1C · OnePlus 12
 
 Use the private ARM64 beta. Update in place with the matching signer. Keep the signed-in app and all data. Mark these checks pending until run on the phone.

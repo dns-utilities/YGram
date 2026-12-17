@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.7 · Unreleased
+
+- Choose Glass and blur effects or apply the flat Classic Night Blue preset in Chat Settings.
+- Skip contact and download initialization for empty secondary account slots during startup.
+- Star eligible messages and find them beside Saved Messages in the Chats menu. Hold a row to organize it into a category. Stars are local to the signed-in account on this device and previews require connectivity.
+
 ## 0.1.0-alpha.6 · Unreleased
 
 - With two or more accounts, swipe up or down on Profile to switch accounts. The avatar fades in place. The new account opens the equivalent main section when available.

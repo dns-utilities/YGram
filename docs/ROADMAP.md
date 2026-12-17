@@ -11,7 +11,20 @@
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 6 on OnePlus 12
+## Active batch · Alpha 7
+
+Priority is startup and frame pacing, followed by Starred Messages. Alpha 6 remains the installed comparison build. Record partial feedback without accepting unrelated checks.
+
+| Test | Status | Acceptance |
+| --- | --- | --- |
+| T26 · Cold launch | Reported slow on Alpha 6. Alpha 7 change pending device validation. | Compare five cold launches under the same network, battery and thermal conditions. Verify first-launch Chats gestures, active account downloads and login to an unused slot. |
+| T27 · Frame pacing and memory | Alpha 6 jank reported and observed. Leak unconfirmed. | Compare the same navigation and scroll loops, idle recovery and frame times using [the measurement guide](TESTING.md#alpha-7-performance-and-stars). |
+| T28 · Flat appearance | Implemented, device pending | In Settings → Chat Settings turn Glass and blur effects off. Inspect tabs, chat header, composer, dialogs, photo viewer and menus. Toggle back, preserving power-saving choices. Apply Classic Night Blue and check restart, contrast, light/dark changes and accessibility. |
+| T29 · Star and open | Implemented, device pending | Long-press eligible text, photos and files. Star once, open Chats menu → Starred Messages and tap to return to the original. Check that nothing is forwarded. Remove a star, toggle the message shortcut and check Saved Messages independently. |
+| T30 · Categories | Implemented, device pending | Hold a starred row, move to a new or existing category, filter and return to All. Check Unicode, duplicate names, empty state, removing the last entry, restart and paging past 20 stars. |
+| T31 · Privacy and lifecycle | Implemented, device pending | Alternate accounts, edit/delete source messages and test revoked access, restricted content, offline refresh and rapid exit. Check unavailable rows can be removed. Verify logout cleanup on a disposable account. |
+
+## Alpha 6 on OnePlus 12
 
 Use this file as the living tracker. Update it with every implementation, build, installation and test report. Keep test IDs stable across builds and separate from the owner's feature numbers (#). Mark individual results Pending, Pass, Fail, Retest or Skipped. Record the build for each result. A fix moves a failure to Retest until the affected behavior passes on the device. Keep skipped cases open.
 
@@ -67,6 +80,8 @@ Report once using test IDs. State which tests passed, failed or were skipped. In
 | --- | --- | --- | --- | --- |
 | T01 | Alpha 3 | Main Chats swipe unresponsive on first launch. Cause unconfirmed. | Alpha 6 isolates the new gesture to Profile | Pending |
 | T03 | Earlier switcher | Avatars appeared as moving bubbles. | Alpha 6 uses a fixed avatar blend | Pending |
+| T26 | Alpha 6 | Splash stayed visible too long. Recent cold first frames ranged from 1.38 to 1.95 s. | Skip empty secondary slots during contact and download warmup | Pending |
+| T27 | Alpha 6 | Jank while navigating. Memory varied between samples, with no controlled retention test yet. | Flat appearance available for comparison | Pending |
 
 ## Upcoming batches
 
@@ -77,10 +92,15 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 - [ ] Record the OnePlus report above, reproduce failures and link each fix to a test ID and commit.
 - [ ] Repeat failed tests and T01–T04 after fixes. Complete pending engineering checks.
 
-### Activity and Bookmarks
+### Activity
 
 - [ ] Activity bell beside the three-dot menu for mentions, replies and reactions, scoped to the current account. Decide filters, storage and sync. Keep the bottom tabs unchanged.
-- [ ] Bookmarks area and Telegram-style message shortcut. Respect deletion and loss of access. Keep Saved Messages independent.
+
+### Material 3 Expressive · design milestone
+
+- [ ] Brainstorm an opt-in appearance alongside Telegram’s existing themes. Review XGram’s Telegram X approach and Telegram Android’s News screen, components and navigation constraints before selecting patterns.
+- [ ] Agree on typography, color, shapes, density and motion. Prototype Chats, chat, Settings and Starred Messages in both light and dark modes. Preserve gestures, RTL, accessibility and reduced motion.
+- [ ] Compare startup, frame timing, memory retention and contrast against stock and flat themes. Obtain design approval before implementation.
 
 ### Chat management
 

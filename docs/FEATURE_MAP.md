@@ -9,6 +9,9 @@
 | Phone visibility | SettingsActivity header and phone validation suggestion | Hide on pause and timeout. Check accessibility and username spacing. |
 | Direct call confirmation | VoIPHelper, AlertsCreator, permission callbacks in ChatActivity, ProfileActivity and CallLogActivity | One confirmation before a new outgoing call. Check permission denial and account changes. |
 | Chat behavior | ChatMessageCell.timeString, LocaleController, ChatActivity, MediaController | Check time widths, forum navigation, greeting sticker taps and mixed voice queues. |
+| Flat appearance | ThemeActivity, YGramOption, LiteMode, AlertDialog, ItemOptions and PhotoViewer | Prefer native static sources. Preserve stored power preferences, accessibility and media redactions. |
+| Account startup | ApplicationLoader | Warm contacts and downloads for the selected login and activated accounts. Keep authentication and push initialization intact. |
+| Starred Messages | ChatActivity, DialogsActivity, Stars, StarRef, StarredMessagesActivity, UserConfig | Account-local references, live paged Telegram previews, logout clearing, cancellation and independent Saved Messages. |
 | Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Keep the listener on Profile only. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
 | Profile IDs | ProfileActivity, ProfileIds | Use signed Bot API IDs. Keep Add Members clickable and test the fallback when it is unavailable. |
 | Draft and playback | ChatActivityEnterView, LaunchActivity, MediaController | Review and explicit send, paid and scheduled flows, background voice pause with music, casting and PiP exceptions. |

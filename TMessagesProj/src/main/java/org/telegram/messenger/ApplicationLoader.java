@@ -273,8 +273,13 @@ public class ApplicationLoader extends Application {
 
         MediaController.getInstance();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            ContactsController.getInstance(a).checkAppAccount();
-            DownloadController.getInstance(a);
+            // Keep account-manager cleanup for the login slot and every signed-in account.
+            // Empty slots can initialize their observers and receivers on demand after login.
+            if (org.telegram.messenger.ygram.YGramOption.warmAccount(a, UserConfig.selectedAccount,
+                    UserConfig.getInstance(a).isClientActivated())) {
+                ContactsController.getInstance(a).checkAppAccount();
+                DownloadController.getInstance(a);
+            }
         }
         BillingController.getInstance().startConnection();
         // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first

@@ -15,6 +15,14 @@ public class YGramOptionTest {
         assertEquals(-1000000000042L, ProfileIds.number(0, 42, true));
     }
 
+    @Test public void onlyInitializeActiveSlotsAndSelectedLoginAtStartup() {
+        assertTrue(YGramOption.warmAccount(0, 0, false));
+        assertTrue(YGramOption.warmAccount(3, 1, true));
+        assertFalse(YGramOption.warmAccount(2, 1, false));
+        YGramOption.setAvailable(false);
+        assertTrue(YGramOption.warmAccount(2, 1, false));
+    }
+
     @Test public void flatModeOnlyMasksVisualEffects() {
         assertEquals(7, YGramOption.visualFlags(7, 3));
         YGramOption.FLAT.set(true);

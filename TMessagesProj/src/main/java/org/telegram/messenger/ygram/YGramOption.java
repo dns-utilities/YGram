@@ -44,6 +44,10 @@ public enum YGramOption {
         return available && enabled;
     }
 
+    public static boolean warmAccount(int slot, int selected, boolean activated) {
+        return !available || activated || slot == selected;
+    }
+
     public static int visualFlags(int flags, int glassMask) {
         return FLAT.enabled() ? flags & ~glassMask : flags;
     }

@@ -25,7 +25,7 @@
 - [ ] T40 · Settings ⋮ → Restart YGram. Cancel and confirm. Repeat for Glass, Separate Profile and Left shortcut, including dragging past the middle choice, Back, interrupted gestures and accessibility adjustments.
 - [ ] Repeat T32, T33a and T29 on the same device. Compare frame pacing and retained memory with Alpha 9.2. Carry all remaining open and skipped checks forward.
 
-Code 6632b1278, tests 432571304. Offline ARM64 AfatDebug assembly passed in 6m 38s. Package, ABI, Alpha 9.2 signing continuity, both native libraries, DEX, resources, branding and all 11 changed inputs verified. Local APK SHA-256 `79c85ee48542c3fbefee8afa020455954a47f1794e775d7ffdaf47c4b703097c`. ADB showed no device on December 17. Installation is pending.
+Code 6632b1278, tests 432571304. Offline ARM64 AfatDebug assembly passed in 6m 38s. Package, ABI, Alpha 9.2 signing continuity, both native libraries, DEX, resources, branding and all 11 changed inputs verified. Local APK SHA-256 `79c85ee48542c3fbefee8afa020455954a47f1794e775d7ffdaf47c4b703097c`. Installed in place over Alpha 9.2 on the OnePlus 12 on December 17 at 23:30 IST. Android reported 0.1.0-alpha.10, the original install time was unchanged and the installed APK matched the verified SHA-256. First launch left to the owner for T32 and T39.
 
 All 85 JVM tests passed. UI checks passed for the two reader routes, account transition, restart prompts, 23 search destinations and four icon mappings. Physical acceptance pending.
 

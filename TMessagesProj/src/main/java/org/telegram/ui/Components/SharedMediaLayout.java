@@ -6853,7 +6853,10 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (hasRecommendations != scrollSlidingTextTabStrip.hasTab(TAB_RECOMMENDED_CHANNELS)) {
                 changed++;
             }
-            hasSavedDialogs = includeSavedDialogs() && !profileActivity.getMessagesController().getSavedMessagesController().unsupported && profileActivity.getMessagesController().getSavedMessagesController().hasDialogs();
+            // The dedicated bottom tab also needs a landing page for empty and My Notes-only accounts.
+            hasSavedDialogs = includeSavedDialogs() && (profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab
+                    || !profileActivity.getMessagesController().getSavedMessagesController().unsupported
+                    && profileActivity.getMessagesController().getSavedMessagesController().hasDialogs());
             if (hasSavedDialogs != scrollSlidingTextTabStrip.hasTab(TAB_SAVED_DIALOGS)) {
                 changed++;
             }

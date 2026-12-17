@@ -69,7 +69,8 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
         private void applyListInsets() {
             // Keep the page full-height. Only the last row needs clearance for the floating tabs.
-            tabs.setTranslationY(mSystemInsets.top + ActionBar.getCurrentActionBarHeight());
+            tabs.setTranslationY(org.telegram.ui.Components.SharedMediaLayout.getPagesTabsTop(
+                    mSystemInsets.top + ActionBar.getCurrentActionBarHeight()));
             BaseFragmentSimpleGlass.setListViewParams(listView, mSystemInsets.top + AndroidUtilities.dp(48), mSystemInsets.bottom,
                     ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
         }
@@ -90,6 +91,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private final ArrayList<Integer> requests = new ArrayList<>();
     private String filter;
     private int mediaTab;
+    private String query = "";
     protected org.telegram.ui.Components.ScrollSlidingTextTabStrip tabs;
 
     @Override public View createView(Context context) {
@@ -110,9 +112,25 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         int[] labels = {R.string.SavedDialogsTab, R.string.SharedMediaTab2, R.string.SharedFilesTab2, R.string.SharedLinksTab2};
         for (int i = 0; i < labels.length; i++) tabs.addTextTab(i, org.telegram.messenger.LocaleController.getString(labels[i]));
         tabs.finishAddingTabs();
-        tabs.setOpen(false);
-        ((FrameLayout) root).addView(tabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44,
-                android.view.Gravity.TOP, 12, 0, 12, 0));
+        tabs.setOpen(true);
+        tabs.setPadding(0, AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7));
+        tabs.setClipToPadding(false);
+        if (simpleActionBar != null) {
+            org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable glass = getBaseSimpleGlass().factory.create(tabs,
+                    org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.simpleActionBar(getResourceProvider()));
+            glass.setRadius(AndroidUtilities.dp(18));
+            glass.setPadding(AndroidUtilities.dp(6.666f));
+            tabs.setBlurredBackground(glass);
+            org.telegram.ui.ActionBar.ActionBarMenuItem search = simpleActionBar.createMenu()
+                    .addItem(-14, R.drawable.outline_header_search).setIsSearchField(true);
+            search.setSearchFieldHint(label(R.string.YGramStarPageSearch));
+            search.setActionBarMenuItemSearchListener(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                @Override public void onTextChanged(android.widget.EditText text) { searchPage(text.getText().toString()); }
+                @Override public void onSearchCollapse() { searchPage(""); }
+            });
+        }
+        ((FrameLayout) root).addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50,
+                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL));
         if (simpleActionBar == null) listView.setPadding(0, AndroidUtilities.dp(48), 0, 0);
         View menu = simpleActionBar != null ? simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other)
                 : actionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
@@ -121,7 +139,20 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
         return root;
     }
 
+    private void searchPage(String value) {
+        query = value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (listView != null) listView.adapter.update(false);
+    }
+
     private boolean matchesTab(MessageObject message) {
+        if (!query.isEmpty()) {
+            if (message == null) return false;
+            long id = message.getDialogId();
+            TLObject peer = id > 0 ? getMessagesController().getUser(id) : getMessagesController().getChat(-id);
+            String title = peer == null ? "" : org.telegram.messenger.DialogObject.getDialogTitle(peer);
+            String text = title + " " + message.messageOwner.message;
+            if (!text.toLowerCase(java.util.Locale.ROOT).contains(query)) return false;
+        }
         if (mediaTab == 0) return true;
         if (message == null) return false;
         if (mediaTab == 1) return message.isPhoto() || message.isVideo();

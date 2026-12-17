@@ -43,15 +43,13 @@ if ($tabs.Contains('shortcutBarFactor') -or $tabs.Contains('getPageBottomInset('
 }
 # Both scrolling pages supply their own backdrop. Only the lists reserve clearance.
 $saved = Get-Content -Raw "$ui/ygram/SavedMessagesTab.java"
+$media = Get-Content -Raw "$ui/Components/MediaActivity.java"
 if ($factory.Contains('new ChatActivity(') -or $saved.Contains('ChatActivityEnterView') -or
     !$saved.Contains('getBaseSimpleGlass().getGlassSource()') -or
     !$saved.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
-    !$saved.Contains('BaseFragmentSimpleGlass.setListViewParams(listView,') -or
-    !$saved.Contains('DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS') -or
-    !$saved.Contains('compose.setOnClickListener(v -> openChat(0))') -or
-    !$saved.Contains('args.putLong("user_id", owner)') -or !$saved.Contains('presentFragment(new ChatActivity(args))') -or
-    !$saved.Contains('owner == getUserConfig().getClientUserId()') -or
-    !$saved.Contains('removeObserver(this, event)')) {
+    !$media.Contains('SavedMessagesTab ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS)') -or
+    !$saved.Contains('extends MediaActivity') -or !$saved.Contains('SharedMediaLayout.TAB_SAVED_DIALOGS') -or
+    !$saved.Contains('getClientUserId()') -or !$saved.Contains('sharedMediaPreloader.removeDelegate(this)')) {
     throw 'Check the embedded Saved reader, self-chat route, privacy and footer clearance.'
 }
 $menu = Get-Content -Raw "$ui/SettingsActivity.java"
@@ -74,8 +72,24 @@ $export = Get-Content -Raw "$ui/ygram/ChatExport.java"
 $manifest = Get-Content -Raw "$root/AndroidManifest.xml"
 $chat = Get-Content -Raw "$ui/ChatActivity.java"
 $users = Get-Content -Raw "$ui/ChatUsersActivity.java"
-if (!$saved.Contains('setSavedDialog(chats.get(index).dialogId)') -or
-    !$stars.Contains('seen.add(ref.dialog)') -or !$stars.Contains('CategoryStrip') -or
+$preview = Get-Content -Raw "$ui/ContentPreviewViewer.java"
+$keyboard = Get-Content -Raw "$ui/Components/EmojiView.java"
+$composer = Get-Content -Raw "$ui/Components/ChatActivityEnterView.java"
+$gif = Get-Content -Raw "$ui/ygram/GifSticker.java"
+$pack = Get-Content -Raw "$ui/ygram/wa/PackExport.java"
+$photos = Get-Content -Raw "$ui/PhotoViewer.java"
+$sender = Get-Content -Raw "$root/java/org/telegram/messenger/SendMessagesHelper.java"
+if (!$preview.Contains('delegate.sendGifSticker(source)') -or !$keyboard.Contains('delegate.sendGifSticker(gif)') -or
+    !$composer.Contains('GifSticker.start(parentFragment') -or $chat.Contains('YGRAM_GIF') -or
+    $gif -match 'createStickerSet|addStickerToSet' -or $pack.Contains('YGramWAParts') -or
+    !$pack.Contains('startActivityForResult') -or !$pack.Contains('open(pending.get(position))') -or
+    !$photos.Contains('PhotoTimer.pick(') -or !$sender.Contains('PhotoTimer.sent(currentAccount, newMsgObj)') -or
+    !$chat.Contains('lazilyAddSubItem(YGRAM_EXPORT') -or $chat.Contains('setSubItemShown(YGRAM_EXPORT') -or
+    !$chat.Contains('ChatExport.allowed(ChatActivity.this)') -or !$users.Contains('toggleRemoved(position)')) {
+    throw 'Check the keyboard GIF, sequential sticker transfer, timer, export and inline moderation paths.'
+}
+if ($saved.Contains('CategoryStrip') -or $stars.Contains('CategoryStrip') -or
+    !$stars.Contains('ScrollSlidingTextTabStrip') -or !$stars.Contains('args.putInt("message_id", ref.message)') -or
     !$tabs.Contains('getMessagesController().newsFeedAllowed()') -or
     !$chat.Contains('YGramOption.SAVED_SWIPE.enabled()') -or
     !$chat.Contains('message.canDeleteMessage(false, currentChat)') -or

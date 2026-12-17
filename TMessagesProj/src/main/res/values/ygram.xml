@@ -120,7 +120,6 @@
     <string name="YGramWAPublisher">Publisher</string>
     <string name="YGramWAError">Could not prepare this pack. Check the connection and sticker format.</string>
     <string name="YGramWALimit">WhatsApp requires 3–30 stickers per pack. Larger sets are split into parts, up to 300 stickers.</string>
-    <string name="YGramWAParts">Choose a pack to add</string>
     <string name="YGramWABusy">A sticker export is already running.</string>
     <string name="YGramUnban">Unban</string>
     <string name="YGramUnbanInfo">Remove the ban for %1$d selected accounts? This lets them join again. No invitations will be sent.</string>
@@ -135,10 +134,7 @@
     <string name="YGramCutDone">Saved to Pictures/YGram</string>
     <string name="YGramGifSticker">Send as sticker</string>
     <string name="YGramGifConfirm">Convert up to the first 3 seconds of this GIF and send it as a video sticker?</string>
-    <string name="YGramGifPack">My GIF stickers</string>
-    <string name="YGramGifSend">Sticker added. Send it to this chat?</string>
-    <string name="YGramGifError">Could not create this sticker. Check the download, pack limit and connection.</string>
-    <string name="YGramGifDownload">Download the GIF first.</string>
+    <string name="YGramGifError">Could not create this sticker. Check the download and connection.</string>
     <string name="YGramDeleteTimer">Delete after…</string>
     <string name="YGramTimerInfo">Start the timer now? YGram will request deletion for everyone after %1$d seconds. It may run late or fail if the app is closed, offline or loses permission. People can keep copies. This is not view-once media.</string>
     <string name="YGramTimerStart">Start timer</string>
@@ -148,4 +144,5 @@
     <string name="YGramExportBlocked">Export is unavailable for protected chats. For other private chats, enable Private chat tools in Chat Settings.</string>
     <string name="YGramTimerBefore">After sending, YGram will request deletion for everyone after %1$d seconds. This may run late or fail when offline, closed or missing permission. People can keep copies. This is not view-once media. Send as a regular photo.</string>
     <string name="YGramStarPageEmpty">No matching starred messages on this page.</string>
+    <string name="YGramStarPageSearch">Search this page</string>
 </resources>

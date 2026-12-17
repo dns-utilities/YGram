@@ -27,6 +27,7 @@ public final class PackExport {
     private final long owner;
     private final TLRPC.TL_messages_stickerSet set;
     private String target;
+    private final StickerParts sequence;
     private volatile boolean cancelled;
     private AlertDialog progress;
 
@@ -35,12 +36,13 @@ public final class PackExport {
         account = slot;
         owner = UserConfig.getInstance(slot).getClientUserId();
         this.set = set;
+        sequence = new StickerParts(set.documents.size());
         this.target = target;
     }
 
     public static void choose(Activity a, int slot, TLRPC.TL_messages_stickerSet set) {
         if (a == null || a.isFinishing()) return;
-        if (set.documents.size() < 3 || set.documents.size() > 300) {
+        if (!StickerParts.supported(set.documents.size())) {
             Toast.makeText(a, R.string.YGramWALimit, Toast.LENGTH_LONG).show();
             return;
         }
@@ -61,13 +63,18 @@ public final class PackExport {
     }
 
     private EditTextBoldCursor field(LinearLayout box, int hint, String text) {
+        android.widget.TextView label = new android.widget.TextView(activity);
+        label.setText(activity.getString(hint));
+        label.setTextSize(14);
+        label.setTextColor(Theme.getColor(Theme.key_dialogTextGray));
+        label.setPadding(0, AndroidUtilities.dp(8), 0, 0);
+        box.addView(label, -1, -2);
         EditTextBoldCursor input = new EditTextBoldCursor(activity);
+        input.setId(android.view.View.generateViewId());
+        label.setLabelFor(input.getId());
         input.setSingleLine(true);
         input.setTextSize(17);
         input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-        input.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray));
-        input.setHintText(activity.getString(hint));
-        input.setContentDescription(activity.getString(hint));
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(110)});
         input.setText(text);
         box.addView(input, -1, AndroidUtilities.dp(50));
@@ -94,12 +101,12 @@ public final class PackExport {
         EditTextBoldCursor name = field(box, R.string.YGramWAPack, set.set.title);
         EditTextBoldCursor publisher = field(box, R.string.YGramWAPublisher, "YGram");
         AlertDialog form = new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA)).setView(box)
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(LocaleController.getString(R.string.Next), null).show();
-        form.getButton(-1).setOnClickListener(v -> {
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), (dialog, which) -> dialog.dismiss())
+                .setPositiveButton(LocaleController.getString(R.string.Next), (prompt, which) -> {
+                    if (!active()) { prompt.dismiss(); return; }
                     String n = name.getText().toString().trim(), p = publisher.getText().toString().trim();
                     if (n.isEmpty() || p.isEmpty()) { (n.isEmpty() ? name : publisher).requestFocus(); return; }
-                    form.dismiss();
+                    prompt.dismiss();
                     if (!busy.compareAndSet(false, true)) {
                         Toast.makeText(activity, R.string.YGramWABusy, Toast.LENGTH_SHORT).show();
                         return;
@@ -110,7 +117,9 @@ public final class PackExport {
                     progress.setOnCancelListener(dialog -> cancelled = true);
                     progress.show();
                     new Thread(() -> run(n, p), "YGram sticker export").start();
-                });
+                }).create();
+        form.setDismissDialogByButtons(false);
+        form.show();
     }
 
     private boolean active() {
@@ -144,9 +153,9 @@ public final class PackExport {
             staging = newStagingDir(activity, id);
             ArrayList<Pack> packs = new ArrayList<>();
             ArrayList<File> dirs = new ArrayList<>();
-            int total = set.documents.size(), parts = (total + 29) / 30;
+            int parts = sequence.count;
             for (int i = 0; i < parts; i++) {
-                int from = i * total / parts, to = (i+1) * total / parts;
+                int from = sequence.start(i), to = sequence.start(i + 1);
                 boolean animated = false;
                 for (int j = from; j < to; j++) animated |= animated(set.documents.get(j));
                 String key = animated ? animatedIdentifier(id, i) : identifier(id, i);
@@ -241,7 +250,7 @@ public final class PackExport {
     private void finish(List<Pack> packs) {
         if (!activity.isDestroyed()) progress.dismiss();
         if (!active()) return;
-        if (packs == null || packs.isEmpty()) Toast.makeText(activity,R.string.YGramWAError,Toast.LENGTH_LONG).show();
+        if (packs == null || packs.size() != sequence.count) Toast.makeText(activity,R.string.YGramWAError,Toast.LENGTH_LONG).show();
         else {
             pending = packs;
             open(packs.get(0));
@@ -249,32 +258,33 @@ public final class PackExport {
     }
 
     private List<Pack> pending;
-    private int position;
     public static final int REQUEST = 18731;
 
     public void returned(int result) {
-        if (!active() || pending == null) return;
+        if (!active() || pending == null || sequence.current() >= pending.size()) return;
         if (result == Activity.RESULT_OK) {
-            next();
+            next(true);
             return;
         }
         // Some clients return CANCELLED for a pack that was previously installed.
-        Pack pack = pending.get(position);
+        Pack pack = pending.get(sequence.current());
         new Thread(() -> {
             android.net.Uri uri = new android.net.Uri.Builder().scheme("content")
                     .authority(target + ".provider.sticker_whitelist_check").appendPath("is_whitelisted")
                     .appendQueryParameter("authority", authority(activity))
                     .appendQueryParameter("identifier", pack.identifier).build();
             try (android.database.Cursor cursor = activity.getContentResolver().query(uri,null,null,null,null)) {
-                if (cursor != null && cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow("result")) == 1) {
-                    AndroidUtilities.runOnUIThread(this::next);
-                }
-            } catch (RuntimeException ignored) { /* unknown means stop on cancellation */ }
+                boolean installed = cursor != null && cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow("result")) == 1;
+                AndroidUtilities.runOnUIThread(() -> next(installed));
+            } catch (RuntimeException ignored) {
+                AndroidUtilities.runOnUIThread(() -> next(false));
+            }
         }, "YGram sticker status").start();
     }
 
-    private void next() {
-        if (!active() || ++position >= pending.size()) return;
+    private void next(boolean accepted) {
+        if (!active() || !sequence.advance(accepted)) return;
+        int position = sequence.current();
         AndroidUtilities.runOnUIThread(() -> open(pending.get(position)),350);
     }
 

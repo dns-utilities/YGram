@@ -18465,6 +18465,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             parentChatActivity.getFragmentView().invalidate();
         }
         parentChatActivity = null;
+        if (captionEdit != null) captionEdit.photoTimerClick = null;
+        if (topCaptionEdit != null) topCaptionEdit.photoTimerClick = null;
         removeObservers();
 
         isActionBarVisible = false;

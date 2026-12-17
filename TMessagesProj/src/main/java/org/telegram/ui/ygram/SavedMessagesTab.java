@@ -20,6 +20,13 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
     }
 
     public SavedMessagesTab() { super(arguments(), null); }
+
+    @Override public boolean onFragmentCreate() {
+        long owner = getUserConfig().getClientUserId();
+        if (owner == 0 || owner != getArguments().getLong("dialog_id")) return false;
+        getMessagesController().getSavedMessagesController().preloadDialogs(false);
+        return super.onFragmentCreate();
+    }
     @Override public boolean drawEdgeNavigationBar() { return false; }
     @Override public GlassSourceRenderNode getGlassSource() { return getBaseSimpleGlass().getGlassSource(); }
     @Override public GlassSourceRenderNode getFrostedGlassSource() { return getBaseSimpleGlass().getFrostedGlassSource(); }

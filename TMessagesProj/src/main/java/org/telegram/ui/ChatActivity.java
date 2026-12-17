@@ -4519,6 +4519,9 @@ public class ChatActivity extends BaseFragment implements
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
             }
+            if (chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
+                headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
+            }
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
@@ -4586,9 +4589,6 @@ public class ChatActivity extends BaseFragment implements
                 feeItemText = headerItem.lazilyAddText("", 13);
                 feeItemGap.setVisibility(View.GONE);
                 feeItemText.setVisibility(View.GONE);
-            }
-            if (chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
-                headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);

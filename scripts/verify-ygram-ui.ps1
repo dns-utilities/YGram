@@ -77,6 +77,25 @@ $keyboard = Get-Content -Raw "$ui/Components/EmojiView.java"
 $composer = Get-Content -Raw "$ui/Components/ChatActivityEnterView.java"
 $gif = Get-Content -Raw "$ui/ygram/GifSticker.java"
 $pack = Get-Content -Raw "$ui/ygram/wa/PackExport.java"
+$picker = Get-Content -Raw "$ui/ygram/StickerPackPicker.java"
+$cell = Get-Content -Raw "$ui/Cells/ChatMessageCell.java"
+$folders = Get-Content -Raw "$ui/Components/FilterTabsView.java"
+if (!$gif.Contains('NotificationCenter.fileLoaded') -or $gif.Contains('Thread.sleep') -or
+    $gif.Contains('setPositiveButton') -or !$gif.Contains('ALERT_TYPE_SPINNER') -or
+    !$chat.Contains('canAddSticker(selectedObject)') -or !$cell.Contains('delegate.canOpenLooseSticker(currentMessageObject)') -or
+    !$picker.Contains('TL_messages_getMyStickers') -or !$picker.Contains('Emoji.parseEmojis(value, count)') -or
+    !$picker.Contains('TL_stickers_addStickerToSet') -or $picker.Contains('createStickerSet') -or
+    !$picker.Contains('UserConfig.selectedAccount == account')) {
+    throw 'Check one-tap GIF conversion, tap routing and explicit owner-only sticker pack editing.'
+}
+if (!$saved.Contains('this::onInsetsInternal') -or !$saved.Contains('simpleActionBar.setBackButtonDrawable(null)') -or
+    !$saved.Contains('FragmentFloatingButton.createDefaultLayoutParams()') -or !$saved.Contains('presentFragment(new ChatActivity(args))') -or
+    !$stars.Contains('categoryMenu.addSubItem') -or $stars.Contains('choose(null)') -or
+    !$folders.Contains('canvas.clipPath(tagClip)') -or !$folders.Contains('if (useFolderTags()) return;') -or
+    !$export.Contains('option(list, R.string.YGramAdvanced, false') -or
+    !$export.Contains('useFilters ? senders.getText()') -or !$export.Contains('useFilters ? contains.getText()')) {
+    throw 'Check the embedded header, floating button, anchored category menu, folder bounds and optional filters.'
+}
 $photos = Get-Content -Raw "$ui/PhotoViewer.java"
 $sender = Get-Content -Raw "$root/java/org/telegram/messenger/SendMessagesHelper.java"
 if (!$preview.Contains('delegate.sendGifSticker(source)') -or !$keyboard.Contains('delegate.sendGifSticker(gif)') -or

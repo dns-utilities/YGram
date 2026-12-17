@@ -3717,7 +3717,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 public void draw(@NonNull Canvas canvas) {
                                     bound.set(getBounds());
                                     float insetY = (bound.height() - dp(28)) / 2f;
-                                    bound.inset(0, insetY);
+                                    bound.inset(org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled() ? dp(2) : 0, insetY);
                                     canvas.drawRoundRect(bound, dp(14), dp(14), paint);
                                 }
 

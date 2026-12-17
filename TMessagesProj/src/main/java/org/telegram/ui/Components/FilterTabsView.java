@@ -183,13 +183,13 @@ public class FilterTabsView extends FrameLayout {
     private static final float TAB_COUNTER_HEIGHT = 17.333f;
 
     public void refreshTagStyle() {
+        listView.setTranslateSelector(useFolderTags());
         if (blurredBackgroundDrawable != null) setBackground(useFolderTags() ? null : blurredBackgroundDrawable);
         for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
         invalidate();
     }
 
     protected boolean useFolderTags() { return false; }
-    private boolean draggingFolder;
     private final Paint tagBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public class TabView extends View {
@@ -312,11 +312,17 @@ public class FilterTabsView extends FrameLayout {
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
             if (useFolderTags()) {
-                // Dragged cells translate independently of the RecyclerView. Keep the highlight inside the cell.
-                boolean selected = (isEditing || editingStartAnimationProgress != 0 || draggingFolder)
-                        && currentTab != null && currentTab.id == selectedTabId;
-                tagBackground.setColor(Theme.getColor(selected ? activeTextColorKey : unactiveTextColorKey, resourcesProvider));
-                tagBackground.setAlpha(selected ? 65 : 28);
+                // The tag owns its highlight so both share the same drag and reorder transform.
+                int id = currentTab.id;
+                float progress = id == selectedTabId ? 1f : 0f;
+                if (animatingIndicator || manualScrollingToId != -1) {
+                    int to = manualScrollingToId != -1 ? manualScrollingToId : selectedTabId;
+                    int from = manualScrollingToId != -1 ? selectedTabId : previousId;
+                    progress = id == to ? animatingIndicatorProgress : id == from ? 1f - animatingIndicatorProgress : 0f;
+                }
+                tagBackground.setColor(ColorUtils.blendARGB(Theme.getColor(unactiveTextColorKey, resourcesProvider),
+                        Theme.getColor(activeTextColorKey, resourcesProvider), progress));
+                tagBackground.setAlpha((int) (28 + 37 * progress));
                 float y = getHeight() / 2f;
                 canvas.drawRoundRect(dp(2), y - dp(14), getWidth() - dp(2), y + dp(14), dp(14), dp(14), tagBackground);
             }
@@ -952,6 +958,19 @@ public class FilterTabsView extends FrameLayout {
 
         setHorizontalScrollBarEnabled(false);
         listView = new RecyclerListView(context) {
+            private final Path tagClip = new Path();
+            {
+                setSelectorTransformer(canvas -> {
+                    if (!useFolderTags() || selectorView == null) return;
+                    float y = selectorView.getY() + selectorView.getHeight() / 2f;
+                    tagClip.rewind();
+                    tagClip.addRoundRect(selectorView.getX() + dp(2), y - dp(14),
+                            selectorView.getX() + selectorView.getWidth() - dp(2), y + dp(14),
+                            dp(14), dp(14), Path.Direction.CW);
+                    canvas.clipPath(tagClip);
+                });
+            }
+
             @Override
             public void setAlpha(float alpha) {
                 super.setAlpha(alpha);
@@ -1087,6 +1106,7 @@ public class FilterTabsView extends FrameLayout {
         };
         itemAnimator.setDelayAnimations(false);
         listView.setItemAnimator(itemAnimator);
+        listView.setTranslateSelector(useFolderTags());
         listView.setSelectorType(9);
         listView.setSelectorRadius(6);
         ThemeBind.listSelectorColor(listView, selectorColorKey, resourcesProvider);
@@ -1606,7 +1626,7 @@ public class FilterTabsView extends FrameLayout {
     }
 
     private void drawSelector(Canvas canvas) {
-        if (useFolderTags() && (isEditing || editingStartAnimationProgress != 0 || draggingFolder)) return;
+        if (useFolderTags()) return;
         final int height = getMeasuredHeight();
         selectorDrawable.setAlpha((int) (255 * listView.getAlpha()));
         float indicatorX = 0;
@@ -1668,10 +1688,9 @@ public class FilterTabsView extends FrameLayout {
             final float add = additionalTabWidth / 2f;
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
-            float inset = useFolderTags() ? dp(2.5f) : 0;
-            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add + inset), y,
-                    (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add - inset), y + dp(28));
-            selectorDrawable.setAlpha(useFolderTags() ? 54 : 31);
+            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y,
+                    (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
+            selectorDrawable.setAlpha(31);
             selectorDrawable.draw(canvas);
             canvas.restore();
         }
@@ -2132,12 +2151,7 @@ public class FilterTabsView extends FrameLayout {
             if (actionState != ItemTouchHelper.ACTION_STATE_IDLE) {
                 listView.cancelClickRunnables(false);
                 viewHolder.itemView.setPressed(true);
-                if (useFolderTags()) {
-                    draggingFolder = true;
-                    refreshTagStyle();
-                } else {
-                    ThemeBind.backgroundColor(viewHolder.itemView, backgroundColorKey, resourcesProvider);
-                }
+                if (!useFolderTags()) ThemeBind.backgroundColor(viewHolder.itemView, backgroundColorKey, resourcesProvider);
             } else {
                 AndroidUtilities.cancelRunOnUIThread(resetDefaultPosition);
                 AndroidUtilities.runOnUIThread(resetDefaultPosition, 320);
@@ -2158,10 +2172,6 @@ public class FilterTabsView extends FrameLayout {
             super.clearView(recyclerView, viewHolder);
             viewHolder.itemView.setPressed(false);
             viewHolder.itemView.setBackground(null);
-            if (draggingFolder) {
-                draggingFolder = false;
-                refreshTagStyle();
-            }
             viewHolder.itemView.setTag(R.id.dragging, null);
         }
     }

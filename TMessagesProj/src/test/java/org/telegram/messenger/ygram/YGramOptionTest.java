@@ -9,6 +9,18 @@ import java.util.HashSet;
 import static org.junit.Assert.*;
 
 public class YGramOptionTest {
+    @Test public void forwardingDefaultsCanBeOverriddenSeparately() {
+        assertTrue(YGramOption.QUICK_FORWARD.enabled());
+        assertTrue(YGramOption.HIDE_FORWARD_NAME.enabled());
+        YGramOption.QUICK_FORWARD.set(false);
+        assertFalse(YGramOption.QUICK_FORWARD.enabled());
+        assertTrue(YGramOption.HIDE_FORWARD_NAME.enabled());
+        YGramOption.HIDE_FORWARD_NAME.set(false);
+        YGramOption.QUICK_FORWARD.set(true);
+        assertTrue(YGramOption.QUICK_FORWARD.enabled());
+        assertFalse(YGramOption.HIDE_FORWARD_NAME.enabled());
+    }
+
     @Test public void profileNumbersKeepDialogTypesDistinct() {
         assertEquals(9200000000L, ProfileIds.number(9200000000L, 0, false));
         assertEquals(-42L, ProfileIds.number(0, 42, false));

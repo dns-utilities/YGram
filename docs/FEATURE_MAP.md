@@ -1,7 +1,13 @@
 # YGram changes to review during sync
 
+Alpha 11 references the [XGram Activity implementation](https://github.com/fahadalijaved/XGram/tree/bfa5941195fb956d616e69ae20e9d8e51c9df7a9/app/src/main/java/com/fahadali/xgram/activity) and [bot picker](https://github.com/fahadalijaved/XGram/blob/bfa5941195fb956d616e69ae20e9d8e51c9df7a9/app/src/main/java/com/fahadali/xgram/chats/XgramAddBotController.java). YGram uses Telegram Android's storage queue, native message cells, rights objects and existing Telegram requests. Activity has no separate retention period or server backfill.
+
 | Change | Integration points | Check |
 | --- | --- | --- |
+| Activity | DialogsActivity, MainTabsActivity, glass/GlassTabView, ThemeActivity, ProfileActivity, ui/ygram/ActivityFeed and MediaListFragment | Coordinate the bell with the collapsed search button. Check the native messages_v2 storage schema and message headers on each rebase. No secondary message store. |
+| Starred and Saved | SharedMediaLayout, StarredMessagesActivity, MediaListFragment, SavedMessagesTab, StarRef | Share the pill factory, geometry and DialogCell binding. Filter before grouping. Keep ownership and protected-message checks when resolving originals. |
+| Multi-chat bot review | ProfileActivity, ui/ygram/BotDestinations, MessagesController | Compare grantable rights with ChatRightsEditActivity. Restrict to eligible groups and channels. Existing channel admins and banned participants are skipped. Recheck each grant after confirmation. |
+| Quick forwarding | ChatActivity.openForward and showFieldPanel, ShareAlert, ChatOptionsSheet, YGramOption, ProfileActivity | Keep normal forwarding protections, migrated dialog order and the single-message menu. Check selected sender visibility when reopening forward options. |
 | Beta identity and signing | TMessagesProj_App/build.gradle, src/ygram manifest, main/debug resource overlays | Inspect merged label, providers, signing and both app IDs |
 | Launcher and status icons | src/ygram manifest, main/res/drawable*, values-anydpi-v23, LauncherIconController | Match the six alias backgrounds to their settings previews. Verify notification silhouette, legacy, adaptive and themed launchers. Preserve premium gating. |
 | Client name and artwork | LocaleController.getStringV2, IntroActivity, ygram_branding, app resource overlays | Keep the local app name, intro, chat header, splash and version footer when a language pack is active. Retain service names, license notices and protocol identifiers. |

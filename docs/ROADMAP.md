@@ -16,11 +16,33 @@
 | 1G · 0.1.0-alpha.10.1 | Media tools, filtered export, chat categories, folder tags and bulk unban |
 | 1G · 0.1.0-alpha.10.2 | Native Saved screen, Starred tabs and T41–T48 fixes |
 | 1G · 0.1.0-alpha.10.3 | GIF conversion and owned sticker packs, folder feedback, export controls and Saved header corrections |
+| 1H · 0.1.0-alpha.11 | Local Activity, bot destination review, quick forwarding and Starred category fixes |
 | 2 · 0.2.0-beta | Optional customization and everyday quality-of-life changes |
 | 3 | Original workflows for power users, utility bots and productivity |
 | 4 · 1.0.0 | Owner-approved public stable release after release and regression gates |
 
-## Active batch · Alpha 10.3
+## Active batch · Alpha 11
+
+Code revisions adb36de4d and b7b90f573 on feat/alpha11-activity-tools. [OnePlus checklist](TESTING.md#alpha-11-regression-checks).
+
+| ID | Owner report on 10.3 | Alpha 11 follow-up |
+| --- | --- | --- |
+| T42, T47 | Deferred | [ ] Revisit cutout wording, placement and slider. Test Removed Users in a disposable group. |
+| T44 | Sent sticker tap entered message selection | [ ] Check single tap, owned packs, emoji choice, cancellation and long press. |
+| T45, T46 | Accepted | Folder tag dragging and export filters passed. Keep further export changes for a separate request. |
+| T48a | Saved passed except icon | [ ] Check pencil and composer placement. |
+| T48b–c | Starred styling, category filters and checkmarks failed | [ ] Compare native strip and dialog cells. Confirm filtering precedes grouping, radio choice, pins, media pages and navigation. |
+| T49 | New | [ ] Activity bell, search handoff, optional left shortcut and account-local feed. |
+| T50 | New | [ ] One bot → multiple chats, explicit role review, cancellation and partial results. No live admin actions during engineering checks. |
+| T51 | New | [ ] Quick multi-forward, hide sender on first open, overrides, cancellation and restricted messages. |
+
+December 18, 2026 · 94 JVM tests passed via scripts/test-jvm.ps1. scripts/verify-ygram-ui.ps1 checked 28 search destinations, four launcher mappings and the new routes. scripts/test-activity-cache.ps1 passed with synthetic messages in memory.
+
+The first build at adb36de4d predated four source fixes and failed the delivery source comparison. Rebuilt offline at b7b90f573 with JDK 17, arm64-v8a and :TMessagesProj_App:assembleAfatDebug in 8m 24s. Verified 18 source inputs, package, ABI, DEX, resources, branding, manifest components, native library hashes and signer continuity with Alpha 10.3. Local YGram-Beta-0.1.0-alpha.11-arm64.apk SHA-256 `5af82e6e843bad096404b3ff14d50c31aaf6f9fc834b3b215dc045f32340a9af`.
+
+[ ] Install in place and test on OnePlus 12. ADB had no attached device at 03:21 IST. Last verified install is Alpha 10.3. No live bot grants or message sends. Repeat T02–T04, memory and frame checks on the phone. T01 startup optimization, T17 Stories and other pending device gates remain open.
+
+## Alpha 10.3
 
 Alpha 10.2 owner results and [retest steps](TESTING.md#alpha-103-regression-checks). Code revisions 9bf4293ac and fbbc061f9 on fix/alpha10-native-tools.
 
@@ -266,7 +288,8 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 
 ### Activity
 
-- [ ] Activity bell beside the three-dot menu for mentions, replies and reactions, scoped to the current account. Decide filters, storage and sync. Keep the bottom tabs unchanged.
+- [x] Alpha 11 adds the bell and an optional third custom left shortcut. Browse 80 recent cached, non-timed messages per chat in batches of 32 chats. Reaction history depends on available recent reactors. Replies require a cached outgoing parent in the same chat. No persistent Activity index or server backfill.
+- [ ] Evaluate deeper history, grouped replies and hide/undo after T49. Review privacy, availability and storage cost with the owner before adding any persistent event store.
 
 ### Material 3 Expressive · design milestone
 
@@ -277,7 +300,8 @@ Proposed sequence based on the approved backlog. Keep these open until implement
 ### Chat management
 
 - [ ] Review XGram [Find and delete](https://github.com/fahadalijaved/XGram/blob/main/app/src/main/java/com/fahadali/xgram/chats/XgramFindDelete.java) for custom deletion with a preview, permission checks and confirmation.
-- [ ] Define sections and supported bot bulk operations before implementation. Preview targets and confirm destructive actions.
+- [ ] Define sections separately. Complete T50 before extending the bot workflow.
+- [ ] T52 plan only, multiple bots → one chat. Start in the target group's or channel's Add Members flow. Offer a searchable multi-select for bot accounts. Deduplicate by ID and exclude deleted, restricted or incompatible bots. Load current membership and exclude existing admins. Offer per-bot member/admin choices and review requested rights against the operator's current rights. Confirm one named destination and the complete list of bots and grants. Recheck each grant, send sequentially, stop on cancellation, lost permission or Telegram errors and report each outcome. Do not retry or demote existing members automatically. Test with disposable groups and channels, mixed permissions, duplicate selection, account switches and partial completion.
 
 ### Premium and translation
 

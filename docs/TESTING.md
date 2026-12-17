@@ -1,5 +1,21 @@
 # Test and verification gates
 
+## Alpha 11 regression checks
+
+Run scripts/test-jvm.ps1, scripts/verify-ygram-ui.ps1 and scripts/test-activity-cache.ps1 (SQLite CLI on PATH). The last script exercises only synthetic data in memory. Keep notifications, account identifiers, chat content and bot tokens out of reports.
+
+| ID | OnePlus 12 check | Pass criteria |
+| --- | --- | --- |
+| T44 | From the GIF keyboard, long-press and send as sticker in a test chat. Tap the sent sticker once. | Single-message menu opens. Add to Sticker Pack shows owned packs and editable emoji. Cancel before adding. Long-press selection and normal pack stickers still work. |
+| T48a | Choose Saved in Left shortcut. Scroll, rotate and press the pencil. | No root Back button. One pencil above the bottom bar opens writable Saved. Back restores the reader. |
+| T48b | Star two messages from one chat and one from another. Move the first two to different categories. Switch categories, reopen the menu and change the same star twice. | Current radio choice and filter check agree. A category with an older star still shows it. All shows one row per chat. View as messages shows both stars. Verify Uncategorized, pin, unstar, empty state, search and original-message jumps. |
+| T48c | Compare Saved and Starred with Glass on and off. Test large text, rotation, search and menu dismissal. | No header overlap, abrupt flash, clipped strip or bottom bar glitch. Media, Files and Links show matches on the current page. Use Older stars for the next page. |
+| T49 | Open Activity from Chats. Scroll until Search replaces the bell, enter search and start message selection. Then choose Activity in Left shortcut and test taps and swipes after restart. | Only the visible action is tappable. No bell in picker or archive. Back returns to Chats. Switching among News, Saved, Starred and Activity preserves the configured destination. |
+| T49b | Use existing cached examples of a mention, a reply to your message and a reaction to your message. Filter by type, unread, then long-press a result to isolate a chat. Tap the chat filter to clear. | Correct original on tap. No automatic reads just from opening Activity. Test offline, refresh, include more chats, empty state, deleted messages and account switch. No cross-account rows. Compare scrolling and retained memory after repeated visits. |
+| T50 | Open a test bot profile → Add to Group or Channel → Choose multiple chats. Select disposable groups and channels, search, toggle roles, review and cancel. | Review names the bot, chats and grantable rights. Member mode excludes channels. No changes on cancel. The one-chat option still works. Only in authorized disposable chats, confirm, test Stop, existing admin, revoked permission and partial completion. Manually remove test grants afterwards. |
+| T51 | Select several ordinary messages in a chat and channel. Tap Forward, dismiss, reopen and hold Send to view sender options. | Quick sheet opens. Dismissal preserves selection. Hide sender is initially selected and can be changed. Check order and attribution in a private test destination. Protected content stays restricted. Disable both switches via Message menu and verify classic behavior. |
+| T02–T04 | Cold launch, swipe Chats and switch accounts from Profile. | No first-boot gesture regression. Verify timing and memory against the prior APK. |
+
 ## Alpha 10.3 regression checks
 
 Use a disposable test chat and an owned GIF. Adding to an existing sticker pack changes what others using that pack can see. Only use a test pack for that step.

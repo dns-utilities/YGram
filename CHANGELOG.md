@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.11 · Unreleased
+
+- Open Activity from the Chats bell or choose Activity as the left shortcut. Filter recent cached mentions, replies and reactions by type, unread status or chat.
+- Choose multiple destinations from a bot profile. Review chats and admin permissions, switch to a basic admin role or invite as a member of eligible groups. Telegram processes one chat at a time.
+- Forward multiple eligible messages with the quick share sheet. Hide sender is initially selected. Both defaults can be changed in Chat Settings → Message menu.
+- Tap a standalone GIF sticker to open the message menu and choose Add to Sticker Pack. The Saved Messages button now uses a pencil.
+- Starred uses the same tab styling as Saved. Filter categories before grouping by chat, move a star with the native choice dialog or switch to View as messages to see older stars in one chat.
+
 ## 0.1.0-alpha.10.3 · Unreleased
 
 - Send a GIF as a 🎥 sticker from the keyboard in one action. Tap a standalone sticker to choose one of your packs and edit the emoji before adding it.

@@ -16,7 +16,7 @@
 
 ## Active batch · Alpha 9
 
-Source ef79b7a0b and 9e35de386. Build verification pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
+**Built and verified.** Source ef79b7a0b and 9e35de386. Offline ARM64 debug assembly passed. The signer matches Alpha 8. Verified all 21 changed Android inputs, branding, ABI, packaged code and resources, unchanged native libraries and export components. APK SHA-256 `cac8cf88765590b0582641e95d40bd3a18776b43ac9d00499c27b3e5b458a6c8`. Alpha 8 is still installed on the OnePlus. Alpha 9 installation and device acceptance are pending. All 80 JVM tests passed. The UI check covers 23 settings destinations, launcher mappings and the shortcut pager. [Privacy review](PRIVACY_REVIEW.md).
 
 ### OnePlus test order for Alpha 9
 

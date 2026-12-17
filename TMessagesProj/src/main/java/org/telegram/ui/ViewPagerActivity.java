@@ -42,6 +42,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     abstract protected BaseFragment createBaseFragmentAt(int position);
 
+    protected int getPageBottomInset(int position) {
+        return 0;
+    }
+
 
     protected void onViewPagerScrollEnd() {
 
@@ -112,7 +116,9 @@ public abstract class ViewPagerActivity extends BaseFragment {
                     ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
                 }
 
-                container.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+                FrameLayout.LayoutParams pageParams = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT);
+                pageParams.bottomMargin = getPageBottomInset(position);
+                container.addView(fragmentView, pageParams);
                 if (fragment.getActionBar() != null && fragment.getActionBar().shouldAddToContainer()) {
                     AndroidUtilities.removeFromParent(fragment.getActionBar());
                     container.addView(fragment.getActionBar());

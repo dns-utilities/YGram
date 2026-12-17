@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 /** Swipe behavior inspired by Fahad Ali Javed's XGram. The tab retains its own click and long press. */
-public final class ProfileAccountSwipe extends BackupImageView implements View.OnTouchListener {
+public final class ProfileAccountSwipe extends BackupImageView {
     public interface Host {
         boolean canSwitch();
         void switchAccount(int account);
@@ -65,10 +65,8 @@ public final class ProfileAccountSwipe extends BackupImageView implements View.O
         getImageReceiver().setCurrentAccount(account);
     }
 
-    public void attachTo(View tab) {
-        // Account data may arrive after the first tab layout. Resolve eligibility on ACTION_DOWN.
+    public void configureProfile(View tab) {
         if (!org.telegram.messenger.ygram.YGramOption.available()) return;
-        tab.setOnTouchListener(this);
         getImageReceiver().setCrossfadeAlpha((byte) 0);
         ViewCompat.addAccessibilityAction(tab, getContext().getString(R.string.YGramNextAccount),
                 (view, args) -> switchFromAccessibility(-1));
@@ -84,13 +82,14 @@ public final class ProfileAccountSwipe extends BackupImageView implements View.O
         return true;
     }
 
-    @Override
-    public boolean onTouch(View tab, MotionEvent e) {
+    /** Called by the Profile tab itself, independent of the account menu's temporary listener. */
+    public boolean onProfileTouch(View tab, MotionEvent e) {
         int action = e.getActionMasked();
         if (settle != null) return true;
         if (action == MotionEvent.ACTION_DOWN) {
             reset();
-            if (!host.canSwitch() || e.getPointerCount() != 1) return false;
+            if (!org.telegram.messenger.ygram.YGramOption.available()
+                    || !host.canSwitch() || e.getPointerCount() != 1) return false;
             accounts = orderedAccounts();
             if (accounts.size() < 2 || !accounts.contains(source)) return false;
             downX = e.getRawX();

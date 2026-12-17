@@ -97,4 +97,7 @@
     <string name="YGramHideNow">Hide number now</string>
     <string name="YGramPinLimit">You can pin up to 5 starred messages per account.</string>
     <string name="YGramOtherStars">Other starred messages</string>
+    <string name="YGramNothingStarred">Nothing starred</string>
+    <string name="YGramEmptyCategory">Nothing starred in this category</string>
+    <string name="YGramChooseAll">Choose All to see stars in other categories.</string>
 </resources>

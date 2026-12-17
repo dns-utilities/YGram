@@ -482,8 +482,27 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         return tab;
     }
 
+    // ItemOptions temporarily owns the view's OnTouchListener for long-press selection
+    // and clears it on release. Profile swipes must survive that and a cold view creation.
+    private static final class ProfileTab extends GlassTabView {
+        private final org.telegram.ui.ygram.ProfileAccountSwipe swipe;
+
+        ProfileTab(Context context, org.telegram.ui.ygram.ProfileAccountSwipe swipe) {
+            super(context);
+            this.swipe = swipe;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            if (isEnabled() && swipe.onProfileTouch(this, event)) return true;
+            return super.dispatchTouchEvent(event);
+        }
+    }
+
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes, BackupImageView backupImageView) {
-        GlassTabView tab = new GlassTabView(context);
+        GlassTabView tab = backupImageView instanceof org.telegram.ui.ygram.ProfileAccountSwipe
+                ? new ProfileTab(context, (org.telegram.ui.ygram.ProfileAccountSwipe) backupImageView)
+                : new GlassTabView(context);
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setVisibility(GONE);
 

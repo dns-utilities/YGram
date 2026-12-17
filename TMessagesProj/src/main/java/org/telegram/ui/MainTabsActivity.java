@@ -400,7 +400,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         });
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile, accountSwipe);
-        accountSwipe.attachTo(tabs[INDEX_PROFILE]);
+        accountSwipe.configureProfile(tabs[INDEX_PROFILE]);
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
         if (leftShortcut == 0) {
             tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
@@ -976,6 +976,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     @Override
+    protected int getPageBottomInset(int position) {
+        // Other Telegram pages already account for the bar. Only inset the two embedded shortcuts.
+        return leftShortcut != 0 && position == positionNewsOrContacts() && !tabletLayout
+                ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+    }
+
+    @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (position == positionNewsOrContacts()) {
             // Clicks and drags both resolve the actual page here. Do not create News behind a shortcut.
@@ -1355,9 +1362,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
         if (leftShortcut != 0) {
-            // Leave the native composer and the last starred row unobstructed.
-            alpha *= shortcutBarFactor();
-            checkUi_tabsPosition();
+            // Only fade the backdrop. The bar stays in place during a swipe.
+            alpha *= 1f - viewPager.getPositionVisibility(positionNewsOrContacts());
         }
         if (tabletLayout) {
             alpha = 0.0f;
@@ -1368,18 +1374,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         fadeView.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
     }
 
-    private float shortcutBarFactor() {
-        return leftShortcut == 0 || viewPager == null ? 1f
-                : 1f - viewPager.getPositionVisibility(positionNewsOrContacts());
-    }
-
     private void checkUi_tabsPosition() {
         final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
         final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
         final int normalY = -(updateLayoutHeight);
         final int hiddenY = normalY + dp(40);
 
-        final float factor = animatorTabsVisible.getFloatValue() * shortcutBarFactor();
+        final float factor = animatorTabsVisible.getFloatValue();
         final float scale = lerp(0.85f, 1f, factor);
 
         tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));

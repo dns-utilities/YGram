@@ -40,7 +40,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     private final ArrayList<Integer> requests = new ArrayList<>();
     private String filter;
     private int offset, generation, pending;
-    private boolean more, active;
+    private boolean more, active, indexLoaded;
     private long owner;
 
     private String label(int id) {
@@ -162,6 +162,7 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
     }
 
     private void display(ArrayList<StarRef> refs) {
+        indexLoaded = true;
         categories.clear();
         for (StarRef ref : refs) if (!ref.category.isEmpty()) categories.add(ref.category);
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
@@ -264,7 +265,15 @@ public class StarredMessagesActivity extends UniversalFragment implements Notifi
 
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asButton(FILTER, R.drawable.msg_fave, label(R.string.YGramStarCategory), category(filter)));
-        items.add(UItem.asShadow(label(page.isEmpty() ? R.string.YGramStarEmpty : R.string.YGramStarInfo)));
+        if (page.isEmpty()) {
+            if (indexLoaded) {
+                String title = label(filter == null ? R.string.YGramNothingStarred : R.string.YGramEmptyCategory);
+                items.add(UItem.asCenterShadow(AndroidUtilities.replaceTags("**" + title + "**\n\n"
+                        + label(filter == null ? R.string.YGramStarEmpty : R.string.YGramChooseAll))));
+            }
+            return;
+        }
+        items.add(UItem.asShadow(label(R.string.YGramStarInfo)));
         if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
         for (int i = 0; i < page.size(); i++) {
             if (i == 0 && page.get(i).pinned != 0) items.add(UItem.asHeader(label(R.string.PinnedMessages)));

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-alpha.11.2 · Unreleased
+
+- Store DEX uncompressed in local beta APKs and hash each translation key once during language setup. Larger beta download, less work at cold start.
+- Add an opt-in non-debuggable beta comparison build. It retains the local development signer. See [startup measurements](docs/STARTUP.md).
+
+## 0.1.0-alpha.11.1 · Unreleased
+
+- Switch left shortcuts with a preview wheel. Selected Saved, Starred and Activity icons fill with the theme accent. Settings account changes get a subtle fade.
+- Use solid Tab tags for folders and media strips. Swipe between Starred and Activity categories. Restore Saved title contrast after a theme change.
+- Show local stars beside message times. Fix missing Starred plural text, compact the menu, debounce search and use inline progress indicators.
+- Refresh stale sticker documents once. Offer a named first pack on the emoji confirmation screen.
+- Group eligible bot destinations with Telegram avatars and subtitles. Tap or hold a row to select it.
+- Record debug startup phase timings for the cold-launch investigation.
+
 ## 0.1.0-alpha.11 · Unreleased
 
 - Open Activity from the Chats bell or choose Activity as the left shortcut. Filter recent cached mentions, replies and reactions by type, unread status or chat.
@@ -107,7 +121,7 @@ The following guide covers the changes in this fork relative to its pinned Andro
 - Tap a profile ID to copy it. Review a voice draft before sending. Pause voice and non-floating round video playback when leaving the app.
 - Choose which of Save to Saved Messages, Select text and Copy photo appear in the message menu. Copy photo needs a downloaded photo and a destination that supports image paste.
 - See download percentages on documents and videos. Change sticker size, fade sticker times and hide the chat list Stories strip in Chat Settings.
-- Choose Export chat in a supported chat menu for HTML, JSON and selected media in an unencrypted ZIP. Local media only by default. Protected, secret, disappearing and paid content stays excluded. See [device checks and limitations](docs/TESTING.md#phase-1c--oneplus-12).
+- Choose Export chat in a supported chat menu for HTML, JSON and selected media in an unencrypted ZIP. Local media only by default. Protected, secret, disappearing and paid content stays excluded. See [device checks and limitations](docs/TEST_HISTORY.md#phase-1c--oneplus-12).
 
 ## 0.1.0-alpha.5 · Unreleased
 

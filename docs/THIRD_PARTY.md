@@ -4,6 +4,8 @@ YGram builds on [Telegram for Android](https://github.com/TelegramMessenger/Tele
 
 Thanks to Fahad Ali Javed and [XGram](https://github.com/fahadalijaved/XGram) for the original inspiration and engineering ideas around agent guidance, incremental validation, upstream review and artifact verification. YGram uses the official Telegram Android architecture. Phase 0 imports no XGram implementation.
 
+Alpha 10.1 adapted four [XGram](https://github.com/fahadalijaved/XGram) WhatsApp sticker export classes in [ui/ygram/wa](../TMessagesProj/src/main/java/org/telegram/ui/ygram/wa). XgramWaAnimatedWebp, XgramWaStickerImages, XgramWaStickerProvider and XgramWaStickerStore retain their GPL-3.0-or-later notices. Preserve these notices and review changes when syncing.
+
 Alpha.6 follows Fahad Ali Javed’s XGram [Profile gesture](https://github.com/fahadalijaved/XGram/commit/1a2b07f2118874beee7de664c07e706cbf435108), [section retention](https://github.com/fahadalijaved/XGram/commit/b8b92aa9182178ec0f5c016b72e6f2d5419d32d3) and [chat export flow](https://github.com/fahadalijaved/XGram/blob/main/app/src/main/java/com/fahadali/xgram/export/XgramExport.java). YGram implements these using Telegram Android’s own tab, account, history and download APIs and a local streaming archive writer. No TDLib or additional service is required.
 
 Alpha.5 uses Telegram Android's existing settings cells, call confirmation dialog and locale formatters. Product references include [XGram](https://github.com/fahadalijaved/XGram), [Nekogram](https://github.com/Nekogram/Nekogram), [Telegram X](https://github.com/TGX-Android/Telegram-X) and [exteraGram](https://github.com/exteraSquad/exteraGram). The six device preferences use YGram implementations.

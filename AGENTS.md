@@ -22,7 +22,9 @@ YGram is Aashish Bhatia's unofficial Telegram Android client. Prioritize reliabi
 
 ## Maintain the tracker
 
-Update [the roadmap and test tracker](docs/ROADMAP.md) with each implementation, build, install and owner report. Keep stable test IDs, link regressions to fix revisions and leave device acceptance pending until verified. Carry open and skipped checks into the next batch. Keep private data out of reports.
+Keep the [roadmap](docs/ROADMAP.md) brief. Record builds, installs and revisions in [milestones](docs/MILESTONES.md), implementation priorities in [next batch](docs/NEXT.md) and owner results and open checks in the [test queue](docs/TEST_QUEUE.md). Keep stable IDs, link fixes, carry skipped checks forward and leave acceptance open until verified. Update [YGram differences](docs/DIFFERENCES.md), the changelog and code map as features change. Keep private data out of reports.
+
+Reuse the matching Telegram screen, cell, animation, spacing and picker before building a custom control. Use Telegram's RadialProgressView or LoadingCell for YGram inline waits and the delayed, cancellable native spinner for blocking actions. Preserve determinate progress and cancel controls for long transfers. Avoid loading text rows and repeated popups. Share tab rendering and follow the user's Tab tags preference on compatible category strips. Keep swipes local to the intended view.
 
 ## Build and check
 

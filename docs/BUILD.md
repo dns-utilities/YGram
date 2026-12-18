@@ -1,5 +1,17 @@
 # Building YGram Beta
 
+## Local startup measurements
+
+For a device comparison use JDK 17 and your existing private beta configuration.
+
+```sh
+./gradlew --max-workers=2 -PygramAbi=arm64-v8a -PygramLocalBenchmark=true :TMessagesProj_App:assembleAfatDebug
+```
+
+On Windows use `.\gradlew.bat`. This writes the same output path as the ordinary debug task. Archive and identify each APK separately. The flag disables Android and JNI debugging for the app. The beta ID, development signing key, library debug flags and unminified code remain. Use this build only for local testing. Omit the flag for regular debugging and CI.
+
+Verify the signer against the prior private APK, run the branding check, confirm the beta package and ABI and check that aapt reports no `application-debuggable` flag. The standard debug verification script expects that flag and applies only to ordinary debug packages. Run `zipalign -c 4` and check that all classes*.dex entries use ZIP storage without compression. See [startup measurements](STARTUP.md).
+
 ## Baseline
 
 Use a 64-bit host. CI targets Ubuntu 24.04 x86_64. The upstream Dockerfile references Linux x86_64, command-line tools archive 15859902 and JDK 17. CI uses the runner's SDK manager under Java 21 and switches to Temurin 17 for Gradle. Desktop Windows and macOS native builds still need field verification.

@@ -4,7 +4,7 @@
 
 YGram is an unofficial open-source Android client built on [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android). It is independent of Telegram and has no affiliation with or endorsement from Telegram.
 
-Phase 1A adds YGram branding to the launcher, welcome screen and chat header. The debug app keeps its YGram Beta package and label. Public CI artifacts use placeholders and cannot sign in. There is no public release.
+The development branch includes account gestures, Starred Messages, local Activity, media tools and configurable navigation. See [what YGram adds](docs/DIFFERENCES.md). The debug app keeps its YGram Beta package and label. Public CI artifacts use placeholders and cannot sign in. There is no public release.
 
 ## Development
 
@@ -13,7 +13,9 @@ Start with [Build and local configuration](docs/BUILD.md). Use the regular app t
 - [Architecture](docs/ARCHITECTURE.md) and [YGram integration points](docs/FEATURE_MAP.md)
 - [Testing and manual regression](docs/TESTING.md)
 - [Upstream revision and synchronization](docs/UPSTREAM.md)
-- [Live roadmap and OnePlus test tracker](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Roadmap](docs/ROADMAP.md) · [Milestones](docs/MILESTONES.md) · [Next batch](docs/NEXT.md) · [Open OnePlus checks](docs/TEST_QUEUE.md)
+- [What YGram adds](docs/DIFFERENCES.md) · [Changelog](CHANGELOG.md) · [Privacy review](docs/PRIVACY_REVIEW.md)
+- [Phase 3 feature shortlist](docs/PHASE_3.md) · [Backlog](docs/BACKLOG.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md) and [agent instructions](AGENTS.md)
 
 ## Credits and license

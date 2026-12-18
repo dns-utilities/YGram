@@ -59,7 +59,7 @@ if (!$menu.Contains('R.drawable.msg_reset, context.getString(R.string.YGramResta
     !$menu.Contains('RestartPrompt.show(SettingsActivity.this') -or
     !$restart.Contains('Intent.makeRestartActivityTask(') -or
     !$restart.Contains('setNegativeButton(') -or !$restart.Contains('setPositiveButton(') -or
-    !$theme.Contains('onSelectionFinished(int index, boolean cancelled)') -or
+    !$theme.Contains('wheel.bind(prefs.getInt("ygram_left_shortcut"') -or !$theme.Contains('wheel::reset') -or
     ([regex]::Matches($theme, 'RestartPrompt\.show\(')).Count -ne 3) {
     throw 'Check the manual restart action and all three layout confirmation paths.'
 }
@@ -67,7 +67,7 @@ $library = Get-Content -Raw "$ui/ygram/MediaListFragment.java"
 if ($stars -notmatch 'class Tab extends StarredMessagesActivity' -or
     !$stars.Contains('extends MediaListFragment') -or !$library.Contains('implements MainTabsActivity.TabFragmentDelegate') -or
     !$library.Contains('SharedMediaLayout.attachMediaTabs') -or !$library.Contains('SharedMediaLayout.styleMediaTabs') -or
-    !$stars.Contains('StarRef.filter(') -or !$stars.Contains('syncChecks()') -or
+    !$stars.Contains('StarRef.filter(') -or !$stars.Contains('menu.addChecked(filter == null') -or
     !$stars.Contains('AlertsCreator.createSingleChoiceDialog') -or
     !$library.Contains('getBaseSimpleGlass().getGlassSource()') -or
     !$library.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
@@ -90,13 +90,15 @@ if (!$gif.Contains('NotificationCenter.fileLoaded') -or $gif.Contains('Thread.sl
     $gif.Contains('setPositiveButton') -or !$gif.Contains('ALERT_TYPE_SPINNER') -or
     !$chat.Contains('canAddSticker(selectedObject)') -or !$cell.Contains('delegate.canOpenLooseSticker(currentMessageObject)') -or
     !$picker.Contains('TL_messages_getMyStickers') -or !$picker.Contains('Emoji.parseEmojis(value, count)') -or
-    !$picker.Contains('TL_stickers_addStickerToSet') -or $picker.Contains('createStickerSet') -or
+    !$picker.Contains('TL_stickers_addStickerToSet') -or !$picker.Contains('if (!hasRegularPack) chooseEmoji(null)') -or
+    !$picker.Contains('TL_stickers_createStickerSet') -or !$picker.Contains('fresh.id != message.getId()') -or
+    !$picker.Contains('!refreshed && valid()') -or
     !$picker.Contains('UserConfig.selectedAccount == account')) {
     throw 'Check one-tap GIF conversion, tap routing and explicit owner-only sticker pack editing.'
 }
 if (!$saved.Contains('this::onInsetsInternal') -or !$saved.Contains('simpleActionBar.setBackButtonDrawable(null)') -or
     !$saved.Contains('FragmentFloatingButton.createDefaultLayoutParams()') -or !$saved.Contains('presentFragment(new ChatActivity(args))') -or
-    !$stars.Contains('categoryMenu.addSubItem') -or $stars.Contains('choose(null)') -or
+    !$stars.Contains('ItemOptions.makeOptions(this, categoryMenu)') -or $stars.Contains('choose(null)') -or
     !$folders.Contains('canvas.clipPath(tagClip)') -or !$folders.Contains('if (useFolderTags()) return;') -or
     !$export.Contains('option(list, R.string.YGramAdvanced, false') -or
     !$export.Contains('useFilters ? senders.getText()') -or !$export.Contains('useFilters ? contains.getText()')) {
@@ -144,6 +146,28 @@ if (!$dialogs.Contains('activityBell.setEnabled(visibility >= 0.95f)') -or
     !$bot.Contains('if (!ready(t))') -or !$bot.Contains('TL_channelParticipantAdmin') -or
     !$bot.Contains('YGramBotConfirm') -or !$bot.Contains('TL_channels_getParticipant')) {
     throw 'Check Activity cache boundaries and the reviewed bot destination queue.'
+}
+$wheel = Get-Content -Raw "$ui/ygram/ShortcutPicker.java"
+$strip = Get-Content -Raw "$ui/Components/ScrollSlidingTextTabStrip.java"
+$strings = Get-Content -Raw "$root/res/values/strings.xml"
+foreach ($match in [regex]::Matches($stars, 'formatPluralString\("([^"]+)"')) {
+    $key = $match.Groups[1].Value
+    if (!$strings.Contains('name="' + $key + '_other"')) {throw "Missing Starred plural $key"}
+}
+if (!$wheel.Contains('NumberPicker') -or !$wheel.Contains('SCROLL_STATE_IDLE') -or !$wheel.Contains('ACTION_CANCEL') -or
+    !$folders.Contains('TagStyle.draw') -or !$strip.Contains('TagStyle.draw') -or !(Get-Content -Raw "$ui/Components/SharedMediaLayout.java").Contains('tabs.enableMediaTags()') -or
+    !$library.Contains('tabs.selectTabWithId') -or !$library.Contains('selectedPage() == 0') -or
+    !$saved.Contains('simpleActionBar.updateColors()') -or !$stars.Contains('loadingItem()') -or
+    $stars.Contains('R.string.Loading') -or !$cell.Contains('starMarker = hasStar(messageObject)') -or
+    !$bot.Contains('UItem.asProfileCell(c)') -or !$bot.Contains('dialogsMyChannels') -or
+    !$bot.Contains('dialogsMyGroups') -or !$bot.Contains('dialogsCanAddUsers')) {
+    throw 'Check shared tab styling, swipe ownership, Saved theme rebinding, star timing and native bot rows.'
+}
+foreach ($glyph in 'saved','star','activity') {
+    $icon = "ygram_${glyph}_filled"
+    $vector = [xml](Get-Content -Raw "$root/res/drawable/$icon.xml")
+    if ($vector.vector.viewportWidth -ne '24' -or $vector.vector.viewportHeight -ne '24' -or
+        !(Get-Content -Raw "$ui/Components/glass/GlassTabView.java").Contains("R.drawable.$icon")) {throw "Check selected glyph $glyph"}
 }
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }

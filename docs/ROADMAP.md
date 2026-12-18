@@ -40,7 +40,9 @@ December 18, 2026 · 94 JVM tests passed via scripts/test-jvm.ps1. scripts/verif
 
 The first build at adb36de4d predated four source fixes and failed the delivery source comparison. Rebuilt offline at b7b90f573 with JDK 17, arm64-v8a and :TMessagesProj_App:assembleAfatDebug in 8m 24s. Verified 18 source inputs, package, ABI, DEX, resources, branding, manifest components, native library hashes and signer continuity with Alpha 10.3. Local YGram-Beta-0.1.0-alpha.11-arm64.apk SHA-256 `5af82e6e843bad096404b3ff14d50c31aaf6f9fc834b3b215dc045f32340a9af`.
 
-[ ] Install in place and test on OnePlus 12. ADB had no attached device at 03:21 IST. Last verified install is Alpha 10.3. No live bot grants or message sends. Repeat T02–T04, memory and frame checks on the phone. T01 startup optimization, T17 Stories and other pending device gates remain open.
+[x] Installed Alpha 11 over Alpha 10.3 on OnePlus 12 at 11:46 IST on December 18, 2026. Android retained the original installation timestamp. The installed base APK matched the verified Alpha 11 SHA-256. Left unopened for the first-swipe check.
+
+[ ] Collect the [full OnePlus report](ALPHA_11_TESTS.md). No live bot grants or message sends during installation. Device behavior, memory, frame timing, startup optimization and Stories remain open.
 
 ## Alpha 10.3
 

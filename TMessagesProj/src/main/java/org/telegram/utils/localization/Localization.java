@@ -12,9 +12,7 @@ import org.telegram.tgnet.SerializedData;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -87,12 +85,18 @@ public class Localization {
         public Builder addLocalization(HashMap<String, String> localization) {
             if (localizations == null) {
                 localizations = new SparseArray<>(localization.size());
-                // SparseArray.put shifts existing entries for out-of-order keys.
-                // A stable sort also preserves the last value for colliding hashes.
-                final ArrayList<Map.Entry<String, String>> entries = new ArrayList<>(localization.entrySet());
-                Collections.sort(entries, Comparator.comparingInt(a -> a.getKey().hashCode()));
-                for (Map.Entry<String, String> entry : entries) {
-                    localizations.append(entry.getKey().hashCode(), entry.getValue());
+                // Sort primitive keys once. The low bits preserve iteration order for
+                // hash collisions, so the final entry still wins in SparseArray.
+                final long[] order = new long[localization.size()];
+                final String[] values = new String[order.length];
+                int i = 0;
+                for (Map.Entry<String, String> entry : localization.entrySet()) {
+                    order[i] = ((long) entry.getKey().hashCode() << 32) | i;
+                    values[i++] = entry.getValue();
+                }
+                Arrays.sort(order);
+                for (long key : order) {
+                    localizations.append((int) (key >> 32), values[(int) key]);
                 }
                 return this;
             }

@@ -21,6 +21,9 @@ dependencies {
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 }
 
+// Opt-in device benchmarks retain the beta identity and local debug signer.
+def localBenchmark = providers.gradleProperty("ygramLocalBenchmark").map { it.toBoolean() }.getOrElse(false)
+
 android {
     compileSdk 36
     buildToolsVersion '36.0.0'
@@ -52,8 +55,8 @@ android {
 
     buildTypes {
         debug {
-            debuggable true
-            jniDebuggable true
+            debuggable !localBenchmark
+            jniDebuggable !localBenchmark
             signingConfig signingConfigs.debug
             applicationIdSuffix ".beta"
             minifyEnabled false
@@ -138,7 +141,7 @@ android {
     defaultConfig {
         minSdk 23
         targetSdk 36
-        versionName "0.1.0-alpha.11.1"
+        versionName "0.1.0-alpha.11.2"
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true
@@ -161,6 +164,13 @@ android {
 
     lint {
         checkReleaseBuilds = false
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        // Let ART map DEX directly even on a fresh sideload without an install profile.
+        variant.packaging.dex.useLegacyPackaging.set(false)
     }
 }
 

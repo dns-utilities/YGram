@@ -42,7 +42,7 @@ public final class AccountReveal extends ThemeRevealView {
         });
     }
 
-    public static void run(Activity activity, View profile, Runnable switchAccount) {
+    public static void run(Activity activity, View profile, boolean soften, Runnable switchAccount) {
         View root = activity.getWindow().getDecorView();
         AccountReveal overlay = null;
         if (root instanceof ViewGroup && root.hasWindowFocus() && root.isLaidOut() && profile.isShown()
@@ -68,6 +68,17 @@ public final class AccountReveal extends ThemeRevealView {
         switchAccount.run();
         if (overlay != null && root.isAttachedToWindow() && root.hasWindowFocus()) {
             overlay.decor.getOverlay().add(overlay);
+            if (soften) {
+                AccountReveal layer = overlay;
+                overlay.animator.addUpdateListener(animation -> {
+                    float t = animation.getAnimatedFraction();
+                    // Give identical Settings rows a soft contrast edge as the mask passes.
+                    float veil = (float) Math.sin(Math.PI * t);
+                    layer.setImageAlpha(Math.round(255 * (1f - 0.24f * t)));
+                    layer.setColorFilter(android.graphics.Color.argb(Math.round(24 * veil), 0, 0, 0),
+                            android.graphics.PorterDuff.Mode.SRC_ATOP);
+                });
+            }
             overlay.animator.start();
         }
     }

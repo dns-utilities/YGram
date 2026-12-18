@@ -194,7 +194,10 @@ public class ApplicationLoader extends Application {
             return;
         }
         applicationInited = true;
+        org.telegram.messenger.ygram.StartupTiming.mark("post-init");
+        org.telegram.messenger.ygram.StartupTiming.mark("native-start");
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
+        org.telegram.messenger.ygram.StartupTiming.mark("native-ready");
 
         try {
             LocaleController.getInstance(); //TODO improve
@@ -252,6 +255,7 @@ public class ApplicationLoader extends Application {
 
         SharedConfig.loadConfig();
         SharedPrefsHelper.init(applicationContext);
+        org.telegram.messenger.ygram.StartupTiming.mark("config-ready");
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
             // Account zero supplies the push clock. Login creates other empty slots on demand.
@@ -272,6 +276,7 @@ public class ApplicationLoader extends Application {
         }
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
+        org.telegram.messenger.ygram.StartupTiming.mark("accounts-ready");
         app.initPushServices();
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("app initied");
@@ -288,6 +293,7 @@ public class ApplicationLoader extends Application {
             }
         }
         BillingController.getInstance().startConnection();
+        org.telegram.messenger.ygram.StartupTiming.mark("services-ready");
         // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
         // frame does not wait for it.
         AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
@@ -349,7 +355,9 @@ public class ApplicationLoader extends Application {
             applicationContext = getApplicationContext();
         }
 
+        org.telegram.messenger.ygram.StartupTiming.mark("native-start");
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
+        org.telegram.messenger.ygram.StartupTiming.mark("native-ready");
 
         try {
             ConnectionsManager.native_setJava(false);

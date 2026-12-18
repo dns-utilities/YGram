@@ -97,6 +97,14 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     private int scrollingToChild = -1;
 
     private GradientDrawable selectorDrawable;
+    private boolean supportsTags;
+    private final android.graphics.Paint tagPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    public void enableMediaTags() { supportsTags = true; }
+
+    private boolean showTags() {
+        return supportsTags && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled();
+    }
 
     private int tabLineColorKey = Theme.key_actionBarTabLine;
     private int activeTextColorKey = Theme.key_actionBarTabActiveText;
@@ -706,7 +714,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
-        if (backgroundDrawable != null) {
+        if (backgroundDrawable != null && !showTags()) {
             if (rectT.set(1f) < 1) {
                 checkBoundsAndClipping();
             }
@@ -744,6 +752,21 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        if (child == tabsContainer && showTags()) {
+            int idle = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
+            int selected = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
+            float x = indicatorX + indicatorXAnimationDx, end = x + indicatorWidth + indicatorWidthAnimationDx;
+            for (int i = 0; i < tabsContainer.getChildCount(); i++) {
+                View tab = tabsContainer.getChildAt(i);
+                if (tab.getVisibility() != VISIBLE || tab.getWidth() <= 0) continue;
+                float overlap = Math.max(0f, Math.min(end, tab.getRight()) - Math.max(x, tab.getLeft()));
+                float fraction = indicatorWidth == 0 ? (i == currentPosition ? 1f : 0f) : overlap / tab.getWidth();
+                float start = child.getX() + tab.getX();
+                org.telegram.ui.ygram.TagStyle.draw(canvas, tagPaint, start, start + tab.getWidth(),
+                        getHeight() / 2f, idle, selected, fraction, resourcesProvider);
+            }
+            return super.drawChild(canvas, child, drawingTime);
+        }
         if (child == tabsContainer) {
             final boolean result = super.drawChild(canvas, child, drawingTime);
 

@@ -31427,6 +31427,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (YGramOption.available() && chatMode == MODE_DEFAULT && currentEncryptedChat == null) {
+            getUserConfig().prepareStarMarkers(this::refreshStarMarkers);
+        }
         if (greetingsViewContainer != null) {
             greetingsViewContainer.setStickerTapsEnabled(!YGramOption.DISABLE_GREETING_TAP.enabled());
         }
@@ -35204,6 +35207,7 @@ public class ChatActivity extends BaseFragment implements
             case YGRAM_STAR:
                 if (YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
                     org.telegram.ui.ygram.Stars.toggle(this, selectedObject);
+                    refreshStarMarkers();
                 }
                 break;
             case YGRAM_SAVE:
@@ -36744,6 +36748,20 @@ public class ChatActivity extends BaseFragment implements
 
     public boolean isReplyChatComment() {
         return threadMessageObject != null && isComments;
+    }
+
+    private void refreshStarMarkers() {
+        if (isPaused() || chatListView == null || chatAdapter == null || currentAccount != UserConfig.selectedAccount) return;
+        for (int i = 0; i < chatListView.getChildCount(); i++) {
+            View child = chatListView.getChildAt(i);
+            if (!(child instanceof ChatMessageCell)) continue;
+            ChatMessageCell cell = (ChatMessageCell) child;
+            if (!cell.needsStarMarkerRefresh()) continue;
+            MessageObject object = cell.getMessageObject();
+            object.forceUpdate = true;
+            cell.setMessageObject(object, cell.getCurrentMessagesGroup(), cell.isPinnedBottom(), cell.isPinnedTop(),
+                    cell.isFirstInChat(), cell.isLastInChatList());
+        }
     }
 
     public void updateVisibleRows() {

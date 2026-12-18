@@ -15,9 +15,13 @@ public final class RestartPrompt {
     private RestartPrompt() {}
 
     public static void show(BaseFragment host, int title, int message, Runnable apply) {
+        show(host, title, message, apply, null);
+    }
+
+    public static void show(BaseFragment host, int title, int message, Runnable apply, Runnable dismissed) {
         Activity activity = host.getParentActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        host.showDialog(new AlertDialog.Builder(activity, host.getResourceProvider())
+        AlertDialog prompt = new AlertDialog.Builder(activity, host.getResourceProvider())
                 .setTitle(activity.getString(title))
                 .setMessage(activity.getString(message))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
@@ -25,6 +29,8 @@ public final class RestartPrompt {
                     if (host.getParentActivity() != activity || activity.isFinishing() || activity.isDestroyed()) return;
                     if (apply != null) apply.run();
                     activity.startActivity(Intent.makeRestartActivityTask(new ComponentName(activity, LaunchActivity.class)));
-                }).create());
+                }).create();
+        if (dismissed == null) host.showDialog(prompt);
+        else if (host.showDialog(prompt, d -> dismissed.run()) == null) dismissed.run();
     }
 }

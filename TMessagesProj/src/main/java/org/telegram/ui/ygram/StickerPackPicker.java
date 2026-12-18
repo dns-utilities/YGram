@@ -36,7 +36,8 @@ public final class StickerPackPicker {
     private final HashSet<Long> seen = new HashSet<>();
     private AlertDialog loading;
     private int request;
-    private boolean cancelled;
+    private boolean cancelled, hasRegularPack;
+    private String newPackName;
     private final Runnable cancel = this::cancel;
 
     private void cancel() {
@@ -94,6 +95,7 @@ public final class StickerPackPicker {
                 int previous = seen.size();
                 for (TLRPC.StickerSetCovered item : page) {
                     TLRPC.StickerSet set = item.set;
+                    if (set != null && !set.emojis && !set.masks) hasRegularPack = true;
                     if (set != null && seen.add(set.id) && !set.emojis && !set.masks
                             && set.count < StickersAlert.STICKERS_MAX_COUNT) packs.add(item);
                 }
@@ -102,7 +104,8 @@ public final class StickerPackPicker {
                     return;
                 }
                 stopSpinner();
-                if (packs.isEmpty()) error(R.string.YGramPackEmpty);
+                if (!hasRegularPack) chooseEmoji(null);
+                else if (packs.isEmpty()) error(R.string.YGramPackEmpty);
                 else showPacks();
             } else {
                 stopSpinner();
@@ -157,9 +160,10 @@ public final class StickerPackPicker {
         field.setText(alt == null ? "🎥" : alt);
         field.selectAll();
         AlertDialog dialog = new AlertDialog.Builder(activity, chat.getResourceProvider())
-                .setTitle(set.title).setMessage(activity.getString(R.string.YGramPackIcons)).setView(field, 54)
+                .setTitle(set == null ? activity.getString(R.string.YGramPackTitle) : set.title)
+                .setMessage(activity.getString(set == null ? R.string.YGramPackCreate : R.string.YGramPackIcons)).setView(field, 54)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> d.dismiss())
-                .setPositiveButton(LocaleController.getString(R.string.Add), (d, w) -> {
+                .setPositiveButton(LocaleController.getString(set == null ? R.string.Create : R.string.Add), (d, w) -> {
                     String value = field.getText().toString().trim().replace(" ", "");
                     int[] count = new int[1];
                     Emoji.parseEmojis(value, count);
@@ -182,19 +186,80 @@ public final class StickerPackPicker {
     private void add(TLRPC.StickerSet set, String emoji) {
         if (!chat.beginStickerOperation(cancel)) return;
         spin();
-        TLRPC.TL_stickers_addStickerToSet req = new TLRPC.TL_stickers_addStickerToSet();
-        req.stickerset = MediaDataController.getInputStickerSet(set);
-        req.sticker = MediaDataController.getInputStickerSetItem(message.getDocument(), emoji);
+        TLRPC.Document doc = message.getDocument();
+        if (doc.access_hash == 0 || doc.file_reference == null || doc.file_reference.length == 0) {
+            refresh(set, emoji);
+        } else {
+            submit(set, emoji, doc, false);
+        }
+    }
+
+    // A just-sent WebM can still have the local upload's incomplete document reference.
+    private void refresh(TLRPC.StickerSet set, String emoji) {
+        long did = message.getDialogId();
+        org.telegram.tgnet.TLObject query;
+        if (did < 0 && org.telegram.messenger.ChatObject.isChannel(chat.getMessagesController().getChat(-did))) {
+            TLRPC.TL_channels_getMessages q = new TLRPC.TL_channels_getMessages();
+            q.channel = chat.getMessagesController().getInputChannel(-did);
+            q.id.add(message.getId());
+            query = q;
+        } else {
+            TLRPC.TL_messages_getMessages q = new TLRPC.TL_messages_getMessages();
+            q.id.add(message.getId());
+            query = q;
+        }
+        request = chat.getConnectionsManager().sendRequest(query, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
+            request = 0;
+            if (valid() && response instanceof TLRPC.messages_Messages) {
+                for (TLRPC.Message fresh : ((TLRPC.messages_Messages) response).messages) {
+                    if (fresh.id != message.getId() || MessageObject.getDialogId(fresh) != did || !MessageTools.canKeep(fresh)) continue;
+                    MessageObject original = new MessageObject(account, fresh, false, false);
+                    if (chat.canAddSticker(original) && original.getDocument().id == message.getDocument().id) {
+                        submit(set, emoji, original.getDocument(), true);
+                        return;
+                    }
+                }
+            }
+            stopSpinner();
+            error(R.string.YGramPackRefresh);
+        }));
+    }
+
+    private void submit(TLRPC.StickerSet set, String emoji, TLRPC.Document doc, boolean refreshed) {
+        if (!valid()) { stopSpinner(); return; }
+        org.telegram.tgnet.TLObject req;
+        if (set == null) {
+            TLRPC.TL_stickers_createStickerSet create = new TLRPC.TL_stickers_createStickerSet();
+            create.user_id = new TLRPC.TL_inputUserSelf();
+            create.title = activity.getString(R.string.YGramPackTitle);
+            if (newPackName == null) newPackName = "MyStickers_YGram_" +
+                    new java.text.SimpleDateFormat("yyyyMMdd_HHmmss_SSS", java.util.Locale.US).format(new java.util.Date());
+            create.short_name = newPackName;
+            create.stickers.add(MediaDataController.getInputStickerSetItem(doc, emoji));
+            req = create;
+        } else {
+            TLRPC.TL_stickers_addStickerToSet add = new TLRPC.TL_stickers_addStickerToSet();
+            add.stickerset = MediaDataController.getInputStickerSet(set);
+            add.sticker = MediaDataController.getInputStickerSetItem(doc, emoji);
+            req = add;
+        }
         request = chat.getConnectionsManager().sendRequest(req, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
             request = 0;
+            String code = failure != null && failure.text != null ? failure.text : "";
+            if (!refreshed && valid() && (code.startsWith("FILE_REFERENCE_") || code.equals("DOCUMENT_INVALID")
+                    || code.equals("STICKER_INVALID") || code.equals("STICKER_FILE_INVALID"))) {
+                refresh(set, emoji);
+                return;
+            }
             stopSpinner();
             if (owner != chat.getUserConfig().getClientUserId()) return;
             if (response instanceof TLRPC.TL_messages_stickerSet) {
                 MediaDataController.getInstance(account).putStickerSet((TLRPC.TL_messages_stickerSet) response);
                 if (valid()) BulletinFactory.of(chat).createSimpleBulletin(R.raw.contact_check,
-                        activity.getString(R.string.YGramPackAdded, set.title)).show();
+                        activity.getString(R.string.YGramPackAdded, ((TLRPC.TL_messages_stickerSet) response).set.title)).show();
             } else {
-                error(R.string.YGramPackFailure);
+                error(code.startsWith("FLOOD") ? R.string.YGramPackLimit :
+                        code.contains("INVALID") ? R.string.YGramPackInvalid : R.string.YGramPackFailure);
             }
         }));
     }

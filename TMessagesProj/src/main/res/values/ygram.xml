@@ -104,8 +104,8 @@
     <string name="YGramNoSaved">No saved messages yet</string>
     <string name="YGramLayoutRestartInfo">Restart YGram to apply the new bottom bar layout?</string>
     <string name="YGramRestartInfo">Restart YGram now? Your accounts will stay signed in.</string>
-    <string name="YGramFolderTags">Folder tags</string>
-    <string name="YGramFolderTagsInfo">Tap rounded tags to change folders. Swipe across the chat list to switch bottom tabs.</string>
+    <string name="YGramFolderTags">Tab tags</string>
+    <string name="YGramFolderTagsInfo">Use solid tags for chat folders, Saved, Starred, Activity and media tabs.</string>
     <string name="YGramSavedSwipe">Saved Messages sidebar swipe</string>
     <string name="YGramSavedSwipeInfo">Swipe to open the Saved Messages chat list. Turn this off to use the three-dot menu instead.</string>
     <string name="YGramNews">News</string>
@@ -146,7 +146,7 @@
     <string name="YGramStarPageSearch">Search this page</string>
     <string name="YGramAdvanced">Advanced options</string>
     <string name="YGramMaxFileSize">Maximum size per file</string>
-    <string name="YGramPackEmpty">No editable packs with space available. Create a sticker pack first.</string>
+    <string name="YGramPackEmpty">Your sticker packs are full. Free a slot and try again.</string>
     <string name="YGramPackFailure">Could not update your sticker packs. Check the connection and try again.</string>
     <string name="YGramPackAdded">Added to %1$s</string>
     <string name="YGramPackIcons">Choose up to 5 emoji for this sticker.</string>
@@ -193,4 +193,10 @@
     <string name="YGramBotUnavailable">Chat or bot no longer available. Review the selection again.</string>
     <string name="YGramFeedUnknown">Someone</string>
     <string name="YGramFeedMoreEvents">Show older activity</string>
+    <string name="YGramPackCreate">Create a new shareable sticker pack with this sticker and up to 5 emoji.</string>
+    <string name="YGramPackTitle">My Sticker Pack · YGram</string>
+    <string name="YGramPackRefresh">Open the original sticker while online and try again.</string>
+    <string name="YGramPackInvalid">Telegram could not accept this sticker. Try another sticker or pack.</string>
+    <string name="YGramPackLimit">Telegram has limited changes. Try again later.</string>
+    <string name="YGramTagSearch">Folder tags</string>
 </resources>

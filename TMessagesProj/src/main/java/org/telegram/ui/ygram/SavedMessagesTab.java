@@ -64,6 +64,25 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
         onInsets(0, mSystemInsets.top, 0, mSystemInsets.bottom);
     }
 
+    @Override public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        refreshHeader();
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        refreshHeader();
+    }
+
+    private void refreshHeader() {
+        if (simpleActionBar == null) return;
+        simpleActionBar.updateColors();
+        if (!simpleActionBar.isSearchFieldVisible() && sharedMediaLayout != null && !sharedMediaLayout.isActionModeShown()) {
+            simpleActionBar.setTitle(org.telegram.messenger.LocaleController.getString(R.string.SavedMessages));
+        }
+        simpleActionBar.invalidate();
+    }
+
     @Override public void onInsets(int left, int top, int right, int bottom) {
         super.onInsets(left, top, right, bottom);
         if (compose != null) compose.setTranslationY(-bottom - AndroidUtilities.dp(

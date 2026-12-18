@@ -320,11 +320,9 @@ public class FilterTabsView extends FrameLayout {
                     int from = manualScrollingToId != -1 ? selectedTabId : previousId;
                     progress = id == to ? animatingIndicatorProgress : id == from ? 1f - animatingIndicatorProgress : 0f;
                 }
-                tagBackground.setColor(ColorUtils.blendARGB(Theme.getColor(unactiveTextColorKey, resourcesProvider),
-                        Theme.getColor(activeTextColorKey, resourcesProvider), progress));
-                tagBackground.setAlpha((int) (28 + 37 * progress));
-                float y = getHeight() / 2f;
-                canvas.drawRoundRect(dp(2), y - dp(14), getWidth() - dp(2), y + dp(14), dp(14), dp(14), tagBackground);
+                org.telegram.ui.ygram.TagStyle.draw(canvas, tagBackground, 0, getWidth(), getHeight() / 2f,
+                        Theme.getColor(unactiveTextColorKey, resourcesProvider),
+                        Theme.getColor(activeTextColorKey, resourcesProvider), progress, resourcesProvider);
             }
             boolean reorderEnabled = true;
             boolean showRemove = !currentTab.isDefault && reorderEnabled;

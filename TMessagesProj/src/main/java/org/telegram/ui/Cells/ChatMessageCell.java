@@ -1702,6 +1702,24 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int timeX;
     public int signWidth;
     CharSequence currentTimeString;
+    private boolean starMarker;
+
+    public boolean needsStarMarkerRefresh() {
+        return currentMessageObject != null && starMarker != hasStar(currentMessageObject);
+    }
+
+    private boolean hasStar(MessageObject message) {
+        if (!org.telegram.messenger.ygram.YGramOption.available() || message == null || message.scheduled
+                || message.isSponsored() || message.isQuickReply()) return false;
+        org.telegram.messenger.UserConfig config = org.telegram.messenger.UserConfig.getInstance(message.currentAccount);
+        if (config.hasStarMarker(message.getDialogId(), message.getId())) return true;
+        if (currentMessagesGroup != null) {
+            for (MessageObject part : currentMessagesGroup.messages) {
+                if (config.hasStarMarker(part.getDialogId(), part.getId())) return true;
+            }
+        }
+        return false;
+    }
     boolean drawTime = true;
     boolean forceNotDrawTime;
     private Paint drillHolePaint;
@@ -15830,6 +15848,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
         }
+        // Use a text star so the mark inherits the timestamp's metrics, color, alpha and RTL layout.
+        starMarker = hasStar(messageObject);
+        if (starMarker) currentTimeString = TextUtils.concat("\u2605\u2009", currentTimeString);
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);

@@ -336,7 +336,13 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
 
         if (tabAnimation.iconStatic != -1) {
-            imageView.setImageResource(tabAnimation.iconStatic);
+            int icon = tabAnimation.iconStatic;
+            if (isSelected) {
+                if (tabAnimation == TabAnimation.SAVED) icon = R.drawable.ygram_saved_filled;
+                else if (tabAnimation == TabAnimation.STARRED) icon = R.drawable.ygram_star_filled;
+                else if (tabAnimation == TabAnimation.ACTIVITY) icon = R.drawable.ygram_activity_filled;
+            }
+            imageView.setImageResource(icon);
             applyColors();
             return;
         }

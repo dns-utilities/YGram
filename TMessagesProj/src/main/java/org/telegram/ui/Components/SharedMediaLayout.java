@@ -498,7 +498,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         private InternalListView listView;
         private InternalListView animationSupportingListView;
         private GridLayoutManager animationSupportingLayoutManager;
-        private FlickerLoadingView progressView;
+        private View progressView;
         private StickerEmptyView emptyView;
         private ExtendedGridLayoutManager layoutManager;
         private ClippingImageView animatingImageView;
@@ -3381,6 +3381,11 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             mediaPages[a].animatingImageView.setVisibility(View.GONE);
             mediaPages[a].listView.addOverlayView(mediaPages[a].animatingImageView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+            if (profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab) {
+                RadialProgressView spinner = new RadialProgressView(context, resourcesProvider);
+                spinner.setSize(dp(32));
+                mediaPages[a].progressView = spinner;
+            } else {
             mediaPages[a].progressView = new FlickerLoadingView(context, resourcesProvider) {
 
                 @Override
@@ -3422,7 +3427,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     super.onDraw(canvas);
                 }
             };
-            mediaPages[a].progressView.showDate(false);
+            ((FlickerLoadingView) mediaPages[a].progressView).showDate(false);
+            }
             mediaPages[a].progressView.setClipToOutline(true);
             mediaPages[a].progressView.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
@@ -4193,6 +4199,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public static void styleMediaTabs(ScrollSlidingTextTabStrip tabs) {
+        tabs.enableMediaTags();
         tabs.animationDuration = 320;
         tabs.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector);
         tabs.setUseMinimalWidth(true);

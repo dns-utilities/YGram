@@ -68,8 +68,12 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
     private String query = "";
     private org.telegram.ui.ActionBar.ActionBarMenuItem categoryMenu;
     private boolean byChat = true;
-    private final Map<String, org.telegram.ui.ActionBar.ActionBarMenuSubItem> checks = new LinkedHashMap<>();
-    private org.telegram.ui.ActionBar.ActionBarMenuSubItem modeRow;
+    private final Runnable applySearch = () -> {
+        if (valid() && listView != null) {
+            listView.adapter.update(false);
+            listView.scrollToPosition(0);
+        }
+    };
 
     @Override public View createView(Context context) {
         View root = super.createView(context);
@@ -77,62 +81,63 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
                 .addItem(-14, R.drawable.outline_header_search).setIsSearchField(true);
         search.setSearchFieldHint(label(R.string.YGramStarPageSearch));
         search.setActionBarMenuItemSearchListener(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+            @Override public void onSearchExpand() { categoryMenu.setVisibility(View.GONE); }
             @Override public void onTextChanged(android.widget.EditText text) { searchPage(text.getText().toString()); }
-            @Override public void onSearchCollapse() { searchPage(""); }
+            @Override public void onSearchCollapse() {
+                categoryMenu.setVisibility(View.VISIBLE);
+                searchPage("");
+            }
         });
         categoryMenu = simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
         categoryMenu.setContentDescription(label(R.string.YGramStarCategory));
-        categoryMenu.setSubMenuDelegate(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
-            @Override public void onShowSubMenu() { syncChecks(); }
-            @Override public void onHideSubMenu() {}
-        });
-        updateCategories();
+        categoryMenu.setOnClickListener(v -> showCategories());
         return root;
     }
 
-    private void updateCategories() {
-        if (categoryMenu == null) return;
-        if (categoryMenu.isSubMenuShowing()) { syncChecks(); return; }
-        categoryMenu.removeAllSubItems();
-        checks.clear();
-        modeRow = categoryMenu.addSubItem(1, R.drawable.msg_discussion, label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats));
-        modeRow.setOnClickListener(v -> {
-            categoryMenu.closeSubMenu();
+    private void showCategories() {
+        if (!valid() || simpleActionBar.isSearchFieldVisible()) return;
+        org.telegram.ui.Components.ItemOptions options =
+                org.telegram.ui.Components.ItemOptions.makeOptions(this, categoryMenu).setFixedWidth(224).setDimAlpha(0);
+        options.add(R.drawable.msg_discussion, label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats), () -> {
+            if (!valid()) return;
             byChat = !byChat;
-            offset = 0;
-            reload();
-            listView.scrollToPosition(0);
+            resetPage();
         });
-        categoryMenu.addGap(2);
-        addCategory(null);
-        addCategory("");
-        for (String name : categories) addCategory(name);
-        syncChecks();
+        options.addGap();
+        addCategory(options, null);
+        addCategory(options, "");
+        for (String name : categories) addCategory(options, name);
+        options.show();
     }
 
-    private void syncChecks() {
-        if (modeRow != null) modeRow.setText(label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats));
-        for (Map.Entry<String, org.telegram.ui.ActionBar.ActionBarMenuSubItem> e : checks.entrySet())
-            e.getValue().setChecked(filter == null ? e.getKey() == null : filter.equalsIgnoreCase(e.getKey()));
-    }
-
-    private void addCategory(String name) {
-        org.telegram.ui.ActionBar.ActionBarMenuSubItem row = categoryMenu.addSubItem(3 + checks.size(), 0, category(name), true);
-        checks.put(name, row);
-        row.setOnClickListener(v -> {
+    private void addCategory(org.telegram.ui.Components.ItemOptions menu, String name) {
+        menu.addChecked(filter == null ? name == null : filter.equalsIgnoreCase(name), category(name), () -> {
             if (!valid()) return;
             filter = name;
-            syncChecks();
-            categoryMenu.closeSubMenu();
-            offset = 0;
-            reload();
-            listView.scrollToPosition(0);
+            resetPage();
         });
+    }
+
+    private void resetPage() {
+        offset = 0;
+        reload();
+        listView.scrollToPosition(0);
+    }
+
+    @Override public boolean onBackPressed(boolean invoked) {
+        if (simpleActionBar != null && simpleActionBar.isSearchFieldVisible()) {
+            if (invoked) simpleActionBar.closeSearchField();
+            return false;
+        }
+        return super.onBackPressed(invoked);
     }
 
     private void searchPage(String value) {
-        query = value.trim().toLowerCase(java.util.Locale.ROOT);
-        if (listView != null) listView.adapter.update(false);
+        String next = value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (query.equals(next)) return;
+        query = next;
+        AndroidUtilities.cancelRunOnUIThread(applySearch);
+        AndroidUtilities.runOnUIThread(applySearch, next.isEmpty() ? 0 : 120);
     }
 
     private boolean matchesTab(MessageObject message) {
@@ -204,6 +209,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
     }
 
     @Override public void onPause() {
+        AndroidUtilities.cancelRunOnUIThread(applySearch);
         active = false;
         cancelRequests();
         super.onPause();
@@ -279,12 +285,11 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
             if (!ref.category.isEmpty()) categories.add(ref.category);
         }
         if (filter != null && !filter.isEmpty() && !categories.contains(filter)) filter = null;
-        updateCategories();
         ArrayList<StarRef> matching = StarRef.filter(refs, filter, byChat && mediaTab == 0);
         if (simpleActionBar != null) {
             String subtitle = filter != null ? category(filter) : byChat && mediaTab == 0
                     ? org.telegram.messenger.LocaleController.formatPluralString("SavedDialogsTabCount", matching.size())
-                    : org.telegram.messenger.LocaleController.formatPluralString("Messages", matching.size());
+                    : org.telegram.messenger.LocaleController.formatPluralString("TaggedMessages", matching.size());
             simpleActionBar.setSubtitle(subtitle);
         }
         if (offset >= matching.size()) offset = 0;
@@ -382,6 +387,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
 
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (page.isEmpty()) {
+            if (!indexLoaded) items.add(loadingItem());
             if (indexLoaded) {
                 String title = label(filter == null ? R.string.YGramNothingStarred : R.string.YGramEmptyCategory);
                 items.add(UItem.asCenterShadow(AndroidUtilities.replaceTags("**" + title + "**\n\n"
@@ -406,16 +412,17 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
                     cell.useSeparator = index + 1 < page.size();
                 }));
             }
-            else items.add(UItem.asButton(i + 1, label(pending > 0 ? R.string.Loading : R.string.YGramStarUnavailable)));
+            else if (pending == 0) items.add(UItem.asButton(i + 1, label(R.string.YGramStarUnavailable)));
         }
-        if (shown == 0) items.add(UItem.asCenterShadow(label(pending > 0 ? R.string.Loading : R.string.YGramStarPageEmpty)));
+        if (pending > 0 && previews.isEmpty()) items.add(loadingItem());
+        else if (shown == 0 && pending == 0) items.add(UItem.asCenterShadow(label(R.string.YGramStarPageEmpty)));
         if (more) items.add(UItem.asButton(NEXT, label(R.string.YGramStarNext)));
         if (pending == 0 && previews.size() < page.size()) items.add(UItem.asButton(RETRY, label(R.string.YGramStarRetry)));
     }
 
     @Override protected void onClick(UItem item, View view, int position, float x, float y) {
         if (!valid()) return;
-        if (item.id == FILTER) categoryMenu.toggleSubMenu();
+        if (item.id == FILTER) showCategories();
         else if (item.id == NEXT || item.id == BACK || item.id == RETRY) {
             if (item.id != RETRY) offset = Math.max(0, offset + (item.id == NEXT ? PAGE : -PAGE));
             reload();

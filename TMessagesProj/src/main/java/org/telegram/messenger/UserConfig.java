@@ -459,6 +459,32 @@ public class UserConfig extends BaseController {
         }
     }
 
+    private volatile SharedPreferences readyStarPreferences;
+
+    public void prepareStarMarkers(Runnable onReady) {
+        if (readyStarPreferences != null) {
+            onReady.run();
+            return;
+        }
+        long owner = getClientUserId();
+        Utilities.searchQueue.postRunnable(() -> {
+            SharedPreferences prefs = getStarPreferences();
+            prefs.contains(org.telegram.messenger.ygram.StarRef.pinsKey(owner)); // finish loading off main
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner != 0 && owner == getClientUserId()) {
+                    readyStarPreferences = prefs;
+                    onReady.run();
+                }
+            });
+        });
+    }
+
+    public boolean hasStarMarker(long dialog, int message) {
+        SharedPreferences prefs = readyStarPreferences;
+        return prefs != null && message > 0 && prefs.contains(
+                org.telegram.messenger.ygram.StarRef.key(getClientUserId(), dialog, message));
+    }
+
     // Loaded only on first use. A large local star list must not slow down account startup or saves.
     public SharedPreferences getStarPreferences() {
         return ApplicationLoader.applicationContext.getSharedPreferences("ygram_stars_" + currentAccount, Context.MODE_PRIVATE);
@@ -470,6 +496,7 @@ public class UserConfig extends BaseController {
 
     public void clearConfig() {
         getToolPreferences().edit().clear().apply();
+        readyStarPreferences = null;
         getStarPreferences().edit().clear().apply();
         getPreferences().edit().clear().apply();
 

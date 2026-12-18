@@ -2641,7 +2641,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     view = new TextCell(mContext);
                     break;
                 case TYPE_BOTTOM_BAR:
-                    view = new org.telegram.ui.Components.SlideChooseView(mContext, getResourceProvider());
+                    view = new org.telegram.ui.ygram.ShortcutPicker(mContext, getResourceProvider());
                     view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
                     break;
                 case TYPE_SWIPE_GESTURE:
@@ -2685,26 +2685,18 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
                 case TYPE_BOTTOM_BAR: {
-                    org.telegram.ui.Components.SlideChooseView slider = (org.telegram.ui.Components.SlideChooseView) holder.itemView;
+                    org.telegram.ui.ygram.ShortcutPicker wheel = (org.telegram.ui.ygram.ShortcutPicker) holder.itemView;
                     android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
                     String[] choices = {mContext.getString(getMessagesController().newsFeedAllowed()
                             ? R.string.YGramNews : R.string.YGramStandard),
                             mContext.getString(R.string.YGramSavedShort), mContext.getString(R.string.YGramStarShort),
                             mContext.getString(R.string.YGramActivity)};
-                    slider.setOptions(prefs.getInt("ygram_left_shortcut", 0), choices);
-                    slider.setContentDescription(mContext.getString(R.string.YGramLeft));
-                    slider.setCallback(new org.telegram.ui.Components.SlideChooseView.Callback() {
-                        @Override public void onOptionSelected(int index) {}
-
-                        @Override public void onSelectionFinished(int index, boolean cancelled) {
-                            int current = prefs.getInt("ygram_left_shortcut", 0);
-                            if (current == index) return;
-                            slider.setOptions(current, choices);
-                            if (cancelled) return;
-                            org.telegram.ui.ygram.RestartPrompt.show(ThemeActivity.this, R.string.YGramBar,
-                                    R.string.YGramLayoutRestartInfo,
-                                    () -> prefs.edit().putInt("ygram_left_shortcut", index).apply());
-                        }
+                    wheel.bind(prefs.getInt("ygram_left_shortcut", 0), choices,
+                            getMessagesController().newsFeedAllowed(), index -> {
+                        if (isPaused() || index == prefs.getInt("ygram_left_shortcut", 0)) { wheel.reset(); return; }
+                        org.telegram.ui.ygram.RestartPrompt.show(ThemeActivity.this, R.string.YGramBar,
+                                R.string.YGramLayoutRestartInfo,
+                                () -> prefs.edit().putInt("ygram_left_shortcut", index).apply(), wheel::reset);
                     });
                     break;
                 }

@@ -51,7 +51,7 @@ public final class BotDestinations extends UniversalFragment implements Notifica
 
     public BotDestinations(long botId) { this.botId = botId; }
     private String text(int id, Object... args) { return ApplicationLoader.applicationContext.getString(id, args); }
-    @Override protected CharSequence getTitle() { return LocaleController.getString(R.string.AddToGroupOrChannel); }
+    @Override protected CharSequence getTitle() { return LocaleController.getString(R.string.SelectChat); }
 
     @Override public boolean onFragmentCreate() {
         if (!super.onFragmentCreate()) return false;
@@ -137,18 +137,42 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         items.add(UItem.asSwitch(-2, text(R.string.YGramBotAdmin)).setChecked(admin));
         if (admin) items.add(UItem.asSwitch(-3, text(R.string.YGramBotGrant)).setChecked(full));
         items.add(UItem.asShadow(text(admin ? R.string.YGramBotGrantInfo : R.string.YGramBotAdminInfo)));
-        items.add(UItem.asHeader(text(R.string.YGramBotChats)));
+        ArrayList<TLRPC.Chat> channels = new ArrayList<>(), myGroups = new ArrayList<>(), groups = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
-        for (TLRPC.Dialog d : getMessagesController().getAllDialogs()) {
-            if (!DialogObject.isChatDialog(d.id) || !seen.add(d.id)) continue;
-            TLRPC.Chat c = getMessagesController().getChat(-d.id);
-            if (!eligible(c) || !c.title.toLowerCase(Locale.ROOT).contains(query)) continue;
-            rows.add(c.id);
-            items.add(UItem.asRoundCheckbox(rows.size(), c.title).setChecked(selected.contains(c.id)));
-        }
+        MessagesController controller = getMessagesController();
+        appendEligible(controller.dialogsMyChannels, channels, seen);
+        appendEligible(controller.dialogsMyGroups, myGroups, seen);
+        appendEligible(controller.dialogsCanAddUsers, groups, seen);
+        addSection(items, channels, R.string.MyChannels);
+        addSection(items, myGroups, R.string.MyGroups);
+        addSection(items, groups, R.string.FilterGroups);
         if (rows.isEmpty()) items.add(UItem.asShadow(text(R.string.YGramBotEmpty)));
         if (!getMessagesController().isServerDialogsEndReached(0) || !getMessagesController().isServerDialogsEndReached(1))
             items.add(UItem.asButton(-4, text(R.string.YGramBotMore)));
+    }
+
+    private void appendEligible(Iterable<TLRPC.Dialog> source, ArrayList<TLRPC.Chat> output, HashSet<Long> seen) {
+        for (TLRPC.Dialog d : source) {
+            if (!DialogObject.isChatDialog(d.id) || !seen.add(d.id)) continue;
+            TLRPC.Chat c = getMessagesController().getChat(-d.id);
+            if (eligible(c) && c.title.toLowerCase(Locale.ROOT).contains(query)) output.add(c);
+        }
+    }
+
+    private void addSection(ArrayList<UItem> items, ArrayList<TLRPC.Chat> chats, int heading) {
+        if (chats.isEmpty()) return;
+        items.add(UItem.asGraySection(LocaleController.getString(heading)));
+        for (TLRPC.Chat c : chats) {
+            rows.add(c.id);
+            UItem row = UItem.asProfileCell(c).setId(rows.size()).setChecked(selected.contains(c.id));
+            if (c.participants_count == 0) {
+                boolean channel = ChatObject.isChannelAndNotMegaGroup(c);
+                row.subtext = LocaleController.getString(ChatObject.isPublic(c)
+                        ? (channel ? R.string.ChannelPublic : R.string.MegaPublic)
+                        : (channel ? R.string.ChannelPrivate : R.string.MegaPrivate));
+            }
+            items.add(row);
+        }
     }
 
     @Override protected void onClick(UItem item, View view, int position, float x, float y) {
@@ -172,7 +196,11 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         result = "";
         update();
     }
-    @Override protected boolean onLongClick(UItem item, View view, int position, float x, float y) { return false; }
+    @Override protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (running || item.id <= 0 || item.id > rows.size()) return false;
+        onClick(item, view, position, x, y);
+        return true;
+    }
 
     private boolean grant(ArrayList<String> names, boolean allowed, int label) {
         if (allowed) names.add(LocaleController.getString(label));

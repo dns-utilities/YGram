@@ -738,7 +738,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         LaunchActivity activity = (LaunchActivity) getParentActivity();
         switchingBySwipe = true;
         try {
-            org.telegram.ui.ygram.AccountReveal.run(activity, tabs[INDEX_PROFILE], () ->
+            org.telegram.ui.ygram.AccountReveal.run(activity, tabs[INDEX_PROFILE], section == AccountSwitch.Section.SETTINGS, () ->
                     activity.switchToAccount(account, true, unused -> {
                         MainTabsActivity next = new MainTabsActivity();
                         next.switchedSection = section;
@@ -1070,9 +1070,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
         final BaseFragment fragment = getCurrentVisibleFragment();
-        if ((leftShortcut == 2 || leftShortcut == 3) && viewPager.getCurrentPosition() == positionNewsOrContacts()) {
-            return forward;
-        }
         if (fragment instanceof TabFragmentDelegate) {
             final TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
             return delegate.canParentTabsSlide(ev, forward);

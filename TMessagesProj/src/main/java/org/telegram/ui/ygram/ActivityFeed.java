@@ -237,7 +237,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
                     ((org.telegram.ui.Cells.DialogCell) view).setDialog(e.message.dialog_id, e.preview, e.date, false, false);
             }));
         }
-        if (loading && visible.isEmpty()) items.add(UItem.asFlicker(1));
+        if (loading && visible.isEmpty()) items.add(loadingItem());
         else if (failed) items.add(UItem.asButton(RETRY, label(R.string.YGramFeedError)));
         else {
             if (visible.isEmpty()) items.add(UItem.asShadow(label(R.string.YGramFeedEmpty)));

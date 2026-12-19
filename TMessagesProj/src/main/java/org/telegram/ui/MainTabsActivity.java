@@ -138,6 +138,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      */
     private boolean newsTabShown, callsTabShown;
     private int leftShortcut;
+    private org.telegram.messenger.ygram.SavedTabCounts savedTabCounts;
     private boolean switchingBySwipe;
     private ProfileAccountSwipe accountSwipe;
     private AccountSwitch.Section switchedSection;
@@ -173,7 +174,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
         if (org.telegram.messenger.ygram.YGramOption.available()) {
-            leftShortcut = MessagesController.getGlobalMainSettings().getInt("ygram_left_shortcut", 0);
+            leftShortcut = org.telegram.ui.ygram.ShortcutSheet.selected();
         }
         newsTabShown = leftShortcut != 0 || getMessagesController().newsFeedAllowed();
         callsTabShown = getMessagesController().callsTabShown();
@@ -414,7 +415,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
 
         tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
-        tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS]);
+        // Only the stock News tab has its own long-press menu. Shortcuts use
+        // MainTabsLayout's native drag selector, like Settings.
+        if (leftShortcut == 0) tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_CONTACTS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_CALLS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_PROFILE]);
@@ -953,7 +956,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (position == positionNewsOrContacts()) {
             // Clicks and drags both resolve the actual page here. Do not create News behind a shortcut.
             if (leftShortcut == 1) {
-                return new org.telegram.ui.ygram.SavedMessagesTab() {
+                return new org.telegram.ui.ygram.SavedMessagesTab(savedTabCounts) {
                     @Override public boolean finishFragment(boolean animated) { return returnFromShortcut(); }
                 };
             }
@@ -1267,6 +1270,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public boolean onFragmentCreate() {
         destroyed = false;
+        if (leftShortcut == 1) {
+            org.telegram.ui.ygram.SavedMessagesTab.readCachedTabs(getMessagesStorage(),
+                    getUserConfig().getClientUserId(), counts -> {
+                        if (!destroyed) savedTabCounts = counts;
+                    });
+        }
         observersGroup = NotificationCenter.getInstance(currentAccount)
             .createObserversGroup(this)
             .add(NotificationCenter.fileLoaded)

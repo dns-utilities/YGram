@@ -1709,7 +1709,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean hasStar(MessageObject message) {
-        if (!org.telegram.messenger.ygram.YGramOption.available() || message == null || message.scheduled
+        if (!org.telegram.messenger.ygram.YGramOption.STARRED.enabled() || message == null || message.scheduled
                 || message.isSponsored() || message.isQuickReply()) return false;
         org.telegram.messenger.UserConfig config = org.telegram.messenger.UserConfig.getInstance(message.currentAccount);
         if (config.hasStarMarker(message.getDialogId(), message.getId())) return true;
@@ -15850,8 +15850,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         // Use a text star so the mark inherits the timestamp's metrics, color, alpha and RTL layout.
         starMarker = hasStar(messageObject);
-        if (starMarker) currentTimeString = TextUtils.concat("\u2605\u2009", currentTimeString);
-        timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+        if (starMarker) {
+            SpannableStringBuilder marker = new SpannableStringBuilder("\uFFFC\u2009");
+            ColoredImageSpan star = new ColoredImageSpan(R.drawable.ygram_star_filled, ColoredImageSpan.ALIGN_CENTER);
+            star.setSize(Math.round(Theme.chat_timePaint.getTextSize()));
+            marker.setSpan(star, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            currentTimeString = TextUtils.concat(marker, currentTimeString);
+        }
+        timeTextWidth = timeWidth = (int) Math.ceil(starMarker
+                ? Layout.getDesiredWidth(currentTimeString, Theme.chat_timePaint)
+                : Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
         }

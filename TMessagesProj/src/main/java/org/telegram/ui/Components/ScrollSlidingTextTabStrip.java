@@ -98,11 +98,12 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     private GradientDrawable selectorDrawable;
     private boolean supportsTags;
+    private boolean restoreStripBounds;
     private final android.graphics.Paint tagPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
     public void enableMediaTags() { supportsTags = true; }
 
-    private boolean showTags() {
+    public boolean showTags() {
         return supportsTags && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled();
     }
 
@@ -600,6 +601,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         }
 
         animationTime = 0;
+        animationIdicatorProgress = 0;
         animatingIndicator = true;
         animateIndicatorStartX = indicatorX;
         animateIndicatorStartWidth = indicatorWidth;
@@ -714,8 +716,17 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
-        if (backgroundDrawable != null && !showTags()) {
-            if (rectT.set(1f) < 1) {
+        if (backgroundDrawable != null && showTags()) {
+            // Tags bypass the shared lens. Its animation can finish offscreen
+            // without ever updating the cached clip to the measured bounds.
+            restoreStripBounds = true;
+        } else if (backgroundDrawable != null) {
+            if (restoreStripBounds || rectT.isInProgress() || rect.isEmpty()) {
+                if (restoreStripBounds || rect.isEmpty()) {
+                    rectT.force(1f);
+                    left.force(0f);
+                    restoreStripBounds = false;
+                }
                 checkBoundsAndClipping();
             }
             canvas.translate(getScrollX(), 0);
@@ -737,7 +748,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
         setPadding(dp(isOpen ? 0 : 6), getPaddingTop(), dp(isOpen ? 0 : 6), getPaddingBottom());
         invalidate();
-        if (!fitsItems) {
+        if (!fitsItems && !rect.isEmpty() && getWidth() > 0) {
             prevRect.set(rect);
             rectT.force(0);
             left.force(dp(isOpen ? 6 : -6));
@@ -755,12 +766,12 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         if (child == tabsContainer && showTags()) {
             int idle = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
             int selected = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
-            float x = indicatorX + indicatorXAnimationDx, end = x + indicatorWidth + indicatorWidthAnimationDx;
+            // A tap changes the two endpoints only, even when crossing several labels.
+            float progress = animatingIndicator ? Math.max(0f, Math.min(1f, animationIdicatorProgress)) : 1f;
             for (int i = 0; i < tabsContainer.getChildCount(); i++) {
                 View tab = tabsContainer.getChildAt(i);
                 if (tab.getVisibility() != VISIBLE || tab.getWidth() <= 0) continue;
-                float overlap = Math.max(0f, Math.min(end, tab.getRight()) - Math.max(x, tab.getLeft()));
-                float fraction = indicatorWidth == 0 ? (i == currentPosition ? 1f : 0f) : overlap / tab.getWidth();
+                float fraction = i == currentPosition ? progress : i == previousPosition ? 1f - progress : 0f;
                 float start = child.getX() + tab.getX();
                 org.telegram.ui.ygram.TagStyle.draw(canvas, tagPaint, start, start + tab.getWidth(),
                         getHeight() / 2f, idle, selected, fraction, resourcesProvider);

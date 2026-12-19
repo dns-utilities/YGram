@@ -1,4 +1,4 @@
-<!-- Same 120dp artwork inside a 150dp badge as the system splash. -->
+<!-- IntroActivity draws the same 72-unit mark and 150dp badge as the splash. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ygram_mark"
-    android:inset="15dp" />
+    android:drawable="@drawable/ygram_layered"
+    android:inset="0dp" />

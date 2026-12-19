@@ -20,6 +20,7 @@ import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -156,9 +157,10 @@ public class FilterTabsView extends FrameLayout {
                 String counterText = String.format("%d", c);
                 int counterWidth = (int) Math.ceil(textCounterPaint.measureText(counterText));
                 int countWidth = Math.max(dp(TAB_COUNTER_HEIGHT - 10), counterWidth) + dp(10);
-                counterResultWidth = countWidth + dp(-2);
+                counterResultWidth = countWidth + dp(useFolderTags() ? TAG_BADGE_GAP : -2);
             } else {
-                counterResultWidth = !isDefault && isEditing ? dp(TAB_COUNTER_HEIGHT - 5) : 0;
+                counterResultWidth = !isDefault && isEditing
+                        ? dp(TAB_COUNTER_HEIGHT + (useFolderTags() ? TAG_BADGE_GAP : -5)) : 0;
             }
             width += counterResultWidth;
 
@@ -181,9 +183,18 @@ public class FilterTabsView extends FrameLayout {
     private static final float TAB_PADDING_WIDTH = 24;
     private static final float TAB_INTERNAL_PADDING = 12.5f;
     private static final float TAB_COUNTER_HEIGHT = 17.333f;
+    private static final int TAG_BADGE_GAP = 5;
+    private boolean measuredWithTags;
 
     public void refreshTagStyle() {
         listView.setTranslateSelector(useFolderTags());
+        if (measuredWithTags != useFolderTags()) {
+            measuredWithTags = useFolderTags();
+            allTabsWidth = 0;
+            for (Tab tab : tabs) allTabsWidth += tab.getWidth(false) + dp(TAB_PADDING_WIDTH);
+            for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).requestLayout();
+            requestLayout();
+        }
         if (blurredBackgroundDrawable != null) setBackground(useFolderTags() ? null : blurredBackgroundDrawable);
         for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
         invalidate();
@@ -191,6 +202,39 @@ public class FilterTabsView extends FrameLayout {
 
     protected boolean useFolderTags() { return false; }
     private final Paint tagBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int tagBadgeIdleSource, tagBadgeActiveSource;
+    private int tagBadgeIdle, tagBadgeActive;
+
+    private int tagBadgeColor(float progress) {
+        // Cache the two opaque endpoints across tabs and frames, including theme changes.
+        int idle = Theme.getColor(unactiveTextColorKey, resourcesProvider) | Color.BLACK;
+        int active = Theme.getColor(activeTextColorKey, resourcesProvider) | Color.BLACK;
+        if (idle != tagBadgeIdleSource) {
+            tagBadgeIdleSource = idle;
+            tagBadgeIdle = badgeForWhiteText(idle);
+        }
+        if (active != tagBadgeActiveSource) {
+            tagBadgeActiveSource = active;
+            tagBadgeActive = badgeForWhiteText(active);
+        }
+        return ColorUtils.blendARGB(tagBadgeIdle, tagBadgeActive, progress);
+    }
+
+    private static int badgeForWhiteText(int badge) {
+        // Luminance <= 0.18 keeps white digits above 4.5:1 throughout the transition.
+        if (ColorUtils.calculateLuminance(badge) <= 0.18) return badge;
+        float low = 0f, high = 1f;
+        for (int i = 0; i < 8; i++) {
+            float amount = (low + high) * 0.5f;
+            int candidate = ColorUtils.blendARGB(Color.BLACK, badge, amount);
+            if (ColorUtils.calculateLuminance(candidate) <= 0.18) {
+                low = amount;
+            } else {
+                high = amount;
+            }
+        }
+        return ColorUtils.blendARGB(Color.BLACK, badge, low);
+    }
 
     public class TabView extends View {
 
@@ -311,7 +355,9 @@ public class FilterTabsView extends FrameLayout {
         @SuppressLint("DrawAllocation")
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
-            if (useFolderTags()) {
+            final boolean tags = useFolderTags();
+            float tagProgress = 0f;
+            if (tags) {
                 // The tag owns its highlight so both share the same drag and reorder transform.
                 int id = currentTab.id;
                 float progress = id == selectedTabId ? 1f : 0f;
@@ -320,6 +366,7 @@ public class FilterTabsView extends FrameLayout {
                     int from = manualScrollingToId != -1 ? selectedTabId : previousId;
                     progress = id == to ? animatingIndicatorProgress : id == from ? 1f - animatingIndicatorProgress : 0f;
                 }
+                tagProgress = Math.max(0f, Math.min(1f, progress));
                 org.telegram.ui.ygram.TagStyle.draw(canvas, tagBackground, 0, getWidth(), getHeight() / 2f,
                         Theme.getColor(unactiveTextColorKey, resourcesProvider),
                         Theme.getColor(activeTextColorKey, resourcesProvider), progress, resourcesProvider);
@@ -414,7 +461,7 @@ public class FilterTabsView extends FrameLayout {
             }
 
             tabCounterVisible = (countWidth != 0 && !animateCounterRemove) ? (counterText != null ? 1.0f : editingStartAnimationProgress) : 0;
-            tabWidth = currentTab.titleWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp(-2 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
+            tabWidth = currentTab.titleWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp((tags ? TAG_BADGE_GAP : -2) * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
             float textX = (getMeasuredWidth() - tabWidth) / 2f;
             if (animateTextX) {
                 textX = textX * changeProgress + animateFromTextX * (1f - changeProgress);
@@ -489,15 +536,20 @@ public class FilterTabsView extends FrameLayout {
                     counterPaint.setColor(textPaint.getColor());
                 }
 
+                if (tags) {
+                    counterPaint.setColor(tagBadgeColor(tagProgress));
+                    textCounterPaint.setColor(Color.WHITE);
+                }
+
                 float x;
                 float titleWidth = currentTab.titleWidth;
                 if (animateTextChange) {
                     titleWidth = animateFromTitleWidth * (1f - changeProgress) + currentTab.titleWidth * changeProgress;
                 }
                 if (animateTextChange && titleAnimateOutLayout == null) {
-                    x = textX - titleXOffset + titleOffsetX + titleWidth + dp(5);
+                    x = textX - titleXOffset + titleOffsetX + titleWidth + dp(tags ? TAG_BADGE_GAP : 5);
                 } else {
-                    x = textX + titleWidth + dp(5);
+                    x = textX + titleWidth + dp(tags ? TAG_BADGE_GAP : 5);
                 }
                 int countTop = (getMeasuredHeight() - dp(TAB_COUNTER_HEIGHT)) / 2;
 
@@ -683,7 +735,7 @@ public class FilterTabsView extends FrameLayout {
             } else {
                 countWidth = 0;
             }
-            int tabWidth = currentTab.titleWidth + (countWidth != 0 ? countWidth + dp(6 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
+            int tabWidth = currentTab.titleWidth + (countWidth != 0 ? countWidth + dp((useFolderTags() ? TAG_BADGE_GAP : 6) * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
             int textX = (getMeasuredWidth() - tabWidth) / 2;
 
             if (textX != lastTextX) {
@@ -1707,7 +1759,8 @@ public class FilterTabsView extends FrameLayout {
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
-        canvas.clipPath(clipPath);
+        if (useFolderTags()) canvas.clipRect(0, 0, getWidth(), getHeight());
+        else canvas.clipPath(clipPath);
         super.dispatchDraw(canvas);
         if (unreadOnlyBannerProgress > 0 && unreadOnlyBanner != null) {
             final int wasAlpha = Theme.dividerPaint.getAlpha();

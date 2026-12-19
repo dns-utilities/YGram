@@ -21,7 +21,10 @@ public final class RestartPrompt {
     public static void show(BaseFragment host, int title, int message, Runnable apply, Runnable dismissed) {
         Activity activity = host.getParentActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (host.getFragmentView() != null) host.getFragmentView().performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
         AlertDialog prompt = new AlertDialog.Builder(activity, host.getResourceProvider())
+                .setBlurredBackground(false)
+                .setDimAlpha(0.18f)
                 .setTitle(activity.getString(title))
                 .setMessage(activity.getString(message))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)

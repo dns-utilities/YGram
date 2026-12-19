@@ -1,5 +1,69 @@
 # Changelog
 
+## Public Alpha 1 · source only
+
+- First [source prerelease](docs/ALPHA_1_SOURCE.md) based on private Alpha 12.3. Includes native settings, navigation, message tools, media workflows and experimental controls.
+- No installable APK. The Material 3 prototype and Alpha 2 work are separate.
+
+## 0.1.0-alpha.12.3 · Private regression build
+
+- Stop dialog animation updates when restart removes the window.
+- Enable hold and drag from custom left shortcuts and match mixed-case Settings queries.
+- Improve bright-photo control contrast with Glass, clarify the spoiler warning and apply the timed photo switch immediately. Reserve experiment restart prompts for layout changes.
+
+## 0.1.0-alpha.12.2 · Private candidate
+
+- Gate Activity, Starred and timed group photos under Experimental. Keep Default and Saved available independently.
+- Reconcile cached Activity with chat read state. Add local Read all activity and type icons. Skip unchanged list refreshes.
+- Restore native profile backgrounds and improve photo controls in flat mode. Reduce background effects in YGram dialogs.
+- Add an Android job fallback for timed deletion and automatically mark picker photos as spoilers when the timer applies. Deletion is best effort.
+- Bound the Removed Users selection controls and allow deselecting all.
+- Reuse complete WhatsApp pack conversions. Request the largest available Telegram photo in exports and separate skip reasons.
+
+## 0.1.0-alpha.12.1 · Unreleased
+
+- Keep the Material 3 prototype on its own feature branch. Restore Telegram controls in the baseline build.
+- Find YGram Settings at the top of Chat Settings or through Settings search. The original controls share the same values.
+- Open Message menu order as a Telegram settings page. Moving an action within the visible list no longer requests a scroll.
+
+## 0.1.0-alpha.12 · Unreleased
+
+- Keep folder badge digits white in light and dark themes. Darken the background when necessary.
+- Refresh Saved polls on delivery and use the correct media type for paging.
+- Choose the left shortcut from a checked list. The active shortcut stays visible in Chat Settings.
+- Use a static empty Activity label. Include more chats is available from ⋮ when there are more eligible chats.
+- Try Material 3 Expressive under Themes. This first pass covers shared switches, settings labels, sliders and filled buttons. Control haptics is separately searchable.
+
+## 0.1.0-alpha.11.6.1 · Unreleased
+
+- Fix a crash opening Message menu order on the OnePlus. Center the All caught up title below the duck.
+
+## 0.1.0-alpha.11.6 · Superseded
+
+- Reorder 26 Telegram and YGram message actions in Chat Settings. Reset restores the original per-message order.
+- Match timestamp stars to the rounded navigation star. Show a compact camera above a separate Profile.
+- Start Activity with unread events. Show Telegram’s animated duck after a completed empty scan.
+- Match preview progress and copying to the full photo in cache. Hide editing on view-only previews.
+- Add menu haptics and reduce restart and photo dialog dimming.
+
+## 0.1.0-alpha.11.5 · Unreleased
+
+- Reserve space on both sides of folder unread badges. Choose contrasting digits for the actual badge color.
+- Prepare Saved categories from available local media totals before the first swipe. Keep the row in place while waiting for missing totals and remove the initial label cross-fade.
+
+## 0.1.0-alpha.11.4 · Unreleased
+
+- Keep category labels visible after turning off tags. Handle swipes from empty space and keep Activity results visible during a refresh.
+- Align the Activity filter and Refresh actions. Use Telegram’s header menu for Starred categories and dismiss open menus when leaving a tab.
+- Restore the bottom bar slider and use matching rounded outlines and fills for Starred and Saved.
+- Give folder and media tags solid fills and visible outlines. Tap to change categories. Horizontal list swipes in tag mode switch bottom tabs.
+- Use Telegram's ViewPagerFixed for Starred and Activity in strip mode. Let Saved and other category pages reach the last category before handing a forward swipe to Chats.
+
+## 0.1.0-alpha.11.3 · Unreleased
+
+- New layered blue Y for the default launcher, account badge, splash and welcome screen. The notification and Android themed icon use the solid silhouette.
+- Vintage uses a solid white Y on deep blue. Aqua uses a frosted Y over teal and blue. Nox has a moonlit Y with stars placed around the mark. Existing launcher selections and Premium eligibility stay intact.
+
 ## 0.1.0-alpha.11.2 · Unreleased
 
 - Store DEX uncompressed in local beta APKs and hash each translation key once during language setup. Larger beta download, less work at cold start.

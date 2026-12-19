@@ -259,7 +259,7 @@ public final class BotDestinations extends UniversalFragment implements Notifica
             body.append("\n\n• ").append(t.title).append(" (").append(id).append(")");
             if (admin) body.append("\n").append(t.preview);
         }
-        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(text(admin ? R.string.YGramBotConfirm : R.string.YGramBotMemberConfirm, bot.username, plan.size()))
                 .setMessage(body.toString())
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)

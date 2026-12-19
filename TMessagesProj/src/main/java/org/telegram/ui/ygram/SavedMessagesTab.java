@@ -28,7 +28,44 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
         return args;
     }
 
-    public SavedMessagesTab() { super(arguments(), null); }
+    private final org.telegram.messenger.ygram.SavedTabCounts cachedTabs;
+
+    public SavedMessagesTab(org.telegram.messenger.ygram.SavedTabCounts cachedTabs) {
+        super(arguments(), null);
+        this.cachedTabs = cachedTabs;
+    }
+
+    // Read only the existing category totals. Creating a full media preloader
+    // here would start message downloads before the user visits Saved.
+    public static void readCachedTabs(org.telegram.messenger.MessagesStorage storage, long owner,
+            org.telegram.messenger.Utilities.Callback<org.telegram.messenger.ygram.SavedTabCounts> ready) {
+        if (owner == 0) return;
+        storage.getStorageQueue().postRunnable(() -> {
+            int[] counts = new int[org.telegram.messenger.MediaDataController.MEDIA_TYPES_COUNT];
+            java.util.Arrays.fill(counts, -1);
+            try {
+                org.telegram.SQLite.SQLiteCursor cursor = storage.getDatabase().queryFinalized(
+                        "SELECT type, count FROM media_counts_v2 WHERE uid = ? AND old = 0", owner);
+                try {
+                    while (cursor.next()) {
+                        int type = cursor.intValue(0);
+                        if (type >= 0 && type < counts.length) counts[type] = cursor.intValue(1);
+                    }
+                } finally {
+                    cursor.dispose();
+                }
+            } catch (Exception unavailable) {
+                // Normal media loading remains authoritative on cache miss.
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> ready.run(
+                    new org.telegram.messenger.ygram.SavedTabCounts(owner, counts)));
+        });
+    }
+
+    public boolean seedTabs(long dialog, int[] media) {
+        return cachedTabs != null && dialog == getUserConfig().getClientUserId() && cachedTabs.seed(dialog, media);
+    }
 
     @Override public boolean onFragmentCreate() {
         long owner = getUserConfig().getClientUserId();
@@ -93,9 +130,14 @@ public class SavedMessagesTab extends MediaActivity implements MainTabsActivity.
     @Override public GlassSourceRenderNode getGlassSource() { return getBaseSimpleGlass().getGlassSource(); }
     @Override public GlassSourceRenderNode getFrostedGlassSource() { return getBaseSimpleGlass().getFrostedGlassSource(); }
 
+    @Override public void onPause() {
+        closeOpenMenuOverlay(true);
+        super.onPause();
+    }
+
     @Override public boolean canParentTabsSlide(MotionEvent event, boolean forward) {
-        return forward && sharedMediaLayout != null && !sharedMediaLayout.isActionModeShown()
-                && sharedMediaLayout.isCurrentTabFirst() && sharedMediaLayout.isSwipeBackEnabled();
+        return sharedMediaLayout != null && !closeOpenMenuOverlay(false) && !simpleActionBar.isSearchFieldVisible()
+                && sharedMediaLayout.canSlideToMainTab(event, forward);
     }
 
     @Override public void onParentScrollToTop() {

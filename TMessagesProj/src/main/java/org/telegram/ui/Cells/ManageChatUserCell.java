@@ -53,6 +53,7 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
         if (selecting && removedCheck == null) {
             removedCheck = new org.telegram.ui.Components.CheckBox2(getContext(), 21, resourcesProvider);
             removedCheck.setDrawUnchecked(true);
+            removedCheck.setClickable(false);
             addView(removedCheck, LayoutHelper.createFrame(24, 24,
                     (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 18, 0, 18, 0));
         }
@@ -61,7 +62,11 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             removedCheck.setChecked(checked, false);
             setSelected(selecting && checked);
         }
-        if (selecting && optionsButton != null) optionsButton.setVisibility(GONE);
+        if (optionsButton != null) {
+            // RecyclerListView hit-tests clickable children even when they are hidden.
+            optionsButton.setClickable(!selecting);
+            if (selecting) optionsButton.setVisibility(GONE);
+        }
     }
     private ImageView customImageView;
     private Object currentObject;

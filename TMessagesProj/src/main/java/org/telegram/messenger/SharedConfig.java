@@ -601,7 +601,9 @@ public class SharedConfig {
             if (YGramOption.available()) {
                 ygramStickerStep = Math.max(0, Math.min(5, preferences.getInt("ygram_sticker_step", 4)));
                 for (YGramOption option : YGramOption.values()) {
-                    option.set(preferences.getBoolean(option.key, option.defaultValue));
+                    boolean preview = option == YGramOption.ACTIVITY || option == YGramOption.STARRED || option == YGramOption.TIMED_PHOTOS;
+                    option.set(preferences.getBoolean(option.key, preview
+                            ? ApplicationLoader.applicationContext.getPackageName().endsWith(".beta") : option.defaultValue));
                 }
             }
             SaveToGallerySettingsHelper.load(preferences);

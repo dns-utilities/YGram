@@ -1,9 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="72dp" android:height="72dp"
-    android:viewportWidth="72" android:viewportHeight="72">
-    <!-- The open seam separates the two strokes even at launcher size. -->
-    <path android:fillColor="#70F5CD"
-        android:pathData="M7,12 Q5,9 9,9 H19 Q23,9 25,12 L34,25 L26,36 Z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M48,12 Q50,9 54,9 H64 Q67,9 65,12 L44,42 V53 Q44,58 39,61 L31,65 Q28,66 28,62 V43 Q28,40 30,37 Z" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <group android:translateX="-12" android:translateY="-13.5">
+        <path android:pathData="M23.4,23.5 L36,39.5 L48.6,23.5 M36,39.5 V52" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#FFFFFF" />
+    </group>
 </vector>

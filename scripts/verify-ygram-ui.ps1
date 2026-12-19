@@ -54,24 +54,33 @@ if ($factory.Contains('new ChatActivity(') -or $saved.Contains('ChatActivityEnte
     throw 'Check the embedded Saved reader, self-chat route, privacy and footer clearance.'
 }
 $menu = Get-Content -Raw "$ui/SettingsActivity.java"
+# Keep the redesign isolated on feat/material-3-expressive.
+if ((Test-Path "$ui/ygram/MaterialControls.java") -or $theme -match 'useSettingsStyle|YGramMaterial|YGramHaptics' -or
+    $settings -match 'YGramMaterial|YGramHaptics') {
+    throw 'Material prototype found in the baseline build.'
+}
+$shortcut = Get-Content -Raw "$ui/ygram/ShortcutSheet.java"
 $restart = Get-Content -Raw "$ui/ygram/RestartPrompt.java"
 if (!$menu.Contains('R.drawable.msg_reset, context.getString(R.string.YGramRestart)') -or
     !$menu.Contains('RestartPrompt.show(SettingsActivity.this') -or
     !$restart.Contains('Intent.makeRestartActivityTask(') -or
     !$restart.Contains('setNegativeButton(') -or !$restart.Contains('setPositiveButton(') -or
-    !$theme.Contains('wheel.bind(prefs.getInt("ygram_left_shortcut"') -or !$theme.Contains('wheel::reset') -or
-    ([regex]::Matches($theme, 'RestartPrompt\.show\(')).Count -ne 3) {
-    throw 'Check the manual restart action and all three layout confirmation paths.'
+    !$theme.Contains('ShortcutSheet.current(') -or !$theme.Contains('ShortcutSheet.show(') -or
+    !$shortcut.Contains('if (choice < 0 || choice == selected()') -or
+    !$shortcut.Contains('RestartPrompt.show(') -or !$shortcut.Contains('edit().putInt(KEY, choice)') -or
+    !$theme.Contains('RestartPrompt.show(this, R.string.YGramCircle,') -or
+    !$theme.Contains('RestartPrompt.show(this, R.string.YGramGlass,')) {
+    throw 'Check the manual restart action and the shortcut, Profile and Glass confirmation paths.'
 }
 $library = Get-Content -Raw "$ui/ygram/MediaListFragment.java"
 if ($stars -notmatch 'class Tab extends StarredMessagesActivity' -or
     !$stars.Contains('extends MediaListFragment') -or !$library.Contains('implements MainTabsActivity.TabFragmentDelegate') -or
     !$library.Contains('SharedMediaLayout.attachMediaTabs') -or !$library.Contains('SharedMediaLayout.styleMediaTabs') -or
-    !$stars.Contains('StarRef.filter(') -or !$stars.Contains('menu.addChecked(filter == null') -or
+    !$stars.Contains('StarRef.filter(') -or !$stars.Contains('row.getCheckView().setChecked(checked, false)') -or
     !$stars.Contains('AlertsCreator.createSingleChoiceDialog') -or
     !$library.Contains('getBaseSimpleGlass().getGlassSource()') -or
     !$library.Contains('getBaseSimpleGlass().getFrostedGlassSource()') -or
-    $library -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(listView,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
+    $library -notmatch '(?s)BaseFragmentSimpleGlass\.setListViewParams\(list,[^;]+DialogsActivity\.MAIN_TABS_HEIGHT_WITH_MARGINS') {
     throw 'Check the Starred list backdrop, native footer fade and last-row clearance.'
 }
 $export = Get-Content -Raw "$ui/ygram/ChatExport.java"
@@ -98,7 +107,7 @@ if (!$gif.Contains('NotificationCenter.fileLoaded') -or $gif.Contains('Thread.sl
 }
 if (!$saved.Contains('this::onInsetsInternal') -or !$saved.Contains('simpleActionBar.setBackButtonDrawable(null)') -or
     !$saved.Contains('FragmentFloatingButton.createDefaultLayoutParams()') -or !$saved.Contains('presentFragment(new ChatActivity(args))') -or
-    !$stars.Contains('ItemOptions.makeOptions(this, categoryMenu)') -or $stars.Contains('choose(null)') -or
+    !$stars.Contains('categoryMenu = createOverflow(FILTER)') -or !$stars.Contains('onShowSubMenu() { populateCategories(); }') -or $stars.Contains('choose(null)') -or
     !$folders.Contains('canvas.clipPath(tagClip)') -or !$folders.Contains('if (useFolderTags()) return;') -or
     !$export.Contains('option(list, R.string.YGramAdvanced, false') -or
     !$export.Contains('useFilters ? senders.getText()') -or !$export.Contains('useFilters ? contains.getText()')) {
@@ -129,6 +138,27 @@ if ($manifest -notmatch '(?s)<provider android:name="org\.telegram\.ui\.ygram\.w
     throw 'Check WhatsApp provider access and filtering before media downloads.'
 }
 $dialogs = Get-Content -Raw "$ui/DialogsActivity.java"
+$orderSheet = Get-Content -Raw "$ui/ygram/MessageMenuOrder.java"
+# A full-height sheet leaves the title under the system status bar.
+if (!$orderSheet.Contains('extends UniversalFragment') -or !$orderSheet.Contains('useSimpleActionBar() { return true; }') -or
+    !$orderSheet.Contains('super.createView(context)') -or $orderSheet.Contains('BottomSheet') -or
+    $orderSheet.Contains('smoothScrollToPosition(') -or
+    !(Get-Content -Raw "$ui/ygram/ChatOptionsSheet.java").Contains('host.presentFragment(new MessageMenuOrder())') -or
+    !$chat.Contains('MessageMenuOrder.apply(options, items, icons)') -or
+    !$orderSheet.Contains('listView.listenReorder(') -or !$orderSheet.Contains('listView.adapter.reorderDone()')) {
+    throw 'Verify the native order page, drag handler and move controls.'
+}
+# Persisted option IDs may collide or change when upstream adds a message action.
+$actionIds = @{}
+foreach ($match in [regex]::Matches($orderSheet, 'labels\.put\((\w+),')) {
+    $option = $match.Groups[1].Value
+    $idMatch = [regex]::Match($chat, "\b$option\s*=\s*(\d+)\s*[,;]")
+    if (!$idMatch.Success) {throw "Check the numeric message action for $option"}
+    $actionId = $idMatch.Groups[1].Value
+    if ($actionIds.ContainsKey($actionId)) {throw "Duplicate message action $option with ID $actionId"}
+    $actionIds[$actionId] = $option
+}
+if (!$actionIds.Count) {throw 'Missing reorderable message actions'}
 $feed = Get-Content -Raw "$ui/ygram/ActivityFeed.java"
 $bot = Get-Content -Raw "$ui/ygram/BotDestinations.java"
 $share = Get-Content -Raw "$ui/Components/ShareAlert.java"
@@ -147,14 +177,36 @@ if (!$dialogs.Contains('activityBell.setEnabled(visibility >= 0.95f)') -or
     !$bot.Contains('YGramBotConfirm') -or !$bot.Contains('TL_channels_getParticipant')) {
     throw 'Check Activity cache boundaries and the reviewed bot destination queue.'
 }
-$wheel = Get-Content -Raw "$ui/ygram/ShortcutPicker.java"
+$shared = Get-Content -Raw "$ui/Components/SharedMediaLayout.java"
 $strip = Get-Content -Raw "$ui/Components/ScrollSlidingTextTabStrip.java"
+# Source checks guard the wiring. Reproduce the transitions on hardware before release.
+if (!$folders.Contains('countWidth + dp(useFolderTags() ? TAG_BADGE_GAP : -2)') -or
+    !$folders.Contains('ColorUtils.calculateLuminance(badge)') -or !$folders.Contains('textCounterPaint.setColor(Color.WHITE)') -or
+    !$folders.Contains('counterPaint.setColor(tagBadgeColor(tagProgress))') -or
+    ([regex]::Matches($shared, 'if \(type == MEDIA_POLL\) \{\s*(?://[^\n]+\s*)?adapter = pollAdapter;')).Count -ne 2 -or
+    !$shared.Contains('loadFromStart(stype)') -or !$shared.Contains('searchWas && mediaPages[a].selectedType != TAB_POLL') -or
+    $feed.Contains('utyan_cache') -or $feed.Contains('asButton(MORE,') -or !$feed.Contains('expandAction = menu.addSubItem') -or
+    !$tabs.Contains('SavedMessagesTab.readCachedTabs(') -or !$shared.Contains('updateTabs(!saved)') -or
+    !$library.Contains('setAllowDisallowInterceptTouch(false)') -or
+    !$library.Contains('ignorePreviewTouch = busy()') -or !$library.Contains('closeOpenMenuOverlay(false)') -or
+    !$saved.Contains('closeOpenMenuOverlay(false)') -or !$shared.Contains('ev.getY() >= categoryContentTop()') -or
+    !$strip.Contains('restoreStripBounds') -or !$feed.Contains('createOverflow(-52)') -or
+    !$feed.Contains('R.drawable.msg_markunread') -or !$feed.Contains('R.drawable.msg_retry') -or
+    !$feed.Contains('R.string.YGramFeedShowAll') -or !$feed.Contains('!hasSnapshot') -or
+    !$feed.Contains('expandQueued = true') -or $stars.Contains('setFixedWidth(224)')) {
+    throw 'Check category swipe tracking, tag reset, native overflow menus and stable Activity refresh.'
+}
 $strings = Get-Content -Raw "$root/res/values/strings.xml"
 foreach ($match in [regex]::Matches($stars, 'formatPluralString\("([^"]+)"')) {
     $key = $match.Groups[1].Value
     if (!$strings.Contains('name="' + $key + '_other"')) {throw "Missing Starred plural $key"}
 }
-if (!$wheel.Contains('NumberPicker') -or !$wheel.Contains('SCROLL_STATE_IDLE') -or !$wheel.Contains('ACTION_CANCEL') -or
+if ($theme.Contains('ShortcutPicker') -or $theme.Contains('TYPE_BOTTOM_BAR') -or
+    !$library.Contains('extends ViewPagerFixed') -or $library.Contains('PageSwipe') -or
+    !$library.Contains('!tabs.showTags() && super.onInterceptTouchEvent') -or
+    !$shared.Contains('scrollSlidingTextTabStrip.showTags() && !startedTracking') -or
+    !$saved.Contains('canSlideToMainTab(event, forward)') -or
+    !$library.Contains('CategoryNavigation.allowParent') -or !$shared.Contains('CategoryNavigation.allowParent') -or
     !$folders.Contains('TagStyle.draw') -or !$strip.Contains('TagStyle.draw') -or !(Get-Content -Raw "$ui/Components/SharedMediaLayout.java").Contains('tabs.enableMediaTags()') -or
     !$library.Contains('tabs.selectTabWithId') -or !$library.Contains('selectedPage() == 0') -or
     !$saved.Contains('simpleActionBar.updateColors()') -or !$stars.Contains('loadingItem()') -or
@@ -166,12 +218,56 @@ if (!$wheel.Contains('NumberPicker') -or !$wheel.Contains('SCROLL_STATE_IDLE') -
 foreach ($glyph in 'saved','star','activity') {
     $icon = "ygram_${glyph}_filled"
     $vector = [xml](Get-Content -Raw "$root/res/drawable/$icon.xml")
+    if ($glyph -ne 'activity') {
+        $outline = [xml](Get-Content -Raw "$root/res/drawable/ygram_${glyph}_outline.xml")
+        foreach ($attribute in 'pathData','strokeWidth','strokeLineJoin','strokeLineCap') {
+            if ($outline.vector.path.$attribute -ne $vector.vector.path.$attribute) {
+                throw "The $glyph silhouette changes on selection ($attribute)"
+            }
+        }
+        if ($outline.vector.path.fillColor -ne '#00000000' -or $vector.vector.path.fillColor -ne '#FFFFFFFF') {
+            throw "Check $glyph outline and active fill"
+        }
+    }
     if ($vector.vector.viewportWidth -ne '24' -or $vector.vector.viewportHeight -ne '24' -or
         !(Get-Content -Raw "$ui/Components/glass/GlassTabView.java").Contains("R.drawable.$icon")) {throw "Check selected glyph $glyph"}
 }
 $labels = ([xml](Get-Content -Raw "$root/res/values/ygram.xml")).resources.string.name
 if (($labels | Sort-Object -Unique).Count -ne $labels.Count) { throw 'Duplicate setting label' }
 $ids = @{}
+foreach ($group in 'Navigation','Appearance','Messages','Voice','Experimental') {
+    if ([regex]::Matches($theme, "addYGram${group}Rows\(\);").Count -ne 2) { throw "Missing shared $group settings" }
+}
+if (!$theme.Contains('presentFragment(new ThemeActivity(THEME_TYPE_YGRAM))') -or
+    !$theme.Contains('simpleActionBar.setTitle(context.getString(R.string.YGramSettings))')) { throw 'Missing native YGram Settings page' }
+# Source wiring checks only. Light and dark rendering still require device tests.
+$backdrop = Get-Content -Raw "$ui/Components/blur3/drawable/BlurredBackgroundDrawable.java"
+$provider = Get-Content -Raw "$ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java"
+$cell = Get-Content -Raw "$ui/Cells/ManageChatUserCell.java"
+$removed = Get-Content -Raw "$ui/ChatUsersActivity.java"
+if ($backdrop.Contains('solid = Theme.getColor(Theme.key_windowBackgroundWhite)') -or
+    !$provider.Contains('FLAT.enabled() ? colorTarget : 0x66000000') -or
+    !$cell.Contains('optionsButton.setClickable(!selecting)') -or
+    !$removed.Contains('R.string.DeselectAll') -or !$removed.Contains('menu.addItem(702, R.drawable.msg_select)')) {
+    throw 'Check overlay contrast, checkbox hit testing and select-all bounds.'
+}
+if (!$feed.Contains('dialogs_read_inbox_max') -or !$feed.Contains('R.string.YGramReadActivity') -or
+    !$feed.Contains('if (changed) listView.adapter.update(false)') -or !$feed.Contains('readKey()') -or
+    !$shortcut.Contains('if (!allowed(i)) continue') -or !$tabs.Contains('ShortcutSheet.selected()')) {
+    throw 'Check Activity state reconciliation and shortcut gates.'
+}
+if (!$settings.Contains('text.toLowerCase(java.util.Locale.ROOT).split(" ")') -or
+    !$tabs.Contains('if (leftShortcut == 0) tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS])') -or
+    !$theme.Contains('setChecked(SharedConfig.toggleYGramOption(YGramOption.TIMED_PHOTOS))') -or
+    ([regex]::Matches($theme, 'R\.string\.YGramExperimentRestartInfo')).Count -ne 2) {
+    throw 'Check settings search, shortcut dragging and experiment changes.'
+}
+# Static lifecycle guards. Exercise the actual detach race on a phone.
+$alert = Get-Content -Raw "$ui/ActionBar/AlertDialog.java"
+if ($alert -notmatch 'public void onDetachedFromWindow\(\)\s*\{[^}]*cancelWindowAnimation\(\)' -or
+    $alert -notmatch 'dimAnimator == animator && decor.isAttachedToWindow\(\) && decor.getParent\(\) != null') {
+    throw 'A dim frame must never update a detached dialog during restart.'
+}
 $indexed = @{}
 foreach ($line in $settings.Split([char]10)) {
     if ($line -notmatch 'new SearchResult\((\d+), .*?R.string.(YGram\w+)\), "(\w+)", getString\(R.string.(\w+)\)') {continue}
@@ -191,10 +287,40 @@ foreach ($label in [regex]::Matches($surfaces, 'R\.string\.(YGram\w+)') | ForEac
     if (!$indexed.ContainsKey($label)) {throw "No settings search destination for $label"}
 }
 if (!$indexed.Count) {throw 'Empty YGram index'}
-$icons = [xml](Get-Content -Raw 'TMessagesProj_App/src/main/res/values-anydpi-v23/branding.xml')
-$icons = @($icons.resources.item | Where-Object { $_.type -eq 'mipmap' -and $_.name -match 'foreground_sa$' })
-if (!$icons.Count) {throw 'Missing launcher previews'}
-foreach ($icon in $icons) {
-    if ($icon.InnerText -ne '@drawable/ygram_foreground') {throw "Preview must use inset foreground: $($icon.name)"}
+$res = 'TMessagesProj_App/src/main/res'
+$branding = [xml](Get-Content -Raw "$res/values-anydpi-v23/branding.xml")
+$controller = Get-Content -Raw "$ui/LauncherIconController.java"
+$variants = @(
+    @{name='Default'; id=''; style='layered'},
+    @{name='Vintage'; id='_6'; style='solid'},
+    @{name='Aqua'; id='_4'; style='frost'},
+    @{name='Premium'; id='_3'; style='layered'},
+    @{name='Turbo'; id='_5'; style='layered'},
+    @{name='Nox'; id='_2'; style='nox'}
+)
+foreach ($v in $variants) {
+    $name = $v.name
+    $alias = if ($name -eq 'Default') { 'ygram_icon' } else { 'ygram_icon_' + $name.ToLowerInvariant() }
+    $preview = 'icon' + $v.id + '_foreground_sa'
+    $binding = $branding.SelectSingleNode("//item[@type='mipmap' and @name='$preview']")
+    $icon = ([xml](Get-Content -Raw "$res/drawable-v26/$alias.xml")).'adaptive-icon'
+    if (!$binding -or $binding.InnerText -ne $icon.foreground.drawable -or
+        !$controller.Contains("R.mipmap.$preview, R.string.AppIcon$name")) {throw "Preview mismatch for $name"}
+    if ($icon.monochrome.drawable -ne '@drawable/ygram_foreground_solid') {throw "Missing solid themed Y for $name"}
+    $fg = $binding.InnerText.Split('/')[1]
+    $inset = ([xml](Get-Content -Raw "$res/drawable-v26/$fg.xml")).inset
+    $mark = '@drawable/ygram_' + $v.style
+    if ($inset.drawable -ne $mark -or $inset.inset -ne '16.666667%') {throw "Check 72 in 108 adaptive canvas for $name"}
+    if ($alias -eq 'ygram_icon') {$alias = 'ygram_badge'}
+    $legacy = ([xml](Get-Content -Raw "$res/drawable/$alias.xml")).'layer-list'.item
+    if ($legacy[0].drawable -ne $icon.background.drawable -or $legacy[1].drawable -ne $mark) {throw "Legacy mismatch for $name"}
 }
-"Validated $($indexed.Count) search results and $($icons.Count) launcher foreground mappings."
+$splash = ([xml](Get-Content -Raw "$res/drawable/tg_splash_320.xml")).vector
+$defaultY = ([xml](Get-Content -Raw "$res/drawable/ygram_layered.xml")).vector
+if ($splash.group.path.Count -ne $defaultY.path.Count) {throw 'Splash layer count changed'}
+for ($i = 0; $i -lt $defaultY.path.Count; $i++) {
+    foreach ($attr in 'pathData','strokeColor','strokeWidth','strokeLineCap','strokeLineJoin') {
+        if ($splash.group.path[$i].$attr -ne $defaultY.path[$i].$attr) {throw "Splash Y mismatch at layer $i ($attr)"}
+    }
+}
+"Validated $($actionIds.Count) message actions, $($indexed.Count) search results, $($variants.Count) launcher mappings and splash geometry."

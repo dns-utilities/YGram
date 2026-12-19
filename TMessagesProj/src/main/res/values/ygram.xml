@@ -1,6 +1,10 @@
 <resources>
+    <string name="YGramSettings">YGram Settings</string>
     <!-- Only the regular YGram app overlays the client identity. -->
     <bool name="ygram_branding">false</bool>
+    <!-- Other app targets continue sharing the original foreground. -->
+    <item type="mipmap" name="icon_4_foreground_sa">@mipmap/icon_foreground_sa</item>
+    <item type="mipmap" name="icon_2_foreground_sa">@mipmap/icon_foreground_sa</item>
     <string name="YGramMaskPhone">Hide my phone number</string>
     <string name="YGramShowNumber">Tap to show phone number</string>
     <string name="YGramHideNumber">Tap to hide phone number</string>
@@ -90,7 +94,7 @@
     <string name="YGramPrivateTools">Private chat tools</string>
     <string name="YGramPrivateToolsInfo">Offer Select text, Copy photo and Export chat in private conversations and groups where saving is allowed.</string>
     <string name="YGramBar">Bottom bar</string>
-    <string name="YGramBarInfo">Choose the left shortcut. Default follows Telegram. Restart YGram to apply layout changes.</string>
+    <string name="YGramBarInfo">Tap Left shortcut to choose a tab. Changing the layout restarts YGram.</string>
     <string name="YGramRestart">Restart YGram</string>
     <string name="YGramFlatRestartInfo">Switch to solid backgrounds and Dark Blue? YGram will restart to refresh all screens.</string>
     <string name="YGramGlassRestartInfo">Turn glass effects back on? YGram will restart to refresh all screens.</string>
@@ -102,10 +106,11 @@
     <string name="YGramChooseAll">Choose All to see stars in other categories.</string>
     <string name="YGramComposeSaved">Add a saved message</string>
     <string name="YGramNoSaved">No saved messages yet</string>
+    <string name="YGramExperimentRestartInfo">Restart YGram to update the available tabs and menus?</string>
     <string name="YGramLayoutRestartInfo">Restart YGram to apply the new bottom bar layout?</string>
     <string name="YGramRestartInfo">Restart YGram now? Your accounts will stay signed in.</string>
     <string name="YGramFolderTags">Tab tags</string>
-    <string name="YGramFolderTagsInfo">Use solid tags for chat folders, Saved, Starred, Activity and media tabs.</string>
+    <string name="YGramFolderTagsInfo">Tap a tag to change categories. Swipe across the list to switch bottom tabs.</string>
     <string name="YGramSavedSwipe">Saved Messages sidebar swipe</string>
     <string name="YGramSavedSwipeInfo">Swipe to open the Saved Messages chat list. Turn this off to use the three-dot menu instead.</string>
     <string name="YGramNews">News</string>
@@ -135,13 +140,13 @@
     <string name="YGramGifSticker">Send as sticker</string>
     <string name="YGramGifError">Could not create this sticker. Check the download and connection.</string>
     <string name="YGramDeleteTimer">Delete after…</string>
-    <string name="YGramTimerInfo">Start the timer now? YGram will request deletion for everyone after %1$d seconds. It may run late or fail if the app is closed, offline or loses permission. People can keep copies. This is not view-once media.</string>
+    <string name="YGramTimerInfo">YGram will request deletion in %1$d seconds. It may fail or run late if closed or offline. Copies can remain.</string>
     <string name="YGramTimerStart">Start timer</string>
     <string name="YGramTimerCancel">Cancel deletion timer</string>
     <string name="YGramTimerStarted">Deletion timer started</string>
     <string name="YGramTimerFailed">Could not request deletion. Check the photo and permissions.</string>
     <string name="YGramExportBlocked">Export is unavailable for protected chats. For other private chats, enable Private chat tools in Chat Settings.</string>
-    <string name="YGramTimerBefore">After sending, YGram will request deletion for everyone after %1$d seconds. This may run late or fail when offline, closed or missing permission. People can keep copies. This is not view-once media. Send as a regular photo.</string>
+    <string name="YGramTimerBefore">Send with a spoiler? YGram will request deletion %1$d seconds after sending. It may fail or run late if closed or offline. Copies can remain.</string>
     <string name="YGramStarPageEmpty">No matching starred messages on this page.</string>
     <string name="YGramStarPageSearch">Search this page</string>
     <string name="YGramAdvanced">Advanced options</string>
@@ -160,10 +165,12 @@
     <string name="YGramFeedReplies">Replies</string>
     <string name="YGramFeedReactions">Reactions</string>
     <string name="YGramFeedUnread">Unread only</string>
+    <string name="YGramCaughtUp">All caught up</string>
+    <string name="YGramFeedShowAll">Show all activity</string>
     <string name="YGramFeedMore">Include more chats</string>
     <string name="YGramFeedError">Could not load recent activity. Tap to retry.</string>
     <string name="YGramFeedEmpty">No matching activity in recent messages</string>
-    <string name="YGramFeedInfo">Recent activity from chats cached on this device. Opening a message takes you to the original.</string>
+    <string name="YGramFeedInfo">Recent activity from chats cached on this device.</string>
     <string name="YGramFeedReacted">%1$s reacted %2$s</string>
     <string name="YGramFeedReply">%1$s replied to you</string>
     <string name="YGramFeedMention">%1$s mentioned you</string>
@@ -199,4 +206,16 @@
     <string name="YGramPackInvalid">Telegram could not accept this sticker. Try another sticker or pack.</string>
     <string name="YGramPackLimit">Telegram has limited changes. Try again later.</string>
     <string name="YGramTagSearch">Folder tags</string>
+    <string name="YGramMessageMenuOrder">Message menu order</string>
+    <string name="YGramMessageMenuOrderInfo">Hold and drag an action to move it, or tap to choose a position. Only available actions appear in each message menu.</string>
+    <string name="YGramMenuMoveUp">Move up</string>
+    <string name="YGramMenuMoveDown">Move down</string>
+    <string name="YGramStarredExperiment">Starred Messages</string>
+    <string name="YGramStarredExperimentInfo">Keep local bookmarks and offer Starred as a bottom tab.</string>
+    <string name="YGramActivityExperiment">Activity</string>
+    <string name="YGramActivityExperimentInfo">Show the bell and offer Activity as a bottom tab. Results come from recent chats on this device.</string>
+    <string name="YGramTimedPhotosExperiment">Timed photos</string>
+    <string name="YGramTimedPhotosExperimentInfo">Request deletion in groups and channels. Deletion can be late or fail.</string>
+    <string name="YGramReadActivity">Read all activity</string>
+    <string name="YGramSkipReasons">Excluded messages %1$d · Unsupported media %2$d · Over size limit %3$d · Files unavailable %4$d</string>
 </resources>

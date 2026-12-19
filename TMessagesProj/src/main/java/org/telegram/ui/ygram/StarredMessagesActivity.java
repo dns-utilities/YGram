@@ -53,9 +53,16 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
                 label(R.string.SharedFilesTab2), label(R.string.SharedLinksTab2) };
     }
     @Override protected void selectPage(int id) {
+        // Only Chats groups results by source. Other tabs filter the same page.
+        boolean needsPage = needsFirstPage(id);
+        if (needsPage) {
+            page.clear();
+            indexLoaded = false;
+        }
         mediaTab = id;
         offset = 0;
-        reload();
+        listView.adapter.update(false);
+        if (needsPage) reload();
     }
 
     private static final int PAGE = 20, FILTER = -10, NEXT = -11, BACK = -12, RETRY = -13;
@@ -88,31 +95,40 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
                 searchPage("");
             }
         });
-        categoryMenu = simpleActionBar.createMenu().addItem(FILTER, R.drawable.ic_ab_other);
-        categoryMenu.setContentDescription(label(R.string.YGramStarCategory));
-        categoryMenu.setOnClickListener(v -> showCategories());
+        categoryMenu = createOverflow(FILTER);
+        // Both taps and press-and-drag open through Telegram's own menu listener.
+        categoryMenu.getPopupLayout();
+        categoryMenu.setSubMenuDelegate(new org.telegram.ui.ActionBar.ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+            @Override public void onShowSubMenu() { populateCategories(); }
+            @Override public void onHideSubMenu() {}
+        });
         return root;
     }
 
-    private void showCategories() {
-        if (!valid() || simpleActionBar.isSearchFieldVisible()) return;
-        org.telegram.ui.Components.ItemOptions options =
-                org.telegram.ui.Components.ItemOptions.makeOptions(this, categoryMenu).setFixedWidth(224).setDimAlpha(0);
-        options.add(R.drawable.msg_discussion, label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats), () -> {
+    private void populateCategories() {
+        categoryMenu.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+        // Use the same anchored action-bar overlay as Saved > View as chats.
+        categoryMenu.removeAllSubItems();
+        categoryMenu.addSubItem(0, R.drawable.msg_discussion,
+                label(byChat ? R.string.YGramStarViewAll : R.string.YGramStarViewChats)).setOnClickListener(v -> {
+            categoryMenu.closeSubMenu();
             if (!valid()) return;
             byChat = !byChat;
             resetPage();
         });
-        options.addGap();
-        addCategory(options, null);
-        addCategory(options, "");
-        for (String name : categories) addCategory(options, name);
-        options.show();
+        categoryMenu.addColoredGap();
+        addCategory(null);
+        addCategory("");
+        for (String name : categories) addCategory(name);
     }
 
-    private void addCategory(org.telegram.ui.Components.ItemOptions menu, String name) {
-        menu.addChecked(filter == null ? name == null : filter.equalsIgnoreCase(name), category(name), () -> {
-            if (!valid()) return;
+    private void addCategory(String name) {
+        org.telegram.ui.ActionBar.ActionBarMenuSubItem row = categoryMenu.addSubItem(0, 0, category(name), true);
+        boolean checked = filter == null ? name == null : filter.equalsIgnoreCase(name);
+        row.getCheckView().setChecked(checked, false);
+        row.setOnClickListener(v -> {
+            categoryMenu.closeSubMenu();
+            if (!valid() || checked) return;
             filter = name;
             resetPage();
         });
@@ -140,7 +156,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         AndroidUtilities.runOnUIThread(applySearch, next.isEmpty() ? 0 : 120);
     }
 
-    private boolean matchesTab(MessageObject message) {
+    private boolean matchesTab(MessageObject message, int mediaTab) {
         if (!query.isEmpty()) {
             if (message == null) return false;
             long id = message.getDialogId();
@@ -385,7 +401,20 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         return name == null ? label(R.string.YGramStarAll) : name.isEmpty() ? label(R.string.YGramStarLoose) : name;
     }
 
-    @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+    private boolean needsFirstPage(int id) {
+        return offset != 0 || byChat && (mediaTab == 0) != (id == 0);
+    }
+
+    @Override protected void fillPreview(ArrayList<UItem> items, int id) {
+        if (needsFirstPage(id)) items.add(loadingItem());
+        else fillPage(items, id);
+    }
+
+    @Override protected void fillCurrent(ArrayList<UItem> items) {
+        fillPage(items, mediaTab);
+    }
+
+    private void fillPage(ArrayList<UItem> items, int tab) {
         if (page.isEmpty()) {
             if (!indexLoaded) items.add(loadingItem());
             if (indexLoaded) {
@@ -399,7 +428,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         if (offset > 0) items.add(UItem.asButton(BACK, label(R.string.YGramStarPrev)));
         for (int i = 0; i < page.size(); i++) {
             MessageObject message = previews.get(page.get(i));
-            if (!matchesTab(message)) continue;
+            if (!matchesTab(message, tab)) continue;
             shown++;
             if (message != null) {
                 int index = i;
@@ -422,8 +451,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
 
     @Override protected void onClick(UItem item, View view, int position, float x, float y) {
         if (!valid()) return;
-        if (item.id == FILTER) showCategories();
-        else if (item.id == NEXT || item.id == BACK || item.id == RETRY) {
+        if (item.id == NEXT || item.id == BACK || item.id == RETRY) {
             if (item.id != RETRY) offset = Math.max(0, offset + (item.id == NEXT ? PAGE : -PAGE));
             reload();
             listView.scrollToPosition(0);
@@ -447,7 +475,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
     }
 
     private void actions(StarRef ref) {
-        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setTitle(category(ref.category))
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(category(ref.category))
                 .setItems(new String[]{ label(ref.pinned == 0 ? R.string.PinMessage : R.string.UnpinMessage),
                         label(R.string.YGramStarMove), label(R.string.YGramUnstar) }, (d, index) -> {
                     if (index == 0) togglePin(ref);
@@ -486,7 +514,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         edit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         FrameLayout box = new FrameLayout(context);
         box.addView(edit, LayoutHelper.createFrame(-1, 48, android.view.Gravity.CENTER, 22, 0, 22, 8));
-        showDialog(new AlertDialog.Builder(context, getResourceProvider()).setTitle(label(R.string.YGramStarNew))
+        showDialog(new AlertDialog.Builder(context, getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(label(R.string.YGramStarNew))
                 .setView(box).setNegativeButton(label(R.string.Cancel), null)
                 .setPositiveButton(label(R.string.Done), (d, i) -> {
                     String name = edit.getText().toString().trim();
@@ -505,7 +533,7 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         java.util.Set<String> pins = new java.util.HashSet<>(prefs.getStringSet(index, java.util.Collections.emptySet()));
         if (!pins.remove(key)) {
             if (pins.size() >= StarRef.MAX_PINS) {
-                showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                         .setTitle(label(R.string.YGramStars)).setMessage(label(R.string.YGramPinLimit))
                         .setPositiveButton(label(R.string.OK), null).create());
                 return;

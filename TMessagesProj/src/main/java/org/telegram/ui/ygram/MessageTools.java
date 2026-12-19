@@ -48,7 +48,7 @@ public final class MessageTools {
         body.setTextIsSelectable(true);
         body.setText(text);
         scroll.addView(body);
-        chat.showDialog(new AlertDialog.Builder(context, chat.getResourceProvider())
+        chat.showDialog(new AlertDialog.Builder(context, chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(context.getString(R.string.YGramSelectText)).setView(scroll)
                 .setPositiveButton(context.getString(R.string.Close), null).create());
     }
@@ -78,9 +78,36 @@ public final class MessageTools {
         if (item == null || item.messageOwner == null || item.isVideo() || item.isGif() || item.isLivePhoto()
                 || item.isHiddenSensitive() || item.hasMediaSpoilers() || item.isPaidSuggestedPostProtected()
                 || item.isSponsored() || item.needDrawBluredPreview() || !canKeep(item.messageOwner)) return false;
-        return item.type == MessageObject.TYPE_PHOTO || item.type == MessageObject.TYPE_TEXT
-                && item.messageOwner.media != null && item.messageOwner.media.webpage != null
-                && item.messageOwner.media.webpage.photo != null && item.messageOwner.media.webpage.document == null;
+        return item.type == MessageObject.TYPE_PHOTO || item.type == MessageObject.TYPE_TEXT && isWebPhoto(item);
+    }
+
+    public static boolean isWebPhoto(MessageObject item) {
+        TLRPC.MessageMedia media = item.messageOwner.media;
+        return media instanceof TLRPC.TL_messageMediaWebPage && media.webpage != null
+                && media.webpage.photo != null && media.webpage.document == null;
+    }
+
+    public static boolean isPhotoPreview(MessageObject item) {
+        return item.isWebpage() || item.isRepostPreview || item.type == MessageObject.TYPE_PHOTO && item.messageOwner.post;
+    }
+
+    public static TLRPC.PhotoSize fullPhotoSize(MessageObject item) {
+        return FileLoader.getClosestPhotoSizeWithSize(item.photoThumbs, AndroidUtilities.getPhotoSize(true), false, null, true);
+    }
+
+    // Resolve on a worker. Web previews use the viewer's full size in cache,
+    // while getPathToMessage can select a smaller web image in the media directory.
+    public static File fullPhotoFile(MessageObject item) {
+        FileLoader loader = FileLoader.getInstance(item.currentAccount);
+        TLRPC.PhotoSize size = fullPhotoSize(item);
+        if (size == null || size.location == null) {
+            return item.isWebpage() ? new File("") : loader.getPathToMessage(item.messageOwner);
+        }
+        boolean cache = item.isWebpage() || size.size == 0;
+        File file = cache ? loader.getPathToAttach(size, true) : loader.getPathToMessage(item.messageOwner);
+        if (file.isFile() && file.length() > 0) return file;
+        // A previous load may have used the opposite cache type. Keep the exact size.
+        return loader.getPathToAttach(size, !cache);
     }
 
     public static void copyPhoto(org.telegram.ui.ActionBar.BaseFragment chat, MessageObject item) {
@@ -92,7 +119,7 @@ public final class MessageTools {
         Utilities.globalQueue.postRunnable(() -> {
             Uri uri = null;
             try {
-                File photo = FileLoader.getInstance(account).getPathToMessage(item.messageOwner);
+                File photo = fullPhotoFile(item);
                 if (photo.isFile() && photo.length() > 0) {
                     uri = FileProvider.getUriForFile(app, ApplicationLoader.getApplicationId() + ".provider", photo);
                 }

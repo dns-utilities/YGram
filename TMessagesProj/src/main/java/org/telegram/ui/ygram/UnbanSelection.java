@@ -34,7 +34,7 @@ public final class UnbanSelection {
     }
 
     private void progress() {
-        progress = new AlertDialog.Builder(activity, host.getResourceProvider())
+        progress = new AlertDialog.Builder(activity, host.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(activity.getString(R.string.YGramUnban))
                 .setMessage(LocaleController.getString(R.string.Loading))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), (d,w) -> cancelled = true).create();
@@ -90,7 +90,7 @@ public final class UnbanSelection {
     public void confirm(java.util.Collection<Long> selection) {
         if (!valid() || selection.isEmpty()) return;
         ArrayList<Long> ids = new ArrayList<>(selection);
-        host.showDialog(new AlertDialog.Builder(activity,host.getResourceProvider())
+        host.showDialog(new AlertDialog.Builder(activity,host.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(activity.getString(R.string.YGramUnban))
                 .setMessage(activity.getString(R.string.YGramUnbanInfo,ids.size()))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)

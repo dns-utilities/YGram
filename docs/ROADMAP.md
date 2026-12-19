@@ -7,6 +7,8 @@ Keep Telegram's native navigation, account boundaries and familiar controls. Eac
 | Engineering and identity | Repeatable local build, distinct client, private credentials | Established |
 | Alpha 11.1 | Improve stickers, shared tabs, bot selection and cold-launch diagnostics | Device checks pending |
 | Alpha 11.2 | Reduce cold start time and check the result against two clients | [Measurements and open checks](STARTUP.md) |
+| Alpha 11.3 | Apply the new Y icon family throughout the app | [Launcher checks](TEST_QUEUE.md) pending |
+| Alpha 11.4 | Repair navigation in both tag modes, restore slider and match glyphs | [Release blocker until phone acceptance](ALPHA_11_4_TESTS.md) |
 | Next design milestone | Material 3 Expressive prototype with stock and flat modes preserved | Design review first |
 | Phase 3 | Desktop conveniences and client ideas selected by the owner | Research only |
 | Release | Verify terms, account isolation, privacy, reliability and signing | Pending |

@@ -1,10 +1,14 @@
 # Public alpha checklist
 
-The public feature branch is a source checkpoint. No release APK has been approved. The local benchmark uses a development certificate.
+**Binary distribution on hold** · [Public Alpha 1 source](ALPHA_1_SOURCE.md) · [Current candidate evidence](ALPHA_12_2_QA.md) · [Alpha 11.4 public release review and decisions](ALPHA_11_4_REVIEW.md)
+
+Public Alpha 1 is a source snapshot. No release APK has been approved. The local benchmark uses a development certificate.
 
 ## Before handing a candidate to testers
 
-- [ ] Approve an independent Y icon. Check the adaptive foreground, monochrome layer, circle and rounded-square masks, notifications and splash at small sizes. Follow [Android icon guidance](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive).
+- [ ] Close the [Alpha 11.4 gesture and appearance blocker](ALPHA_11_4_TESTS.md) on a physical phone. Verify navigation with tags both on and off.
+
+- [ ] Check the selected layered Y on devices. Verify the adaptive foreground, monochrome layer, circle and rounded-square masks, notifications and splash at small sizes. Follow [Android icon guidance](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive).
 - [ ] Confirm the distribution package, version code increase and update path. Register the matching Firebase app and signing fingerprints. Use the project's own Telegram API credentials. Keep private inputs out of source, CI logs and samples.
 - [ ] Review the [Telegram API terms](https://core.telegram.org/api/terms), unofficial-client disclosure, sponsored messages, protected content, component notices, license and corresponding buildable source. Resolve the [privacy checks](PRIVACY_REVIEW.md), including backup exclusions, exported providers, unencrypted archives and administrative actions.
 - [ ] Use a dedicated backed-up [release signing key](https://developer.android.com/studio/publish/app-signing) under owner control. Build a non-debuggable release variant. Check manifest, signer, permissions, native ABIs, alignment and installation. Keep debug and benchmark APKs private.

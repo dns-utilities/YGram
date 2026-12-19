@@ -1250,8 +1250,8 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_RETRY = 0;
     public final static int OPTION_DELETE = 1;
-    private static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706;
-    private static final int YGRAM_ADD_STICKER = 708;
+    public static final int YGRAM_SAVE = 701, YGRAM_COPY_PHOTO = 702, YGRAM_SELECT_TEXT = 703, YGRAM_STAR = 705, YGRAM_TIMER = 706;
+    public static final int YGRAM_ADD_STICKER = 708;
     private static final int YGRAM_EXPORT = 704, YGRAM_EXPORT_DESTINATION = 4704;
     private org.telegram.ui.ygram.ChatExport chatExport;
     public final static int OPTION_FORWARD = 2;
@@ -35094,7 +35094,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean timerAllowed(MessageObject message) {
-        return YGramOption.available() && message != null && message.currentAccount == currentAccount
+        return message != null && (YGramOption.TIMED_PHOTOS.enabled() || org.telegram.ui.ygram.PhotoTimer.pending(message)) && message.currentAccount == currentAccount
                 && message.getDialogId() == dialog_id && currentChat != null && dialog_id < 0
                 && chatMode == MODE_DEFAULT && message.type == MessageObject.TYPE_PHOTO && message.isOutOwner()
                 && message.getId() > 0 && !message.isSponsored() && !message.isPaidSuggestedPostProtected()
@@ -35205,7 +35205,7 @@ public class ChatActivity extends BaseFragment implements
                 if (timerAllowed(selectedObject)) org.telegram.ui.ygram.PhotoTimer.choose(this, selectedObject);
                 break;
             case YGRAM_STAR:
-                if (YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
+                if (YGramOption.STARRED.enabled() && YGramOption.MENU_STAR.enabled() && canUseLocalAction(selectedObject)) {
                     org.telegram.ui.ygram.Stars.toggle(this, selectedObject);
                     refreshStarMarkers();
                 }
@@ -42638,12 +42638,13 @@ public class ChatActivity extends BaseFragment implements
             MessageObject item = cell.getMessageObject();
             if (YGramOption.PREVIEW_HOLD.enabled() && canPerformActions() && canUseLocalAction(item) && org.telegram.ui.ygram.MessageTools.staticPhoto(item)
                     && cell.getPhotoImage() != null && cell.getPhotoImage().isInsideImage(x, y)
-                    && (item.type == MessageObject.TYPE_TEXT || item.isRepostPreview || item.messageOwner.post && item.type == MessageObject.TYPE_PHOTO)) {
+                    && org.telegram.ui.ygram.MessageTools.isPhotoPreview(item)) {
                 TLRPC.Photo photo = item.getPhoto();
-                if (photo != null) {
-                    TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize(true));
-                    if (size != null) getFileLoader().loadFile(ImageLocation.getForPhoto(size, photo), item,
-                            "jpg", FileLoader.PRIORITY_HIGH, 0);
+                TLRPC.PhotoSize size = org.telegram.ui.ygram.MessageTools.fullPhotoSize(item);
+                if (photo != null && size != null && size.location != null) {
+                    int cacheType = item.isWebpage() ? ImageLoader.CACHE_TYPE_CACHE : ImageLoader.CACHE_TYPE_NONE;
+                    getFileLoader().loadFile(ImageLocation.getForPhoto(size, photo), item,
+                            "jpg", FileLoader.PRIORITY_HIGH, cacheType);
                     didPressImage(cell, x, y, false);
                     return;
                 }
@@ -48120,7 +48121,7 @@ public class ChatActivity extends BaseFragment implements
                 options.add(forward + 1, YGRAM_SAVE);
                 icons.add(forward + 1, R.drawable.msg_saved);
             }
-            if (YGramOption.MENU_STAR.enabled() && chatMode == MODE_DEFAULT && forward >= 0
+            if (YGramOption.STARRED.enabled() && YGramOption.MENU_STAR.enabled() && chatMode == MODE_DEFAULT && forward >= 0
                     && !message.hasMediaSpoilers() && !message.isHiddenSensitive()) {
                 boolean starred = org.telegram.ui.ygram.Stars.contains(message);
                 int index = options.indexOf(YGRAM_SAVE);
@@ -48152,6 +48153,9 @@ public class ChatActivity extends BaseFragment implements
             items.add(getString(R.string.WelcomeMessageRevert));
             options.add(OPTION_WELCOME_REVERT);
             icons.add(R.drawable.outline_revert_24);
+        }
+        if (YGramOption.available()) {
+            org.telegram.ui.ygram.MessageMenuOrder.apply(options, items, icons);
         }
     }
 

@@ -2,22 +2,25 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="288dp" android:height="288dp"
     android:viewportWidth="288" android:viewportHeight="288">
-    <!-- Match IntroActivity's 150dp circle, centered within the Android splash mask. -->
+    <!-- The system mask and welcome animation share a centered 150dp badge. -->
     <path android:pathData="M144,69a75,75 0,1 1,0 150a75,75 0,1 1,0 -150Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear"
-                android:startX="69" android:startY="69"
-                android:endX="219" android:endY="219"
-                android:startColor="#147C80" android:centerColor="#0C4D61"
-                android:endColor="#112B49" />
+            <gradient android:type="linear" android:startX="69" android:startY="69"
+                android:endX="219" android:endY="219" android:startColor="#41CDF6"
+                android:centerColor="#168FED" android:endColor="#2657CF" />
         </aapt:attr>
     </path>
-    <!-- 72 × 5/3 = 120dp, with 15dp on each side of the mark. -->
-    <group android:translateX="84" android:translateY="84"
-        android:scaleX="1.666667" android:scaleY="1.666667">
-        <path android:fillColor="#70F5CD"
-            android:pathData="M7,12 Q5,9 9,9 H19 Q23,9 25,12 L34,25 L26,36 Z" />
-        <path android:fillColor="#FFFFFF"
-            android:pathData="M48,12 Q50,9 54,9 H64 Q67,9 65,12 L44,42 V53 Q44,58 39,61 L31,65 Q28,66 28,62 V43 Q28,40 30,37 Z" />
+    <group android:translateX="69" android:translateY="69"
+        android:scaleX="2.083333" android:scaleY="2.083333">
+        <path android:pathData="M36,39.5 V52" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#B2DCFF" />
+        <path android:pathData="M36,39.5 L48.6,23.5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#8CD2FF" />
+        <path android:pathData="M36,39.5 L39,35.7" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#2400446A" />
+        <path android:pathData="M23.4,24.35 L36,40.35" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#35044473" />
+        <path android:pathData="M23.4,23.5 L36,39.5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#FFFFFF" />
     </group>
 </vector>

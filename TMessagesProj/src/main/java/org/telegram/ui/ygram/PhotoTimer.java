@@ -32,8 +32,8 @@ public final class PhotoTimer {
         int[] seconds = {10,30,60,300};
         CharSequence[] labels = new CharSequence[seconds.length];
         for (int i=0; i<labels.length; i++) labels[i] = LocaleController.formatTTLString(seconds[i]);
-        chat.showDialog(new AlertDialog.Builder(a,chat.getResourceProvider()).setTitle(a.getString(R.string.YGramDeleteTimer))
-                .setItems(labels, (d,i) -> chat.showDialog(new AlertDialog.Builder(a,chat.getResourceProvider())
+        chat.showDialog(new AlertDialog.Builder(a,chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(a.getString(R.string.YGramDeleteTimer))
+                .setItems(labels, (d,i) -> chat.showDialog(new AlertDialog.Builder(a,chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                         .setTitle(a.getString(R.string.YGramDeleteTimer)).setMessage(a.getString(R.string.YGramTimerInfo,seconds[i]))
                         .setNegativeButton(LocaleController.getString(R.string.Cancel),null)
                         .setPositiveButton(a.getString(R.string.YGramTimerStart),(dialog,w) -> {
@@ -52,13 +52,13 @@ public final class PhotoTimer {
         CharSequence[] labels = new CharSequence[seconds.length];
         labels[0] = LocaleController.getString(R.string.TimerPeriodPhotoKeep);
         for (int i = 1; i < labels.length; i++) labels[i] = LocaleController.formatTTLString(seconds[i]);
-        new AlertDialog.Builder(a, chat.getResourceProvider()).setTitle(a.getString(R.string.YGramDeleteTimer))
+        new AlertDialog.Builder(a, chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(a.getString(R.string.YGramDeleteTimer))
                 .setItems(labels, (d, i) -> {
                     if (i == 0) {
                         picked.run(0);
                         return;
                     }
-                    new AlertDialog.Builder(a, chat.getResourceProvider())
+                    new AlertDialog.Builder(a, chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                             .setTitle(a.getString(R.string.YGramDeleteTimer))
                             .setMessage(a.getString(R.string.YGramTimerBefore, seconds[i]))
                             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
@@ -86,7 +86,38 @@ public final class PhotoTimer {
         }
     }
 
+    // Keep the foreground deadline precise. The system job is a best-effort backup
+    // for process death. Never re-use a timer after logout or cancellation.
+    public static final class Wake extends android.app.job.JobService {
+        @Override public boolean onStartJob(android.app.job.JobParameters params) {
+            ApplicationLoader.postInitApplication();
+            android.os.PersistableBundle extras = params.getExtras();
+            int slot = extras.getInt("slot", -1);
+            String key = extras.getString("key");
+            long time = extras.getLong("time");
+            if (slot < 0 || slot >= UserConfig.MAX_ACCOUNT_COUNT || key == null) return false;
+            UserConfig config = UserConfig.getInstance(slot);
+            if (!config.isClientActivated() || !key.startsWith("photo:" + config.getClientUserId() + ":")
+                    || config.getToolPreferences().getLong(key, 0) != time) return false;
+            Runnable old = jobs.remove(key);
+            if (old != null) AndroidUtilities.cancelRunOnUIThread(old);
+            schedule(slot, key, time, false);
+            // Allow the storage lookup and Telegram's durable delete request to be queued.
+            AndroidUtilities.runOnUIThread(() -> jobFinished(params,
+                    config.getToolPreferences().getLong(key, 0) == time), 10000);
+            return true;
+        }
+
+        @Override public boolean onStopJob(android.app.job.JobParameters params) {
+            return true;
+        }
+    }
+
     private static void schedule(int slot, String key, long time) {
+        schedule(slot, key, time, true);
+    }
+
+    private static void schedule(int slot, String key, long time, boolean backup) {
         if (jobs.containsKey(key)) return;
         String[] parts = key.split(":");
         if (parts.length != 4) return;
@@ -100,7 +131,7 @@ public final class PhotoTimer {
                     UserConfig config = UserConfig.getInstance(slot);
                     SharedPreferences prefs = config.getToolPreferences();
                     if (config.getClientUserId() != user || prefs.getLong(key,0) != time) {
-                        if (!prefs.contains(key)) jobs.remove(key);
+                        if (!prefs.contains(key) && config.getClientUserId() == user) jobs.remove(key);
                         return;
                     }
                     jobs.remove(key);
@@ -115,6 +146,23 @@ public final class PhotoTimer {
                 });
             });
         };
+        if (backup && time > System.currentTimeMillis()) {
+            try {
+                android.content.Context context = ApplicationLoader.applicationContext;
+                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                extras.putInt("slot", slot);
+                extras.putString("key", key);
+                extras.putLong("time", time);
+                long delay = Math.max(0L, time - System.currentTimeMillis());
+                android.app.job.JobInfo wake = new android.app.job.JobInfo.Builder(
+                        0x59000000 | (key.hashCode() & 0xffffff), new android.content.ComponentName(context, Wake.class))
+                        .setMinimumLatency(delay).setOverrideDeadline(delay + 1000)
+                        .setExtras(extras).build();
+                context.getSystemService(android.app.job.JobScheduler.class).schedule(wake);
+            } catch (RuntimeException ignored) {
+                // The in-process timer and persisted restore path remain available.
+            }
+        }
         jobs.put(key,job);
         AndroidUtilities.runOnUIThread(job,Math.max(0,time-System.currentTimeMillis()));
     }

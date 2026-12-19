@@ -684,6 +684,9 @@ public class ViewPagerFixed extends FrameLayout {
             int dy = Math.abs((int) ev.getY() - startedTrackingY);
             if (startedTracking && (animatingForward && dx > 0 || !animatingForward && dx < 0)) {
                 if (!prepareForMoving(ev, dx < 0)) {
+                    // A reversal beyond the outer edge starts no settling animation.
+                    // Release the previous drag's lock here since its end listener won't run.
+                    notificationsLocker.unlock();
                     maybeStartTracking = true;
                     startedTracking = false;
                     setTranslationX(viewPages[0], 0);

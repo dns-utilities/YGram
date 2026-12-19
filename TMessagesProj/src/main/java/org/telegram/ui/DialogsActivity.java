@@ -3368,7 +3368,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
-            if (YGramOption.available() && !onlySelect && folderId == 0) {
+            if (YGramOption.ACTIVITY.enabled() && !onlySelect && folderId == 0) {
                 activityBell = menu.addItem(711, R.drawable.msg_notifications);
                 activityBell.setContentDescription(context.getString(R.string.YGramActivity));
                 activityBell.setOnClickListener(v -> {
@@ -13547,9 +13547,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return false;
         }
 
-        if (org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled() && filterTabsView != null
-                && filterTabsView.getVisibility() == View.VISIBLE) {
-            return ev == null || ev.getY() > actionBar.getMeasuredHeight() + filterTabsView.getHeight();
+        if (org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled()) {
+            int strip = filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE
+                    ? filterTabsView.getHeight() : 0;
+            return ev == null || ev.getY() > actionBar.getMeasuredHeight() + strip;
         }
         final boolean isActionBarTouch = ev.getY() < actionBar.getMeasuredHeight();
         if (isActionBarTouch) {
@@ -13671,7 +13672,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             Bundle args = new Bundle();
             presentFragment(new GroupCreateActivity(args));
         });
-        if (YGramOption.available()) {
+        if (YGramOption.STARRED.enabled()) {
             io.add(R.drawable.msg_fave, getContext().getString(R.string.YGramStars), () ->
                     presentFragment(new org.telegram.ui.ygram.StarredMessagesActivity()));
         }

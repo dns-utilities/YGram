@@ -100,7 +100,7 @@ public final class PackExport {
         }
         EditTextBoldCursor name = field(box, R.string.YGramWAPack, set.set.title);
         EditTextBoldCursor publisher = field(box, R.string.YGramWAPublisher, "YGram");
-        AlertDialog form = new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA)).setView(box)
+        AlertDialog form = new AlertDialog.Builder(activity).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(activity.getString(R.string.YGramWA)).setView(box)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), (dialog, which) -> dialog.dismiss())
                 .setPositiveButton(LocaleController.getString(R.string.Next), (prompt, which) -> {
                     if (!active()) { prompt.dismiss(); return; }
@@ -111,7 +111,7 @@ public final class PackExport {
                         Toast.makeText(activity, R.string.YGramWABusy, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    progress = new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.YGramWA))
+                    progress = new AlertDialog.Builder(activity).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(activity.getString(R.string.YGramWA))
                             .setMessage(LocaleController.getString(R.string.Loading))
                             .setNegativeButton(LocaleController.getString(R.string.Cancel), (dialog,i) -> cancelled = true).create();
                     progress.setOnCancelListener(dialog -> cancelled = true);
@@ -145,11 +145,42 @@ public final class PackExport {
         return file;
     }
 
+    // Reuse only committed, complete packs from this account and this exact document order.
+    private String signature(int start, int end, long version) {
+        StringBuilder value = new StringBuilder().append(owner).append(':').append(version).append(':').append(set.set.hash);
+        for (int i = start; i < end; i++) value.append(':').append(set.documents.get(i).id);
+        return value.toString();
+    }
+
+    private List<Pack> cachedPacks(long id, String name, String publisher) {
+        ArrayList<Pack> result = new ArrayList<>();
+        android.content.SharedPreferences prefs = UserConfig.getInstance(account).getToolPreferences();
+        for (int i = 0; i < sequence.count; i++) {
+            int start = sequence.start(i), end = sequence.start(i + 1);
+            boolean animated = false;
+            for (int j = start; j < end; j++) animated |= animated(set.documents.get(j));
+            String key = animated ? animatedIdentifier(id, i) : identifier(id, i);
+            Pack pack = find(activity, key);
+            String title = sequence.count == 1 ? name : name + " " + (i+1) + "/" + sequence.count;
+            if (pack == null || !title.equals(pack.name) || !publisher.equals(pack.publisher)
+                    || pack.stickers.length != end - start || pack.parts != sequence.count
+                    || !signature(start, end, pack.version).equals(prefs.getString("wa:" + key, null))) return null;
+            File dir = packDir(activity, key);
+            if (new File(dir, TRAY_FILE).length() == 0) return null;
+            for (Sticker sticker : pack.stickers) if (new File(dir, sticker.file).length() == 0) return null;
+            result.add(pack);
+        }
+        return result;
+    }
+
     private void run(String name, String publisher) {
         File staging = null;
         List<Pack> result = null;
         try {
             long id = set.set.id;
+            check();
+            result = cachedPacks(id, name, publisher);
+            if (result != null) return;
             staging = newStagingDir(activity, id);
             ArrayList<Pack> packs = new ArrayList<>();
             ArrayList<File> dirs = new ArrayList<>();
@@ -191,6 +222,12 @@ public final class PackExport {
             }
             check();
             result = commit(activity, id, packs, dirs);
+            android.content.SharedPreferences.Editor cache = UserConfig.getInstance(account).getToolPreferences().edit();
+            for (int i = 0; i < result.size(); i++) {
+                Pack pack = result.get(i);
+                cache.putString("wa:" + pack.identifier, signature(sequence.start(i), sequence.start(i + 1), pack.version));
+            }
+            cache.apply();
         } catch (Exception | OutOfMemoryError ignored) {
             // Never publish partially converted packs.
         } finally {

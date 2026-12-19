@@ -27,7 +27,7 @@ public final class Cutout {
     public interface Source { File file(); }
 
     public static void show(Activity a, Source input, Allowed allowed) {
-        AlertDialog loading = new AlertDialog.Builder(a).setTitle(a.getString(R.string.YGramCut))
+        AlertDialog loading = new AlertDialog.Builder(a).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(a.getString(R.string.YGramCut))
                 .setMessage(LocaleController.getString(R.string.Loading))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null).show();
         Utilities.globalQueue.postRunnable(() -> {
@@ -82,7 +82,7 @@ public final class Cutout {
         box.addView(slider,-1,AndroidUtilities.dp(44));
         AtomicInteger version = new AtomicInteger();
         Bitmap[] result = new Bitmap[1];
-        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(a.getString(R.string.YGramCut)).setView(box)
+        AlertDialog dialog = new AlertDialog.Builder(a).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(a.getString(R.string.YGramCut)).setView(box)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel),null)
                 .setPositiveButton(a.getString(R.string.YGramCutSave),(d,w) -> {
                     Bitmap out = result[0];

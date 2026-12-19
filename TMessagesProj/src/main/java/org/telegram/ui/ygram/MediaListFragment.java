@@ -6,8 +6,19 @@ import android.widget.FrameLayout;
 import androidx.core.view.ViewCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import android.view.MotionEvent;
+import java.util.ArrayList;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.ygram.CategoryNavigation;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalRecyclerView;
+import org.telegram.ui.Components.ViewPagerFixed;
+import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.ui.Components.ScrollSlidingTextTabStrip;
 import org.telegram.ui.Components.SharedMediaLayout;
 import org.telegram.ui.Components.UniversalFragment;
@@ -28,16 +39,13 @@ public abstract class MediaListFragment extends UniversalFragment implements Mai
     @Override protected boolean useSimpleActionBar() { return true; }
     @Override public boolean isSupportEdgeToEdge() { return true; }
     @Override public boolean drawEdgeNavigationBar() { return !embedded(); }
-    @Override protected RecyclerListView getListViewForSimpleGlass() { return listView; }
     @Override public GlassSourceRenderNode getGlassSource() { return getBaseSimpleGlass().getGlassSource(); }
     @Override public GlassSourceRenderNode getFrostedGlassSource() { return getBaseSimpleGlass().getFrostedGlassSource(); }
     @Override public void onParentScrollToTop() { if (listView != null) listView.smoothScrollToPosition(0); }
 
-    private org.telegram.ui.Cells.LoadingCell loading;
-    protected org.telegram.ui.Components.UItem loadingItem() {
-        if (loading == null) loading = new org.telegram.ui.Cells.LoadingCell(listView != null ? listView.getContext() : getParentActivity(),
-                AndroidUtilities.dp(32), AndroidUtilities.dp(92));
-        return org.telegram.ui.Components.UItem.asCustom(loading);
+    protected UItem loadingItem() {
+        return UItem.asCustom(new org.telegram.ui.Cells.LoadingCell(getContext(),
+                AndroidUtilities.dp(32), AndroidUtilities.dp(92)));
     }
 
     @Override public void onThemeColorsChanged() {
@@ -46,89 +54,215 @@ public abstract class MediaListFragment extends UniversalFragment implements Mai
         if (tabs != null) tabs.updateColors();
     }
 
-    @Override public boolean canParentTabsSlide(android.view.MotionEvent event, boolean forward) {
-        return forward && selectedPage() == 0 && !simpleActionBar.isSearchFieldVisible()
-                && tabs != null && !tabs.isAnimatingIndicator();
+    private CategoryPager pager;
+    private View topFade, bottomFade;
+    private int previewPage = -1;
+
+    protected abstract void fillPreview(ArrayList<UItem> items, int page);
+
+    protected final ActionBarMenuItem createOverflow(int id) {
+        ActionBarMenuItem menu = simpleActionBar.createMenu().addItem(id, R.drawable.ic_ab_other);
+        menu.setContentDescription(org.telegram.messenger.LocaleController.getString(R.string.AccDescrMoreOptions));
+        menu.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+            @Override public void onShowSubMenu() {
+                menu.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+            }
+            @Override public void onHideSubMenu() {}
+        });
+        return menu;
+    }
+
+    @Override public void onPause() {
+        closeOpenMenuOverlay(true);
+        super.onPause();
+    }
+
+    @Override public boolean canParentTabsSlide(MotionEvent event, boolean forward) {
+        if (pager == null || tabs == null || closeOpenMenuOverlay(false)) return false;
+        return CategoryNavigation.allowParent(tabs.showTags(), forward, selectedPage() == 0,
+                selectedPage() == tabs.getTabsCount() - 1, event != null && event.getY() < tabs.getY() + tabs.getHeight(),
+                simpleActionBar.isSearchFieldVisible() || pager.busy() || tabs.isAnimatingIndicator());
+    }
+
+    @Override public boolean isSwipeBackEnabled(MotionEvent event) {
+        return pager != null && !pager.busy() && !simpleActionBar.isSearchFieldVisible()
+                && (tabs.showTags() || selectedPage() == 0) && super.isSwipeBackEnabled(event);
     }
 
     @Override public View createView(Context context) {
-        loading = null;
         setHasOwnBackground(true);
         FrameLayout root = (FrameLayout) super.createView(context);
         if (embedded()) simpleActionBar.setBackButtonDrawable(null);
-        listView.setSections(false);
-        listView.setSectionsDrawBackground(true);
+        root.removeView(listView);
         tabs = new ScrollSlidingTextTabStrip(context, getResourceProvider());
         tabs.setInitialTabId(selectedPage());
         SharedMediaLayout.styleMediaTabs(tabs);
+        String[] names = tabLabels();
+        pager = new CategoryPager(context);
+        root.addView(pager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        pager.currentPosition = selectedPage();
+        pager.setAdapter(new ViewPagerFixed.Adapter() {
+            private boolean initial = true;
+            @Override public int getItemCount() { return names.length; }
+            @Override public View createView(int type) {
+                UniversalRecyclerView list;
+                if (initial) {
+                    initial = false;
+                    list = listView;
+                } else {
+                    list = new UniversalRecyclerView(MediaListFragment.this, MediaListFragment.this::fillItems,
+                            MediaListFragment.this::onClick, MediaListFragment.this::onLongClick);
+                }
+                list.setSections(false);
+                list.setSectionsDrawBackground(true);
+                list.setClipToPadding(false);
+                list.setCaptureSectionsDecoratorAllowed(true);
+                glassEngine.addScrolledView(list);
+                return list;
+            }
+
+            @Override public void bindView(View view, int position, int type) {
+                UniversalRecyclerView list = (UniversalRecyclerView) view;
+                if (list == listView) return;
+                list.stopScroll();
+                list.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                previewPage = position;
+                updateInsets(list);
+                list.adapter.update(false);
+                list.scrollToPosition(0);
+            }
+        });
+
+        BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
+        // MediaActivity shades the category row together with the title. Keep both
+        // overlays outside the list capture to prevent recursive glass rendering.
+        topFade = new View(context);
+        topFade.setBackground(glass.createActionBarFadeDrawable(topFade));
+        root.addView(topFade, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, android.view.Gravity.TOP));
+        glass.setViews(root, pager, simpleActionBar, getResourceProvider());
+        glass.setCapture((canvas, position) -> {
+            for (View page : pager.getViewPages()) {
+                if (page instanceof UniversalRecyclerView && page.getVisibility() == View.VISIBLE) {
+                    UniversalRecyclerView list = (UniversalRecyclerView) page;
+                    Blur3Utils.captureRelativeParent(list, canvas, position, list, root);
+                }
+            }
+        });
+        simpleActionBar.setBackground(null);
+        bottomFade = null;
+        if (!embedded()) {
+            bottomFade = new View(context);
+            bottomFade.setBackground(glass.createNavigationBarFadeDrawable(bottomFade));
+            root.addView(bottomFade, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, android.view.Gravity.BOTTOM));
+        }
         tabs.setDelegate(new ScrollSlidingTextTabStrip.ScrollSlidingTabStripDelegate() {
             @Override public void onPageSelected(int id, boolean forward) {
-                selectPage(id);
-                listView.scrollToPosition(0);
+                if (tabs.showTags() || !SharedConfig.animationsEnabled()) {
+                    pager.currentPosition = id;
+                    selectPage(id);
+                    listView.scrollToPosition(0);
+                } else {
+                    pager.scrollToPosition(id);
+                }
             }
             @Override public void onPageScrolled(float progress) {}
         });
-        SharedMediaLayout.attachMediaTabs(root, tabs, getBaseSimpleGlass().factory,
+        SharedMediaLayout.attachMediaTabs(root, tabs, glass.factory,
                 BlurredBackgroundProviderImpl.simpleActionBar(getResourceProvider()));
-        String[] names = tabLabels();
         for (int i = 0; i < names.length; i++) tabs.addTextTab(i, names[i]);
         tabs.finishAddingTabs();
         tabs.setOpen(true);
-        listView.addOnItemTouchListener(new PageSwipe());
         return root;
     }
 
-    /** Leave vertical scrolling, the search field and the outer edge of the first page to Telegram. */
-    private final class PageSwipe extends androidx.recyclerview.widget.RecyclerView.SimpleOnItemTouchListener {
-        private float startX, startY, progress;
-        private int destination = -1;
-        private boolean candidate;
+    @Override protected final void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (listView != null && adapter != listView.adapter) {
+            if (previewPage >= 0) fillPreview(items, previewPage);
+        } else {
+            fillCurrent(items);
+        }
+    }
 
-        @Override public boolean onInterceptTouchEvent(androidx.recyclerview.widget.RecyclerView view, android.view.MotionEvent event) {
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                startX = event.getX();
-                startY = event.getY();
-                progress = 0;
-                destination = -1;
-                candidate = !simpleActionBar.isSearchFieldVisible() && !tabs.isAnimatingIndicator()
-                        && view.getTranslationX() == 0;
-            } else if (event.getPointerCount() != 1) candidate = false;
-            else if (candidate && event.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
-                float dx = event.getX() - startX, dy = event.getY() - startY;
-                int slop = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
-                if (Math.abs(dy) > slop && Math.abs(dy) >= Math.abs(dx)) candidate = false;
-                if (candidate && Math.abs(dx) > slop && Math.abs(dx) > 1.6f * Math.abs(dy)) {
-                    candidate = false;
-                    int next = selectedPage() + (dx < 0 ? 1 : -1);
-                    if (next < 0 || next >= tabs.getTabsCount()) return false;
-                    destination = next;
-                    view.getParent().requestDisallowInterceptTouchEvent(true);
-                    return true;
-                }
-            }
+    protected abstract void fillCurrent(ArrayList<UItem> items);
+
+    /** Keep two reusable lists. A drag cannot issue network requests or change click targets. */
+    private final class CategoryPager extends ViewPagerFixed {
+        private int indicatorTarget = -1;
+
+        CategoryPager(Context context) {
+            super(context, MediaListFragment.this.getResourceProvider());
+            // RecyclerListView releases interception on DOWN and MOVE. Like NewsActivity,
+            // keep the pending horizontal drag until the axis is known.
+            setAllowDisallowInterceptTouch(false);
+        }
+
+        boolean busy() { return isTouch() || isManualScrolling() || viewPages[1] != null && viewPages[0].getTranslationX() != 0; }
+
+        @Override public boolean canScrollHorizontally(int direction) {
+            // MainTabsActivity asks the fragment about the actual direction and boundary.
             return false;
         }
 
-        @Override public void onTouchEvent(androidx.recyclerview.widget.RecyclerView view, android.view.MotionEvent event) {
-            if (destination < 0) return;
-            int direction = destination > selectedPage() ? -1 : 1;
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && event.getPointerCount() == 1) {
-                progress = Math.min(.99f, Math.max(0, direction * (event.getX() - startX) / Math.max(1f, view.getWidth())));
-                tabs.selectTabWithId(destination, progress);
-                view.setTranslationX(direction * AndroidUtilities.dp(48) * progress);
+        @Override protected boolean canScroll(MotionEvent event) {
+            return !tabs.showTags() && !tabs.isAnimatingIndicator() && !simpleActionBar.isSearchFieldVisible()
+                    && !closeOpenMenuOverlay(false)
+                    && event != null && event.getY() >= tabs.getY() + tabs.getHeight();
+        }
+
+        private boolean ignorePreviewTouch;
+
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            // Preview rows use temporary indexes until the destination becomes current.
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) ignorePreviewTouch = busy();
+            return ignorePreviewTouch || super.dispatchTouchEvent(event);
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+            return !tabs.showTags() && super.onInterceptTouchEvent(event);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            return !tabs.showTags() && super.onTouchEvent(event);
+        }
+
+        @Override public void onStartTracking() {
+            listView.stopScroll();
+        }
+
+        @Override public void onTabAnimationUpdate(boolean manual) {
+            if (manual || viewPages[1] == null || isManualScrolling() || tabs.isAnimatingIndicator()) return;
+            if (!isTouch() && currentProgress == 1f && viewPages[0].getTranslationX() == 0) {
+                if (indicatorTarget >= 0) tabs.selectTabWithId(indicatorTarget, 0f);
+                indicatorTarget = -1;
+                tabs.setEnabled(true);
                 return;
             }
-            boolean commit = event.getActionMasked() == android.view.MotionEvent.ACTION_UP && progress >= .22f;
-            int next = destination;
-            destination = -1;
-            tabs.selectTabWithId(next, 0f);
-            if (commit) {
-                tabs.scrollTo(next, next, tabs.getTabsContainer().getChildAt(next));
-                view.setTranslationX(-direction * AndroidUtilities.dp(24));
-            }
-            view.animate().translationX(0).setDuration(org.telegram.messenger.SharedConfig.animationsEnabled() ? 200 : 0)
-                    .setInterpolator(org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT).start();
+            if (indicatorTarget >= 0 && indicatorTarget != nextPosition) tabs.selectTabWithId(indicatorTarget, 0f);
+            if (isTouch() && tabs.isEnabled()) tabs.setEnabled(false);
+            indicatorTarget = nextPosition;
+            float width = Math.max(1, getWidth());
+            tabs.selectTabWithId(nextPosition, Math.min(.9999f, Math.abs(viewPages[0].getTranslationX()) / width));
         }
+
+        @Override protected void onItemSelected(View current, View old, int position, int previous) {
+            if (pager != this) return;
+            listView = (UniversalRecyclerView) current;
+            listView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            previewPage = -1;
+            if (!tabs.isAnimatingIndicator()) tabs.selectTabWithId(position, 1f);
+            indicatorTarget = -1;
+            selectPage(position);
+            listView.scrollToPosition(0);
+        }
+
+        @Override protected void onScrollEnd() {
+            if (pager != this) return;
+            if (indicatorTarget >= 0) tabs.selectTabWithId(indicatorTarget, 0f);
+            indicatorTarget = previewPage = -1;
+            if (!tabs.isAnimatingIndicator()) tabs.setEnabled(true);
+        }
+
+        @Override protected long getManualScrollDuration() { return tabs.animationDuration; }
     }
 
     @Override protected void onViewCreated(View view) {
@@ -141,11 +275,26 @@ public abstract class MediaListFragment extends UniversalFragment implements Mai
     @Override public void onInsets(int left, int top, int right, int bottom) { applyListInsets(); }
 
     private void applyListInsets() {
-        if (tabs == null || listView == null) return;
+        if (tabs == null || pager == null) return;
+        for (View view : pager.getViewPages()) {
+            if (view instanceof UniversalRecyclerView) updateInsets((UniversalRecyclerView) view);
+        }
+        if (bottomFade != null && bottomFade.getLayoutParams().height != mSystemInsets.bottom) {
+            bottomFade.getLayoutParams().height = mSystemInsets.bottom;
+            bottomFade.requestLayout();
+        }
+    }
+
+    private void updateInsets(UniversalRecyclerView list) {
         int top = simpleActionBar.getOccupyStatusBar() ? Math.max(mSystemInsets.top, AndroidUtilities.statusBarHeight) : mSystemInsets.top;
         int y = SharedMediaLayout.getPagesTabsTop(top + ActionBar.getCurrentActionBarHeight());
         tabs.setTranslationY(y);
-        BaseFragmentSimpleGlass.setListViewParams(listView, top, mSystemInsets.bottom, y - top + AndroidUtilities.dp(54),
+        int height = top + ActionBar.getCurrentActionBarHeight() + AndroidUtilities.dp(44);
+        if (topFade != null && topFade.getLayoutParams().height != height) {
+            topFade.getLayoutParams().height = height;
+            topFade.requestLayout();
+        }
+        BaseFragmentSimpleGlass.setListViewParams(list, top, mSystemInsets.bottom, y - top + AndroidUtilities.dp(54),
                 embedded() ? AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0);
     }
 }

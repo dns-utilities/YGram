@@ -115,12 +115,20 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
     private ActionBarMenuItem searchItem;
     private ActionBarMenuItem removalSelect, removalAll, removalConfirm;
     private boolean selectingRemoved;
+    private int allRemovedCount = -1;
     private final java.util.LinkedHashSet<Long> removedSelection = new java.util.LinkedHashSet<>();
 
     private void updateRemovedSelection(boolean active) {
         selectingRemoved = active;
-        if (!active) removedSelection.clear();
-        simpleActionBar.setTitle(active ? getParentActivity().getString(R.string.YGramUnban) + " (" + removedSelection.size() + ")"
+        if (!active) {
+            removedSelection.clear();
+            allRemovedCount = -1;
+        }
+        boolean all = allRemovedCount > 0 && allRemovedCount == removedSelection.size();
+        removalAll.setIcon(all ? R.drawable.msg_clear : R.drawable.msg_select);
+        removalAll.setContentDescription(getString(all ? R.string.DeselectAll : R.string.SelectAll));
+        simpleActionBar.setTitle(active ? getParentActivity().getString(R.string.YGramUnban)
+                + (removedSelection.isEmpty() ? "" : " (" + removedSelection.size() + ")")
                 : getString(R.string.ChannelBlacklist));
         removalSelect.setVisibility(active ? View.GONE : View.VISIBLE);
         searchItem.setVisibility(active ? View.GONE : View.VISIBLE);
@@ -714,10 +722,16 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                         loadChatParticipants(0, 200);
                     });
                     if (id == 702) {
+                        if (allRemovedCount > 0 && removedSelection.size() == allRemovedCount) {
+                            removedSelection.clear();
+                            updateRemovedSelection(true);
+                            return;
+                        }
                         selection.selectAll(ids -> {
                             if (!selectingRemoved) return;
                             removedSelection.clear();
                             removedSelection.addAll(ids);
+                            allRemovedCount = removedSelection.size();
                             updateRemovedSelection(true);
                         });
                     } else {
@@ -735,7 +749,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                     && org.telegram.messenger.ygram.YGramOption.available()) {
                 removalSelect = menu.addItem(701, R.drawable.msg_select);
                 removalSelect.setContentDescription(context.getString(R.string.YGramUnban));
-                removalAll = menu.addItem(702, context.getString(R.string.YGramUnbanAll));
+                removalAll = menu.addItem(702, R.drawable.msg_select);
                 removalAll.setVisibility(View.GONE);
                 removalConfirm = menu.addItem(703, R.drawable.ic_ab_done);
                 removalConfirm.setContentDescription(context.getString(R.string.YGramUnban));

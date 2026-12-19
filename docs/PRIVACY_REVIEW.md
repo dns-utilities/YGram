@@ -1,4 +1,8 @@
-# YGram privacy review · Alpha 11.1
+# YGram privacy review
+
+[Alpha 12.2 update](ALPHA_12_2_QA.md#open-release-gates) · Local Activity acknowledgements, timed-photo jobs, sticker reuse and the beta backup configuration require device checks.
+
+## Alpha 11.1 review
 
 Updated December 18, 2026. This is a source and data-flow review of YGram additions. It cannot establish future account standing or certify every dependency. Device and server checks are tracked [separately](TEST_QUEUE.md).
 

@@ -14,9 +14,21 @@ public final class TagStyle {
                             int idle, int active, float progress, Theme.ResourcesProvider provider) {
         if (end - start <= dp(4)) return;
         int base = Theme.getColor(Theme.key_windowBackgroundWhite, provider) | 0xff000000;
-        int normal = ColorUtils.blendARGB(base, idle | 0xff000000, .12f);
-        int selected = ColorUtils.blendARGB(base, active | 0xff000000, .24f);
-        paint.setColor(ColorUtils.blendARGB(normal, selected, Math.max(0, Math.min(1, progress))));
-        canvas.drawRoundRect(start + dp(2), center - dp(14), end - dp(2), center + dp(14), dp(14), dp(14), paint);
+        float t = Math.max(0f, Math.min(1f, progress));
+        int accent = active | 0xff000000;
+        int neutral = idle | 0xff000000;
+        int normal = ColorUtils.blendARGB(base, neutral, .12f);
+        int selected = ColorUtils.blendARGB(base, accent, .23f);
+        float left = start + dp(3), right = end - dp(3), radius = dp(15);
+        if (left >= right) return;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(ColorUtils.blendARGB(normal, selected, t));
+        canvas.drawRoundRect(left, center - radius, right, center + radius, radius, radius, paint);
+        paint.setStrokeWidth(org.telegram.messenger.AndroidUtilities.dpf2(.9f));
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(base, neutral, .38f),
+                ColorUtils.blendARGB(base, accent, .74f), t));
+        canvas.drawRoundRect(left, center - radius, right, center + radius, radius, radius, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 }

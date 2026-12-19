@@ -4147,6 +4147,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        updatePostCamera(true);
         final ArrayList<Integer> users = chatInfo != null && chatInfo.participants != null && chatInfo.participants.participants.size() > 5 ? sortedUsers : null;
         int initialTab = -1;
         if (openCommonChats) {
@@ -8697,6 +8698,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (newDesign) {
             sharedMediaLayout.setTabsGlass(buttonsGlass.tabsFactory, tabsGlassColors);
         }
+        if (postCamera != null) postCamera.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         if (newDesign && bottomButtonGlass != null) {
             for (Button2 button2 : bottomButtonGlass) {
                 final BlurredBackgroundDrawable drawable = buttonsGlass.tabsFactory.create(button2, tabsGlassColors);
@@ -15614,6 +15616,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(224, getString(R.string.SaveToGalleryGroups), "saveToGalleryGroupsRow", getString(R.string.DataSettings), getString(R.string.SaveToGallery), R.drawable.msg2_data, () -> f.presentFragment(new DataSettingsActivity())).withLink("tg://settings/data/save-to-photos/groups"),
                     new SearchResult(225, getString(R.string.SaveToGalleryChannels), "saveToGalleryChannelsRow", getString(R.string.DataSettings), getString(R.string.SaveToGallery), R.drawable.msg2_data, () -> f.presentFragment(new DataSettingsActivity())).withLink("tg://settings/data/save-to-photos/channels"),
 
+                    YGramOption.available() ? new SearchResult(8470, ApplicationLoader.applicationContext.getString(R.string.YGramStarredExperiment), "starredExperimentRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8471, ApplicationLoader.applicationContext.getString(R.string.YGramActivityExperiment), "activityExperimentRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8472, ApplicationLoader.applicationContext.getString(R.string.YGramTimedPhotosExperiment), "timedPhotosExperimentRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8468, ApplicationLoader.applicationContext.getString(R.string.YGramSettings), "ygramSettingsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8401, ApplicationLoader.applicationContext.getString(R.string.YGramConfirmVoice), "confirmVoiceRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8402, ApplicationLoader.applicationContext.getString(R.string.YGramPauseVoice), "pauseVoiceRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8403, ApplicationLoader.applicationContext.getString(R.string.YGramFadeStickerTime), "fadeStickerTimeRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
@@ -15630,11 +15636,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     YGramOption.available() ? new SearchResult(8414, ApplicationLoader.applicationContext.getString(R.string.YGramBar), "barHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8415, ApplicationLoader.applicationContext.getString(R.string.YGramStickerSize), "stickerScaleRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8416, ApplicationLoader.applicationContext.getString(R.string.YGramMessageMenu), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
-                    YGramOption.available() ? new SearchResult(8417, ApplicationLoader.applicationContext.getString(R.string.YGramStar), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.available() ? new SearchResult(8465, ApplicationLoader.applicationContext.getString(R.string.YGramMessageMenuOrder), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg_reorder, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.STARRED.enabled() ? new SearchResult(8417, ApplicationLoader.applicationContext.getString(R.string.YGramStar), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8418, ApplicationLoader.applicationContext.getString(R.string.YGramCopyPhoto), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8461, ApplicationLoader.applicationContext.getString(R.string.YGramQuickForward), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8462, ApplicationLoader.applicationContext.getString(R.string.YGramHideForwardName), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
-                    YGramOption.available() ? new SearchResult(8463, ApplicationLoader.applicationContext.getString(R.string.YGramActivity), "leftRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
+                    YGramOption.ACTIVITY.enabled() ? new SearchResult(8463, ApplicationLoader.applicationContext.getString(R.string.YGramActivity), "leftRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8419, ApplicationLoader.applicationContext.getString(R.string.YGramSaveMessage), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8420, ApplicationLoader.applicationContext.getString(R.string.YGramSelectText), "menuOptionsRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
                     YGramOption.available() ? new SearchResult(8430, ApplicationLoader.applicationContext.getString(R.string.YGramExperimental), "experimentalHeaderRow", getString(R.string.ChatSettings), R.drawable.msg2_discussion, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))) : null,
@@ -16116,7 +16123,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 ArrayList<SearchResult> results = new ArrayList<>();
                 ArrayList<MessagesController.FaqSearchResult> faqResults = new ArrayList<>();
                 ArrayList<CharSequence> names = new ArrayList<>();
-                String[] searchArgs = text.split(" ");
+                String[] searchArgs = text.toLowerCase(java.util.Locale.ROOT).split(" ");
                 String[] translitArgs = new String[searchArgs.length];
                 for (int a = 0; a < searchArgs.length; a++) {
                     translitArgs[a] = LocaleController.getInstance().getTranslitString(searchArgs[a]);
@@ -16130,7 +16137,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (result == null) {
                         continue;
                     }
-                    String title = " " + result.searchTitle.toLowerCase();
+                    String title = " " + result.searchTitle.toLowerCase(java.util.Locale.ROOT);
                     SpannableStringBuilder stringBuilder = null;
                     for (int i = 0; i < searchArgs.length; i++) {
                         if (searchArgs[i].length() != 0) {
@@ -16173,7 +16180,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (faqWebPage != null) {
                     for (int a = 0, N = faqSearchArray.size(); a < N; a++) {
                         MessagesController.FaqSearchResult result = faqSearchArray.get(a);
-                        String title = " " + result.title.toLowerCase();
+                        String title = " " + result.title.toLowerCase(java.util.Locale.ROOT);
                         SpannableStringBuilder stringBuilder = null;
                         for (int i = 0; i < searchArgs.length; i++) {
                             if (searchArgs[i].length() != 0) {
@@ -17617,6 +17624,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private int lastStoriesSelectedCount;
     private boolean lastStoriesIsInAlbum;
+    private ImageView postCamera;
+
+    private void updatePostCamera(boolean normalPost) {
+        if (!hasMainTabs || !myProfile || bottomButtonGlass == null ||
+                !org.telegram.messenger.ygram.YGramOption.CIRCLE_PROFILE.enabled()) return;
+        Button2 button = bottomButtonGlass[0];
+        boolean compact = normalPost && getMessagesController().storiesEnabled();
+        if (compact && (postCamera == null || postCamera.getParent() != button)) {
+            postCamera = new ImageView(button.getContext());
+            postCamera.setImageResource(R.drawable.filled_premium_camera);
+            postCamera.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            button.addView(postCamera, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+        }
+        if (postCamera == null) return;
+        postCamera.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        postCamera.setVisibility(compact ? View.VISIBLE : View.GONE);
+        bottomButton[0].setVisibility(compact ? View.GONE : View.VISIBLE);
+        button.setContentDescription(compact ? getString(R.string.StoriesAddPost) : null);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
+        params.width = compact ? dp(60) : LayoutHelper.WRAP_CONTENT;
+        params.gravity = compact ? Gravity.RIGHT : Gravity.CENTER_HORIZONTAL;
+        params.rightMargin = compact ? dp(14) : 0;
+        button.setLayoutParams(params);
+    }
+
     private void checkStoriesButtonText(int count, boolean animated) {
         final boolean inAlbum = SharedMediaLayout.isStoryAlbumPageType(sharedMediaLayout.getClosestTab());
         if (count == lastStoriesSelectedCount && inAlbum == lastStoriesIsInAlbum) {
@@ -17625,6 +17657,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         lastStoriesSelectedCount = count;
         lastStoriesIsInAlbum = inAlbum;
+        updatePostCamera(!inAlbum && count == 0);
         if (inAlbum) {
             if (count > 0) {
                 bottomButton[0].setText(formatPluralString("HideStoriesFromAlbum", count), animated);

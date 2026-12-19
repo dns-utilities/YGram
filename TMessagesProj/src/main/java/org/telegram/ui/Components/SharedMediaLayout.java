@@ -786,6 +786,14 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private ReactionsLayoutInBubble.VisibleReaction searchingReaction;
 
     private int[] hasMedia;
+    private boolean waitingForSavedTabs;
+
+    private final Runnable revealSavedTabs = () -> {
+        if (waitingForSavedTabs && scrollSlidingTextTabStrip != null) {
+            waitingForSavedTabs = false;
+            scrollSlidingTextTabStrip.setVisibility(VISIBLE);
+        }
+    };
     private int initialTab;
 
     private SparseArray<MessageObject>[] selectedFiles = new SparseArray[]{new SparseArray<>(), new SparseArray<>()};
@@ -1649,6 +1657,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         int[] mediaCount = preloader.getLastMediaCount();
         topicId = sharedMediaPreloader.topicId;
         hasMedia = new int[]{mediaCount[0], mediaCount[1], mediaCount[2], mediaCount[3], mediaCount[4], mediaCount[5], topicId == 0 ? commonGroupsCount : 0, mediaCount[7], mediaCount[8]};
+        if (parent instanceof org.telegram.ui.ygram.SavedMessagesTab && !preloader.isMediaWasLoaded()) {
+            waitingForSavedTabs = !((org.telegram.ui.ygram.SavedMessagesTab) parent).seedTabs(did, hasMedia);
+        }
         final TLRPC.ProfileTab main_tab;
         if (userInfo != null) {
             main_tab = userInfo.main_tab;
@@ -3607,6 +3618,12 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         }
 
         updateTabs(false);
+        if (waitingForSavedTabs) {
+            // Reserve the measured row until Telegram supplies the initial set.
+            // Keep Chats accessible even if no count callback ever arrives.
+            scrollSlidingTextTabStrip.setVisibility(INVISIBLE);
+            AndroidUtilities.runOnUIThread(revealSavedTabs, 1200);
+        }
         switchToCurrentSelectedMode(false);
         checkSimpleMenuItems(false);
         if (hasMedia[0] >= 0) {
@@ -4727,7 +4744,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 startOffset = photoVideoAdapter.getPositionForIndex(0);
             }
             if (firstVisibleItem - startOffset < threshold + 1 && !sharedMediaData[stype].loading && !sharedMediaData[stype].startReached && !sharedMediaData[stype].loadingAfterFastScroll) {
-                loadFromStart(mediaPage.selectedType);
+                loadFromStart(stype);
             }
             if (mediaPages[0].listView == recyclerView && (mediaPages[0].selectedType == TAB_PHOTOVIDEO || mediaPages[0].selectedType == TAB_GIF) && firstVisibleItem != RecyclerView.NO_POSITION) {
                 RecyclerListView.ViewHolder holder = recyclerView.findViewHolderForAdapterPosition(firstVisibleItem);
@@ -4764,6 +4781,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             type = MediaDataController.MEDIA_MUSIC;
         } else if (selectedType == 5) {
             type = MediaDataController.MEDIA_GIF;
+        } else if (selectedType == MEDIA_POLL) {
+            type = MEDIA_POLL;
         } else {
             type = MediaDataController.MEDIA_URL;
         }
@@ -4935,6 +4954,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public void onDestroy() {
+        AndroidUtilities.cancelRunOnUIThread(revealSavedTabs);
         observersGroup.removeAllObservers();
 
         if (storiesAdapter != null && storiesAdapter.storiesList != null) {
@@ -4969,7 +4989,15 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             }
         }
         System.arraycopy(mediaCounts, 0, hasMedia, 0, 6);
-        updateTabs(true);
+        boolean saved = profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab;
+        if (saved && mediaCounts.length > MEDIA_POLL) hasMedia[MEDIA_POLL] = mediaCounts[MEDIA_POLL];
+        // The parent pager already animates this screen. Do not cross-fade
+        // the placeholder Chats label over a newly populated strip.
+        updateTabs(!saved);
+        if (waitingForSavedTabs && sharedMediaPreloader.isMediaWasLoaded()) {
+            AndroidUtilities.cancelRunOnUIThread(revealSavedTabs);
+            revealSavedTabs.run();
+        }
 //        if (!hadMedia && scrollSlidingTextTabStrip.getCurrentTabId() == 6) {
 //            scrollSlidingTextTabStrip.resetTab();
 //        }
@@ -5648,6 +5676,21 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return checkTabsAnimationInProgress() || scrollSlidingTextTabStrip.isAnimatingIndicator() || onTouchEvent(ev);
     }
 
+    private float categoryContentTop() {
+        if (profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab) {
+            return scrollSlidingTextTabStrip.getY() + scrollSlidingTextTabStrip.getHeight();
+        }
+        return pagesTabsTop + dp(48 + 42);
+    }
+
+    public boolean canSlideToMainTab(MotionEvent event, boolean forward) {
+        return org.telegram.messenger.ygram.CategoryNavigation.allowParent(
+                scrollSlidingTextTabStrip.showTags(), forward, isCurrentTabFirst(), getNextPageId(true) < 0,
+                event != null && event.getY() < categoryContentTop(),
+                searching || isActionModeShown() || !isSwipeBackEnabled() || isInPinchToZoomTouchMode
+                        || startedTracking || scrollSlidingTextTabStrip.isAnimatingIndicator());
+    }
+
     public boolean isCurrentTabFirst() {
         return getSelectedTab() == scrollSlidingTextTabStrip.getFirstTabId();
     }
@@ -5669,7 +5712,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
-        if (disableScrolling) {
+        if (disableScrolling || scrollSlidingTextTabStrip.showTags() && !startedTracking) {
             return false;
         }
         if (profileActivity.getParentLayout() != null && !profileActivity.getParentLayout().checkTransitionAnimation() && !checkTabsAnimationInProgress() && !isInPinchToZoomTouchMode) {
@@ -5683,7 +5726,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     fwdRestrictedHint.hide();
                 }
             }
-            if (ev != null && ev.getAction() == MotionEvent.ACTION_DOWN && !startedTracking && !maybeStartTracking && ev.getY() >= pagesTabsTop + dp(48 + 42)) {
+            if (ev != null && ev.getAction() == MotionEvent.ACTION_DOWN && !startedTracking && !maybeStartTracking && ev.getY() >= categoryContentTop()) {
                 startedTrackingPointerId = ev.getPointerId(0);
                 maybeStartTracking = true;
                 startedTrackingX = (int) ev.getX();
@@ -6069,9 +6112,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     adapter = audioAdapter;
                 } else if (type == TAB_GIF) {
                     adapter = gifAdapter;
-                } else if (type == TAB_POLL) {
+                } else if (type == MEDIA_POLL) {
+                    // mediaDidLoad carries the storage type (8), not the Polls tab ID (15).
                     adapter = pollAdapter;
-                    type = MEDIA_POLL;
                 }
                 int oldItemCount;
                 int oldMessagesCount = sharedMediaData[type].messages.size();
@@ -6137,6 +6180,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                         if (mediaPages[a] != null && mediaPages[a].listView != null && mediaPages[a].listView.getAdapter() == adapter) {
                             listView = mediaPages[a].listView;
                             mediaPages[a].listView.stopScroll();
+                            if (type == MEDIA_POLL && sharedMediaData[type].messages.isEmpty()) {
+                                mediaPages[a].emptyView.showProgress(sharedMediaData[type].loading, false);
+                            }
                         }
                     }
                     int newItemCount = adapter.getItemCount();
@@ -6198,7 +6244,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                         adapter = audioAdapter;
                     } else if (type == 5) {
                         adapter = gifAdapter;
-                    } else if (type == TAB_POLL) {
+                    } else if (type == MEDIA_POLL) {
                         adapter = pollAdapter;
                     }
                     if (adapter != null) {
@@ -6801,7 +6847,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         if (scrollSlidingTextTabStrip == null) {
             return;
         }
-        if (!delegate.isFragmentOpened()) {
+        if (!delegate.isFragmentOpened() || waitingForSavedTabs) {
             animated = false;
         }
         boolean hasRecommendations = false;
@@ -7081,9 +7127,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         RecyclerView.Adapter currentAdapter = mediaPages[a].listView.getAdapter();
         if (currentAdapter == storiesAdapter) {
             storiesReorder.attachToRecyclerView(null);
+        } else if (currentAdapter == pollAdapter && mediaPages[a].selectedType != TAB_POLL) {
+            // The same page will host another category after an empty poll result.
+            mediaPages[a].emptyView.showProgress(true, false);
         }
         RecyclerView.RecycledViewPool viewPool = null;
-        if (searching && searchWas) {
+        // Polls have no search adapter. Always take the normal load path when entering from search.
+        if (searching && searchWas && mediaPages[a].selectedType != TAB_POLL) {
             if (mediaPages[a].searchViewPool == null) {
                 mediaPages[a].searchViewPool = new RecyclerView.RecycledViewPool();
             }
@@ -7142,15 +7192,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                             if (currentAdapter != savedMessagesSearchAdapter) {
                                 recycleAdapter(currentAdapter);
                                 mediaPages[a].listView.setAdapter(savedMessagesSearchAdapter);
-                            }
-                        }
-                    } else if (mediaPages[a].selectedType == TAB_POLL) {
-                        sections = false;
-                        if (pollAdapter != null) {
-                            if (currentAdapter != pollAdapter) {
-                                recycleAdapter(currentAdapter);
-                                pollAdapter.listView = mediaPages[a].listView;
-                                mediaPages[a].listView.setAdapter(pollAdapter);
                             }
                         }
                     }
@@ -7365,7 +7406,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (giftsContainer != null && mediaPages[a].selectedType != TAB_GIFTS && giftsContainer.getParent() == mediaPages[a]) {
                 mediaPages[a].removeView(giftsContainer);
             }
-            if (mediaPages[a].selectedType == TAB_PHOTOVIDEO || mediaPages[a].selectedType == TAB_SAVED_DIALOGS || isAnyStoryPageType(mediaPages[a].selectedType)|| mediaPages[a].selectedType == TAB_VOICE || mediaPages[a].selectedType == TAB_GIF || mediaPages[a].selectedType == TAB_COMMON_GROUPS || mediaPages[a].selectedType == TAB_GROUPUSERS && !delegate.canSearchMembers() || mediaPages[a].selectedType == TAB_RECOMMENDED_CHANNELS || mediaPages[a].selectedType == TAB_BOT_PREVIEWS || mediaPages[a].selectedType == TAB_GIFTS) {
+            if (mediaPages[a].selectedType == TAB_POLL || mediaPages[a].selectedType == TAB_PHOTOVIDEO || mediaPages[a].selectedType == TAB_SAVED_DIALOGS || isAnyStoryPageType(mediaPages[a].selectedType)|| mediaPages[a].selectedType == TAB_VOICE || mediaPages[a].selectedType == TAB_GIF || mediaPages[a].selectedType == TAB_COMMON_GROUPS || mediaPages[a].selectedType == TAB_GROUPUSERS && !delegate.canSearchMembers() || mediaPages[a].selectedType == TAB_RECOMMENDED_CHANNELS || mediaPages[a].selectedType == TAB_BOT_PREVIEWS || mediaPages[a].selectedType == TAB_GIFTS) {
                 if (animated) {
                     searchItemState = 2;
                 } else {
@@ -7432,7 +7473,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (!sharedMediaData[type].loading && !sharedMediaData[type].endReached[0] && sharedMediaData[type].messages.isEmpty()) {
                     sharedMediaData[type].loading = true;
-                    documentsAdapter.notifyDataSetChanged();
+                    if (type != MEDIA_POLL) {
+                        documentsAdapter.notifyDataSetChanged();
+                    }
                     if (type == 0) {
                         if (sharedMediaData[0].filterType == FILTER_PHOTOS_ONLY) {
                             type = MediaDataController.MEDIA_PHOTOS_ONLY;
@@ -7441,6 +7484,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                         }
                     }
                     profileActivity.getMediaDataController().loadMedia(dialog_id, 50, 0, 0, type, topicId, 1, profileActivity.getClassGuid(), sharedMediaData[type].requestIndex, null, null);
+                }
+                if (type == MEDIA_POLL && sharedMediaData[type].messages.isEmpty()) {
+                    mediaPages[a].emptyView.showProgress(sharedMediaData[type].loading, false);
                 }
             }
             if (mediaPages[a].selectedType == TAB_STORIES || isStoryAlbumPageType(mediaPages[a].selectedType)) {

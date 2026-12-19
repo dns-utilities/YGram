@@ -13728,7 +13728,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (index >= imagesArr.size()) {
                     return null;
                 }
-                return FileLoader.getMessageFileName(imagesArr.get(index).messageOwner);
+                MessageObject message = imagesArr.get(index);
+                if (org.telegram.ui.ygram.MessageTools.isWebPhoto(message)) {
+                    // Match the image receiver's high-quality location for fileLoaded and progress.
+                    TLRPC.PhotoSize size = org.telegram.ui.ygram.MessageTools.fullPhotoSize(message);
+                    if (size != null && size.location != null) return FileLoader.getAttachFileName(size);
+                }
+                return FileLoader.getMessageFileName(message.messageOwner);
             }
         } else if (!imagesArrLocals.isEmpty()) {
             if (index >= imagesArrLocals.size()) {
@@ -14606,7 +14612,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             } else if (allowTimeItem && entry instanceof MediaController.SearchImage) {
                 allowTimeItem = ((MediaController.SearchImage) entry).type == 0;
             }
-            boolean groupPhoto = org.telegram.messenger.ygram.YGramOption.available() && !isDocumentsPicker
+            boolean groupPhoto = org.telegram.messenger.ygram.YGramOption.TIMED_PHOTOS.enabled() && !isDocumentsPicker
                     && parentChatActivity != null && parentChatActivity.getCurrentChat() != null
                     && !parentChatActivity.isInScheduleMode() && !parentChatActivity.isEditingMessageMedia()
                     && placeProvider != null && placeProvider.getEditingMessageObject() == null
@@ -14827,6 +14833,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     menuItem.checkHideMenuItem();
                     final boolean pipItemVisible = pipItem.getVisibility() == View.VISIBLE;
                     final boolean shouldMasksItemBeVisible = newMessageObject.hasAttachedStickers() && !DialogObject.isEncryptedDialog(newMessageObject.getDialogId());
+                    if (canPaint && org.telegram.ui.ygram.MessageTools.isPhotoPreview(newMessageObject)
+                            && org.telegram.ui.ygram.MessageTools.staticPhoto(newMessageObject)) {
+                        canPaint = false;
+                    }
                     if (pipItemVisible) {
                         setItemVisible(pipItem, false, !shouldMasksItemBeVisible && !canPaint);
                     }
@@ -16601,7 +16611,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (!TextUtils.isEmpty(messageObject.messageOwner.attachPath)) {
                     f1 = new File(messageObject.messageOwner.attachPath);
                 }
-                if (MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageObject.messageOwner).webpage != null && MessageObject.getMedia(messageObject.messageOwner).webpage.document == null) {
+                if (org.telegram.ui.ygram.MessageTools.isPhotoPreview(messageObject)
+                        && org.telegram.ui.ygram.MessageTools.staticPhoto(messageObject)) {
+                    MessageObject photo = messageObject;
+                    f2Resolver = () -> org.telegram.ui.ygram.MessageTools.fullPhotoFile(photo);
+                } else if (MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageObject.messageOwner).webpage != null && MessageObject.getMedia(messageObject.messageOwner).webpage.document == null) {
                     TLObject fileLocation = getFileLocation(index, null);
                     f2Resolver = () -> FileLoader.getInstance(currentAccount).getPathToAttach(fileLocation, true);
                 } else {
@@ -17130,7 +17144,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         filter = null;
                     }
                     boolean autoDownload = (DownloadController.getInstance(currentAccount).getAutodownloadMask() & DownloadController.AUTODOWNLOAD_TYPE_PHOTO) != 0;
-                    boolean needFullImage = autoDownload || currentIndex == index || FileLoader.getInstance(currentAccount).getPathToAttach(fileLocation).exists();
+                    boolean needFullImage = autoDownload || currentIndex == index || FileLoader.getInstance(currentAccount)
+                            .getPathToAttach(fileLocation, messageObject != null && messageObject.isWebpage()).exists();
                     ImageLocation imageThumbLocation = placeHolder == null ? ImageLocation.getForObject(thumbLocation, photoObject) : null;
                     BitmapDrawable thumbPlaceHolder = placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null;
                     int cacheType = cacheOnly ? 1 : 0;
@@ -18288,6 +18303,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         isVisibleOrAnimating = false;
         openedFullScreenVideo = false;
+        AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+        heldPhoto = null;
         try {
             if (visibleDialog != null) {
                 visibleDialog.dismiss();
@@ -19131,9 +19148,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     float lastX;
     float longPressX, photoHoldY;
+    private boolean photoHoldConsumed;
+    private MessageObject heldPhoto;
     Runnable longPressRunnable = this::onLongPress;
 
     private boolean onTouchEvent(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            photoHoldConsumed = false;
+        }
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                || action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
+            AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+            heldPhoto = null;
+        }
+        if (photoHoldConsumed) return true;
         lastX = ev.getX();
         if (currentEditMode == EDIT_MODE_PAINT && animationStartTime != 0 && (ev.getActionMasked() == MotionEvent.ACTION_DOWN || ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN)) {
             if (ev.getPointerCount() >= 2) {
@@ -19267,9 +19296,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 longPressX = ev.getX();
                 photoHoldY = ev.getY();
+                heldPhoto = currentMessageObject;
                 AndroidUtilities.runOnUIThread(longPressRunnable, 300);
-            } else {
-                AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
             }
         } else if (ev.getActionMasked() == MotionEvent.ACTION_MOVE) {
             if (Math.abs(longPressX - lastX) > AndroidUtilities.touchSlop || videoPlayer == null
@@ -19398,7 +19426,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         } else if (ev.getActionMasked() == MotionEvent.ACTION_CANCEL || ev.getActionMasked() == MotionEvent.ACTION_UP || ev.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
             hidePressedDrawables();
-            AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
             if (paintViewTouched == 1) {
                 if (photoPaintView != null) {
                     View v = photoPaintView.getView();
@@ -20985,7 +21012,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void removePhotoBackground(MessageObject photo) {
         if (photoActionsAllowed(photo) && org.telegram.ui.ygram.MessageTools.photoExportAllowed(photo)
                 && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity))) {
-            org.telegram.ui.ygram.Cutout.show(parentActivity, photo, () -> photoActionsAllowed(photo)
+            org.telegram.ui.ygram.Cutout.show(parentActivity, () -> org.telegram.ui.ygram.MessageTools.fullPhotoFile(photo), () -> photoActionsAllowed(photo)
                     && org.telegram.ui.ygram.MessageTools.photoExportAllowed(photo));
         }
     }
@@ -21000,20 +21027,31 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     public void onLongPress() {
         final MessageObject photo = currentMessageObject;
-        if (videoPlayer == null && currentEditMode == EDIT_MODE_NONE && !changingPage && !zooming && !draggingDown
+        if (videoPlayer == null && photo == heldPhoto && !photoHoldConsumed && visibleDialog == null
+                && currentEditMode == EDIT_MODE_NONE && !changingPage && !zooming && !draggingDown
                 && photoActionsAllowed(photo) && centerImage != null
                 && Math.abs(longPressX - getContainerViewWidth() / 2f - translationX) <= centerImage.getImageWidth() * scale / 2
                 && Math.abs(photoHoldY - getContainerViewHeight() / 2f - translationY) <= centerImage.getImageHeight() * scale / 2) {
             BaseFragment source = parentChatActivity != null ? parentChatActivity : parentFragment;
             boolean copy = source != null && org.telegram.ui.ygram.MessageTools.photoCopyAllowed(photo)
                     && (parentChatActivity == null || org.telegram.ui.ygram.MessageTools.localTools(parentChatActivity));
-            boolean edit = editItem != null && editItem.getVisibility() == View.VISIBLE && editItem.getAlpha() > 0 && canSendMediaToParentChatActivity();
+            boolean edit = !org.telegram.ui.ygram.MessageTools.isPhotoPreview(photo)
+                    && editItem != null && editItem.getVisibility() == View.VISIBLE && editItem.getAlpha() > 0 && canSendMediaToParentChatActivity();
             if (!copy && !edit) return;
+            // The hold owns the rest of this gesture, including the release over the viewer.
+            photoHoldConsumed = true;
             discardTap = true;
+            hidePressedDrawables();
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, longPressX, photoHoldY, 0);
+            gestureDetector.onTouchEvent(cancel);
+            cancel.recycle();
+            containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             String copyLabel = parentActivity.getString(R.string.YGramCopyPhoto);
             String editLabel = parentActivity.getString(R.string.YGramEditPhoto);
             String cut = parentActivity.getString(R.string.YGramCut);
-            showAlertDialog(new AlertDialog.Builder(parentActivity, resourcesProvider).setItems(
+            showAlertDialog(new AlertDialog.Builder(parentActivity, resourcesProvider)
+                    .setBlurredBackground(false).setDimAlpha(0.18f).setItems(
                     copy ? (edit ? new String[]{copyLabel, editLabel, cut} : new String[]{copyLabel, cut}) : new String[]{editLabel},
                     copy ? (edit ? new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw, R.drawable.msg_header_draw}
                             : new int[]{R.drawable.msg_copy, R.drawable.msg_header_draw}) : new int[]{R.drawable.msg_header_draw}, (d, which) -> {

@@ -159,7 +159,7 @@ public final class StickerPackPicker {
         String alt = message.getStickerEmoji();
         field.setText(alt == null ? "🎥" : alt);
         field.selectAll();
-        AlertDialog dialog = new AlertDialog.Builder(activity, chat.getResourceProvider())
+        AlertDialog dialog = new AlertDialog.Builder(activity, chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(set == null ? activity.getString(R.string.YGramPackTitle) : set.title)
                 .setMessage(activity.getString(set == null ? R.string.YGramPackCreate : R.string.YGramPackIcons)).setView(field, 54)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> d.dismiss())

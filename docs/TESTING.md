@@ -1,6 +1,6 @@
 # Test and verification gates
 
-Start with the [open device checks](TEST_QUEUE.md). For a full pass use the [OnePlus checklist](ALPHA_11_TESTS.md) with the current wheel and tag changes. [Earlier test recipes](TEST_HISTORY.md) retain their original IDs.
+Start with the [open device checks](TEST_QUEUE.md). For a full pass use the [OnePlus checklist](ALPHA_11_TESTS.md) and [navigation checks](ALPHA_11_4_TESTS.md). [Earlier test recipes](TEST_HISTORY.md) retain their original IDs.
 
 ## Common gates
 

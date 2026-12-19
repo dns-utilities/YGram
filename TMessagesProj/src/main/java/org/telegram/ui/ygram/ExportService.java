@@ -123,7 +123,7 @@ public final class ExportService extends Service {
                 finish();
                 return;
             }
-            dialog = new AlertDialog.Builder(this).setTitle(getString(R.string.YGramExportChat))
+            dialog = new AlertDialog.Builder(this).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(getString(R.string.YGramExportChat))
                     .setMessage(current.status()).setPositiveButton(getString(R.string.Hide), null)
                     .setNegativeButton(getString(R.string.Cancel), (d, i) -> current.cancel()).create();
             dialog.setOnDismissListener(d -> finish());

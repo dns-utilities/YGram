@@ -1,6 +1,10 @@
 # Fast standalone check for the pure-Java tests while the Android SDK is unavailable.
 param([string]$Studio = 'C:\Program Files\Android\Android Studio')
 $ErrorActionPreference = 'Stop'
+if (!$PSBoundParameters.ContainsKey('Studio') -and !(Test-Path "$Studio/jbr/bin/javac.exe") -and
+        (Test-Path "${Studio}1/jbr/bin/javac.exe")) {
+    $Studio = "${Studio}1"
+}
 $compiler = Join-Path $Studio 'jbr/bin/javac.exe'
 $runtime = Join-Path $Studio 'jbr/bin/java.exe'
 $libraries = "$Studio/lib/junit4.jar;$Studio/lib/testFramework.jar"

@@ -61,6 +61,6 @@ bash scripts/build-debug.sh arm64-v8a
 
 Use x86_64 for an Intel/AMD emulator. The unfiltered upstream flavor also supports armeabi-v7a and x86. Gradle uses an 8 GiB heap limit. Reduce worker count if memory is tight. On Windows, use a short unsynced path if native paths or locking cause issues. A Linux filesystem inside WSL2 with its own Linux SDK is a fallback. Never share native output directories between hosts.
 
-Expected output is `TMessagesProj_App/build/outputs/apk/afat/debug/app.apk`. Run `bash scripts/verify-apk.sh` on Linux for ARM64. In GitHub Actions, open a successful Android validation run and download its compile-only artifact within three days. Extract it and run `sha256sum -c SHA256SUMS.txt` in the extracted directory. On Windows compare `Get-FileHash *.apk -Algorithm SHA256` with SHA256SUMS.txt.
+Expected output is `TMessagesProj_App/build/outputs/apk/afat/debug/app.apk`. Run `bash scripts/verify-apk.sh` on Linux for ARM64. Push and pull request validation do not upload APKs. A manual Android validation run makes a compile-only artifact available for three days. Extract it and run `sha256sum -c SHA256SUMS.txt` in the extracted directory. On Windows compare `Get-FileHash *.apk -Algorithm SHA256` with SHA256SUMS.txt.
 
 Debug signing uses the Android development key. Each ephemeral runner may generate a different key. Android requires matching certificates for in-place updates. Retain a local debug key for upgrade testing. Uninstalling removes local data. Release signing and production builds are outside Phase 0.

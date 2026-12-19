@@ -20,6 +20,31 @@ public class ChatArchiveTest {
         }
     }
 
+    @Test public void largeArchivePreservesMediaAcrossBufferBoundaries() throws Exception {
+        File archive = tmp.newFile("large.zip");
+        File media = tmp.newFile("payload");
+        byte[] payload = new byte[131071];
+        new java.util.Random(122).nextBytes(payload);
+        Files.write(media.toPath(), payload);
+        try (ChatArchive writer = new ChatArchive(tmp.getRoot(), new FileOutputStream(archive), "QA", -1L, "group")) {
+            for (int i = 1; i <= 10000; i++) {
+                String path = i % 500 == 0 ? writer.media(i, media, "jpg") : null;
+                writer.message(i, i, "QA", "1", "row " + i, path == null ? "" : "photo", path, "", i - 1, 0);
+            }
+            writer.finish();
+        }
+        try (ZipFile z = new ZipFile(archive)) {
+            assertEquals(22, z.size());
+            assertEquals(10000, read(z, "messages.html").split("<article ", -1).length - 1);
+            assertEquals(10000, read(z, "result.json").split("\\\"type\\\":\\\"message\\\"", -1).length - 1);
+            for (int i = 500; i <= 10000; i += 500) {
+                try (InputStream input = z.getInputStream(z.getEntry("media/" + i + ".jpg"))) {
+                    assertArrayEquals(payload, input.readAllBytes());
+                }
+            }
+        }
+    }
+
     @Test public void roundTripWithMediaAndUntrustedText() throws Exception {
         File archive = tmp.newFile("test.zip");
         File media = tmp.newFile("sample");

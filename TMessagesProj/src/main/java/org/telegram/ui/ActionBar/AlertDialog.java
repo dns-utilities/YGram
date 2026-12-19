@@ -1852,6 +1852,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
     }
 
+    @Override
+    public void onDetachedFromWindow() {
+        // Task restarts can remove the decor before the exit animation ends.
+        exiting = false;
+        AndroidUtilities.cancelRunOnUIThread(exitTimeout);
+        cancelWindowAnimation();
+        super.onDetachedFromWindow();
+    }
+
     private void startEnterDim() {
         if (!enterDimPending) {
             return;
@@ -1863,7 +1872,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
     private void animateDim(float dim) {
         final Window window = getWindow();
-        if (window == null || windowDim <= 0f) {
+        final View decor = window != null ? window.peekDecorView() : null;
+        if (decor == null || windowDim <= 0f) {
             return;
         }
         if (dimAnimator != null) {
@@ -1873,7 +1883,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         // fast at its start would put most of the dim into that one frame
         final ValueAnimator animator = dimAnimator = ValueAnimator.ofFloat(window.getAttributes().dimAmount, dim);
         animator.addUpdateListener(a -> {
-            if (dimAnimator == animator) {
+            if (dimAnimator == animator && decor.isAttachedToWindow() && decor.getParent() != null) {
                 window.setDimAmount((float) a.getAnimatedValue());
             }
         });

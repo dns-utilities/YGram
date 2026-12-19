@@ -9,6 +9,22 @@ import java.util.HashSet;
 import static org.junit.Assert.*;
 
 public class YGramOptionTest {
+    @Test public void publicDefaultsKeepExperimentalToolsOff() {
+        assertFalse(YGramOption.ACTIVITY.defaultValue);
+        assertFalse(YGramOption.STARRED.defaultValue);
+        assertFalse(YGramOption.TIMED_PHOTOS.defaultValue);
+    }
+
+    @Test public void baselineIgnoresPrototypePreferencesAndKeepsGlassIndependent() {
+        for (YGramOption option : YGramOption.values()) {
+            assertNotEquals("ygram_material_expressive", option.key);
+            assertNotEquals("ygram_control_haptics", option.key);
+        }
+        assertEquals(0xf, YGramOption.visualFlags(0xf, 0x3));
+        YGramOption.FLAT.set(true);
+        assertEquals(0xc, YGramOption.visualFlags(0xf, 0x3));
+    }
+
     @Test public void forwardingDefaultsCanBeOverriddenSeparately() {
         assertTrue(YGramOption.QUICK_FORWARD.enabled());
         assertTrue(YGramOption.HIDE_FORWARD_NAME.enabled());

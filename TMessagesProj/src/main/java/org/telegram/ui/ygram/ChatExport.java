@@ -69,7 +69,13 @@ public final class ChatExport {
     private boolean onlyTopic, photos = true, videos, files, audio = true, fetch;
     private int limit = 1;
     private long start, end;
-    private int written, attachments, skipped;
+    private int written, attachments, skipped, excluded, unsupported, tooLarge, unavailable;
+
+    private String summary() {
+        String text = app.getString(R.string.YGramProgress, written, attachments, skipped);
+        if (skipped > 0) text += "\n" + app.getString(R.string.YGramSkipReasons, excluded, unsupported, tooLarge, unavailable);
+        return text;
+    }
     private volatile boolean cancelled, finished;
     private volatile Thread worker;
     private AlertDialog progress;
@@ -204,7 +210,7 @@ public final class ChatExport {
         slider.setOptions(limit, "8 MB", "32 MB", "100 MB", "500 MB");
         slider.setCallback(i -> limit = i);
         list.addView(slider, LayoutHelper.createLinear(-1, 72));
-        chat.showDialog(new AlertDialog.Builder(context, chat.getResourceProvider())
+        chat.showDialog(new AlertDialog.Builder(context, chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(app.getString(R.string.YGramExportChat)).setView(scroll)
                 .setNegativeButton(app.getString(R.string.Cancel), null)
                 .setPositiveButton(app.getString(R.string.Next), (d, which) -> {
@@ -262,7 +268,7 @@ public final class ChatExport {
             failedStart();
             return;
         }
-        progress = new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider())
+        progress = new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                 .setTitle(app.getString(R.string.YGramExportChat)).setMessage(status)
                 .setPositiveButton(app.getString(R.string.YGramExportBackground), null)
                 .setNegativeButton(app.getString(R.string.Cancel), (d, i) -> cancel()).create();
@@ -385,9 +391,9 @@ public final class ChatExport {
                 progress = null;
                 ChatActivity chat = screen.get();
                 if (chat == null || chat.isPaused() || chat.getParentActivity() == null || cancelled || account != UserConfig.selectedAccount) return;
-                chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider())
+                chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
                         .setTitle(app.getString(complete ? R.string.YGramFinished : R.string.YGramFailed))
-                        .setMessage(app.getString(R.string.YGramProgress, written, attachments, skipped))
+                        .setMessage(summary())
                         .setPositiveButton(app.getString(R.string.Close), null).create());
             });
         }
@@ -451,6 +457,7 @@ public final class ChatExport {
                 if (m.date > 0 && m.date < start) return;
                 if (end != 0 && m.date >= end) continue;
                 if (!MessageTools.canKeep(m)) {
+                    excluded++;
                     skipped++;
                     continue;
                 }
@@ -467,7 +474,7 @@ public final class ChatExport {
                     kind = "photo";
                     if (photos) {
                         TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(media.photo.sizes,
-                                AndroidUtilities.getPhotoSize(true), false, null, true);
+                                Integer.MAX_VALUE, false, null, true);
                         file = attachment(writer, m, null, size, "jpg");
                     }
                 } else if (media instanceof TLRPC.TL_messageMediaDocument && media.document != null) {
@@ -498,6 +505,7 @@ public final class ChatExport {
                 } else if (media != null && !(media instanceof TLRPC.TL_messageMediaEmpty)
                         && !(media instanceof TLRPC.TL_messageMediaWebPage)) {
                     kind = "other";
+                    unsupported++;
                     skipped++;
                 }
                 writer.message(m.id, m.date, sender, Long.toString(from), text, kind, file, name,
@@ -510,7 +518,12 @@ public final class ChatExport {
         }
     }
 
-    private File local(TLRPC.Message m) {
+    private File local(TLRPC.Message m, TLRPC.PhotoSize size) {
+        if (size != null) {
+            File photo = loader.getPathToAttach(size, "jpg", false, true);
+            if (!photo.isFile()) photo = loader.getPathToAttach(size, "jpg", true, true);
+            return photo.isFile() && photo.length() > 0 ? photo : null;
+        }
         File path = loader.getPathToMessage(m, false, true);
         if (path.isFile() && path.length() > 0) return path;
         path = loader.getPathToMessage(m, true, true);
@@ -522,7 +535,7 @@ public final class ChatExport {
         long maximum = LIMITS[limit] * 1024L * 1024;
         long bytes = doc != null ? doc.size : size == null ? 0 : size.size;
         if ((doc != null || size != null) && bytes <= maximum) {
-            File file = local(m);
+            File file = local(m, size);
             if (file == null && fetch && bytes > 0) file = download(m, doc, size);
             if (file != null && file.length() <= maximum) {
                 check();
@@ -530,7 +543,9 @@ public final class ChatExport {
                 attachments++;
                 return path;
             }
-        }
+            if (file != null) tooLarge++; else unavailable++;
+        } else if (bytes > maximum) tooLarge++;
+        else unavailable++;
         skipped++;
         return null;
     }
@@ -552,7 +567,7 @@ public final class ChatExport {
             for (int i = 0; i < 600; ++i) {
                 Thread.sleep(500);
                 check();
-                File file = local(m);
+                File file = local(m, size);
                 if (file != null) {
                     pending.set(false);
                     return file;

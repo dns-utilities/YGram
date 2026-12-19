@@ -2,6 +2,25 @@
 
 See [current work](NEXT.md) and [Phase 3 candidates](PHASE_3.md). No automatic implementation.
 
+## Public Alpha 2 · actions and polish
+
+- [ ] Bot profile → Remove from groups or channels. Use the native multi-picker. Verify membership and rights, review destinations, run sequentially, stop on rate limits and show partial results. Never silently demote or ban.
+- [ ] Long-press a GIF → Select GIFs → Add to sticker pack. Support an owned pack or a new pack, previews, per-item emoji, duplicates and capacity checks.
+- [ ] Sticker long-press → Save as PNG in Pictures/YGram Stickers. Preserve transparency. Define frame selection for animated stickers.
+- [ ] Replace verbose bulk progress with Telegram progress controls, Stop and a compact summary. Add optional native completion animations respecting reduced motion.
+- [ ] Export progress with processed count and totals only where accurate. Keep file counts and explain skips. No extra history scan just for a percentage.
+
+## Public Alpha 3 · batches and personalization
+
+- [ ] Chat-list multi-select → Export chats. One date range and filters by default, optional per-chat overrides. One archive per eligible chat. Recheck permissions before each chat.
+- [ ] Operations page with a compact progress entry, per-account queue, Back navigation, Stop, partial completion and retry. Do not silently resume destructive operations.
+- [ ] Default launcher artwork with blue, red, yellow, green, black and purple accent dots. Use declared launcher aliases with matching previews and masks.
+- [ ] Review these batches before resuming Material 3 on its own branch.
+
+## Public Alpha 4–5 · distribution
+
+- [ ] Owner-controlled signing and ARM64-only build automation. Check free-tier limits, protect credentials, require approval before publishing and verify signatures, updates and checksums. Stage GitHub prereleases first. Telegram channel delivery is separate and opt-in.
+
 ## Assistant feasibility · backlog only
 
 - [ ] Assess a user-invoked assistant for settings help and summaries of up to 100 messages in an explicitly chosen chat. Explore local inference and user-provided provider keys separately. A cloud API would transmit the selected context off device. Require owner approval for provider, costs, credential storage, consent, retention and review against Telegram terms before enabling any integration. Keep protected and expiring content out. No impersonation, hidden automation or unattended account actions. No keys, provider SDKs or chat indexing in Alpha 10.1.

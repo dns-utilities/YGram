@@ -40,7 +40,7 @@ Activity uses the local cache, initially up to 80 recent non-timed messages in e
 - [ ] **T15 / T16 / T23** Test sticker sizes at 60%, 100% and 110%. Check five-second timestamp fade and touch to restore. Verify ordinary timestamps, seconds on edited and album messages, and Disable pull to next channel.
 - [ ] **T41 / T42** Open Add to WhatsApp, check app selection and editable pack details. Cancel or use a test pack for sequential imports. Try background removal, tolerance and export on a disposable photo.
 - [ ] **T43** In a test group or channel, select a still photo and tap the timer in the preview caption bar. Try cancel, keep, 10s and 30s. Check another photo stays unchanged. Verify deletion from a second account, including after reopening offline or closed YGram. This local timer can run late or fail. Private view-once should remain unchanged.
-- [ ] **T45** Hold and reorder folder tags. Check selection bounds, transparent strip, swipes and reverting to stock folders.
+- [ ] **T45** Hold and reorder folder tags. Check chip boundaries, solid backgrounds and the [two gesture modes](ALPHA_11_4_TESTS.md).
 - [ ] **T18–T20 / T36 / T37 / T46** Export permitted test chats, groups, channels and topics. Check seven days, From/To, Downloads/YGram, custom path, ZIP name, HTML, JSON, media and size limits. Try Advanced sender and wildcard filters, then turn them off. Check background progress, cancel and zero-byte cleanup. Check private tools on/off. Protected, secret and expiring material must stay restricted.
 - [ ] **T47** In a disposable group, open Removed Users. Long-press, select several, scroll, select all, deselect one and cancel with Back. Only confirm for intended test users. Unbanning should send no invitation.
 

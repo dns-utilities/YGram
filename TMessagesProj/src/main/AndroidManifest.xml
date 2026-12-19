@@ -113,6 +113,8 @@
         android:enableOnBackInvokedCallback="true"
     >
 
+        <service android:name="org.telegram.ui.ygram.PhotoTimer$Wake"
+            android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name="org.telegram.ui.ygram.ExportService"
             android:exported="false" android:foregroundServiceType="dataSync" />
         <activity android:name="org.telegram.ui.ygram.ExportService$Progress"

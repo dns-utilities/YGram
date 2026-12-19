@@ -11,9 +11,15 @@ YGram is Aashish Bhatia's unofficial Telegram Android client. Prioritize reliabi
 
 ## Preserve Telegram's look and behavior
 
+- Every new page must follow the closest official Telegram Android page. Identify that reference in the feature map. Reuse its fragment, native title and Back behavior, insets, list styling, theme and accessibility. For full settings pages follow HeaderSettingsActivity and UniversalFragment. Reserve sheets for short contextual choices. Never simulate a page title using a sheet label or fixed status-bar spacer.
+- Verify the full header including the status bar, first and last rows, scrolling, Back and reopen on a device. Check light and dark themes, large text and display cutouts. Record any untested cases.
+
+- Treat competing gestures, mismatched selected icons and clipped or unbounded category controls as release blockers. In tag mode, taps select categories and horizontal list swipes belong to the bottom bar. With tags off, the inner pager owns directions where a category exists. Test first, middle and last pages, interrupted drags and the outer boundary in both directions. Test the strip itself separately from the list.
+- Compare outlined and filled glyphs at actual size and use identical geometry for both states. Record any missing physical checks. Source checks, preview renders and a successful build alone do not establish gesture smoothness.
+
 - When asked to remove an official Telegram feature or gesture, keep its stock path and provide a searchable on/off control in the relevant settings screen. Preserve the upstream default and isolate customization so future updates remain straightforward.
 
-- Integrate approved options into the relevant Telegram settings screen or menu. Keep the existing layout, typography, actions, accessibility, haptics and motion. Reuse Telegram's own glass effects where present. Do not create a separate YGram settings hub or add unrelated options.
+- Integrate approved options into the relevant Telegram settings screen or menu. Keep the existing layout, typography, actions, accessibility, haptics and motion. Reuse Telegram's own glass effects where present. Also surface YGram preferences in Chat Settings → YGram Settings. Reuse the original rows, handlers and stored values. Keep contextual shortcuts and search destinations.
 - Preserve stock behavior with optional features off. Scope gestures to their intended control. Before changing shared navigation, gestures or a complex settings flow, flag likely conflicts and propose the smallest alternative for owner review.
 - Use the original Telegram asset canvas, safe area, foreground inset and density variants. Change the glyph and palette in place. Match the surrounding font, baseline, padding and tint. Check the launcher aliases, previews, splash and notification separately.
 - Give every new preference a short title and a native supporting description where needed. Register it in Settings search with a unique ID and the real destination row, including shortcuts inside sheets. Use Android resources for YGram labels. Run `./scripts/verify-ygram-ui.ps1` from the root, then test search, navigation and larger fonts on the phone.

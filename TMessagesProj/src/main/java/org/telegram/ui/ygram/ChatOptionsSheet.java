@@ -6,6 +6,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.core.widget.NestedScrollView;
+
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.R;
@@ -14,6 +16,7 @@ import org.telegram.messenger.ygram.YGramOption;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
@@ -22,17 +25,34 @@ import org.telegram.ui.Components.SlideChooseView;
 public final class ChatOptionsSheet {
     private ChatOptionsSheet() {}
 
-    public static BottomSheet menu(Context context, Theme.ResourcesProvider theme) {
+    public static BottomSheet menu(org.telegram.ui.ActionBar.BaseFragment host, Context context, Theme.ResourcesProvider theme) {
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
         row(list, theme, R.string.YGramSaveMessage, YGramOption.MENU_SAVE, true);
-        row(list, theme, R.string.YGramStar, YGramOption.MENU_STAR, true);
+        if (YGramOption.STARRED.enabled()) row(list, theme, R.string.YGramStar, YGramOption.MENU_STAR, true);
         row(list, theme, R.string.YGramSelectText, YGramOption.MENU_SELECT, true);
         row(list, theme, R.string.YGramCopyPhoto, YGramOption.MENU_COPY_PHOTO, true);
         row(list, theme, R.string.YGramQuickForward, YGramOption.QUICK_FORWARD, true);
-        row(list, theme, R.string.YGramHideForwardName, YGramOption.HIDE_FORWARD_NAME, false);
-        return new BottomSheet.Builder(context, false, theme).setTitle(context.getString(R.string.YGramMessageMenu))
-                .setCustomView(list).create();
+        row(list, theme, R.string.YGramHideForwardName, YGramOption.HIDE_FORWARD_NAME, true);
+        TextCell order = new TextCell(context, theme);
+        order.setTextAndIcon(context.getString(R.string.YGramMessageMenuOrder), R.drawable.msg_reorder, false);
+        order.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, theme), 2));
+        list.addView(order, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        NestedScrollView scroll = new NestedScrollView(context);
+        scroll.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        BottomSheet sheet = new BottomSheet.Builder(context, false, theme).setTitle(context.getString(R.string.YGramMessageMenu))
+                .setCustomView(scroll).create();
+        sheet.setCanDismissWithSwipe(false);
+        order.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+            sheet.setOnDismissListener(dialog -> {
+                if (!host.isPaused() && host.getParentActivity() != null) {
+                    host.presentFragment(new MessageMenuOrder());
+                }
+            });
+            sheet.dismiss();
+        });
+        return sheet;
     }
 
     private static void row(LinearLayout list, Theme.ResourcesProvider theme, int label, YGramOption option, boolean divider) {

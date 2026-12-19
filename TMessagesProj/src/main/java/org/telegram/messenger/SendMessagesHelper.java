@@ -11750,6 +11750,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     } else {
                                         if (info.deleteSeconds > 0 && dialogId < 0 && scheduleDate == 0 && info.ttl == 0
                                                 && info.deleteDialog == dialogId && info.deleteAccount == accountInstance.getCurrentAccount()) {
+                                            info.hasMediaSpoilers = true;
                                             params.put("yg_delete_after", String.valueOf(info.deleteSeconds));
                                         }
                                         SendMessageParams sendMessageParams = SendMessageParams.of(photoFinal, null, dialogId, replyToMsg, replyToTopMsg, info.caption, info.entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, info.ttl, parentFinal, updateStikcersOrder, info.hasMediaSpoilers);
